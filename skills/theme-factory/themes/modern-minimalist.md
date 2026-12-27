@@ -1,19 +1,19 @@
 # Modern Minimalist
 
-A clean and contemporary theme with a sophisticated grayscale palette for maximum versatility.
+Чистая современная тема с изысканной серой палитрой для максимальной универсальности.
 
-## Color Palette
+## Цветовая палитра
 
-- **Charcoal**: `#36454f` - Primary dark color
-- **Slate Gray**: `#708090` - Medium gray for accents
-- **Light Gray**: `#d3d3d3` - Backgrounds and dividers
-- **White**: `#ffffff` - Text and clean backgrounds
+- **Charcoal**: `#36454f` - основной тёмный цвет
+- **Slate Gray**: `#708090` - средний серый для акцентов
+- **Light Gray**: `#d3d3d3` - фоны и разделители
+- **White**: `#ffffff` - текст и чистые фоны
 
-## Typography
+## Типографика
 
-- **Headers**: DejaVu Sans Bold
-- **Body Text**: DejaVu Sans
+- **Заголовки**: DejaVu Sans Bold
+- **Основной текст**: DejaVu Sans
 
-## Best Used For
+## Лучше всего подходит для
 
-Tech presentations, architecture portfolios, design showcases, modern business proposals, data visualization.
+Технических презентаций, архитектурных портфолио, дизайнерских витрин, современных деловых предложений, визуализации данных.

@@ -1,16 +1,16 @@
-# Node/TypeScript MCP Server Implementation Guide
+# Руководство по реализации сервера MCP на Node/TypeScript
 
-> **This guide covers v1 of the TypeScript SDK (`@modelcontextprotocol/sdk`).** Use it only for projects that already depend on v1. For new servers, use the [v2 guide](./node_mcp_server_v2.md).
+> **Это руководство покрывает v1 TypeScript SDK (`@modelcontextprotocol/sdk`).** Используйте его только для проектов, которые уже зависят от v1. Для новых серверов используйте [руководство v2](./node_mcp_server_v2.md).
 
-## Overview
+## Обзор
 
-This document provides Node/TypeScript-specific best practices and examples for implementing MCP servers using the MCP TypeScript SDK. It covers project structure, server setup, tool registration patterns, input validation with Zod, error handling, and complete working examples.
+Этот документ даёт лучшие практики и примеры, специфичные для Node/TypeScript, по реализации серверов MCP с MCP TypeScript SDK. Он покрывает структуру проекта, настройку сервера, паттерны регистрации инструментов, проверку входных данных с Zod, обработку ошибок и полные рабочие примеры.
 
 ---
 
-## Quick Reference
+## Краткая справка
 
-### Key Imports
+### Ключевые импорты
 ```typescript
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
@@ -19,7 +19,7 @@ import express from "express";
 import { z } from "zod";
 ```
 
-### Server Initialization
+### Инициализация сервера
 ```typescript
 const server = new McpServer({
   name: "service-mcp-server",
@@ -27,7 +27,7 @@ const server = new McpServer({
 });
 ```
 
-### Tool Registration Pattern
+### Паттерн регистрации инструмента
 ```typescript
 server.registerTool(
   "tool_name",
@@ -51,34 +51,34 @@ server.registerTool(
 
 ## MCP TypeScript SDK
 
-The official MCP TypeScript SDK provides:
-- `McpServer` class for server initialization
-- `registerTool` method for tool registration
-- Zod schema integration for runtime input validation
-- Type-safe tool handler implementations
+Официальный MCP TypeScript SDK предоставляет:
+- Класс `McpServer` для инициализации сервера
+- Метод `registerTool` для регистрации инструментов
+- Интеграцию схем Zod для runtime-проверки входных данных
+- Типобезопасные реализации обработчиков инструментов
 
-**IMPORTANT - Use Modern APIs Only:**
-- **DO use**: `server.registerTool()`, `server.registerResource()`, `server.registerPrompt()`
-- **DO NOT use**: Old deprecated APIs such as `server.tool()`, `server.setRequestHandler(ListToolsRequestSchema, ...)`, or manual handler registration
-- The `register*` methods provide better type safety, automatic schema handling, and are the recommended approach
+**ВАЖНО: используйте только современные API:**
+- **ИСПОЛЬЗУЙТЕ**: `server.registerTool()`, `server.registerResource()`, `server.registerPrompt()`
+- **НЕ ИСПОЛЬЗУЙТЕ**: старые устаревшие API вроде `server.tool()`, `server.setRequestHandler(ListToolsRequestSchema, ...)` или ручную регистрацию обработчиков
+- Методы `register*` дают лучшую типобезопасность, автоматическую обработку схем и являются рекомендуемым подходом
 
-See the MCP SDK documentation in the references for complete details.
+Полные детали см. в документации MCP SDK в справочных материалах.
 
-## Server Naming Convention
+## Соглашение об именовании серверов
 
-Node/TypeScript MCP servers must follow this naming pattern:
-- **Format**: `{service}-mcp-server` (lowercase with hyphens)
-- **Examples**: `github-mcp-server`, `jira-mcp-server`, `stripe-mcp-server`
+Серверы MCP на Node/TypeScript должны следовать этому паттерну именования:
+- **Формат**: `{service}-mcp-server` (строчные буквы с дефисами)
+- **Примеры**: `github-mcp-server`, `jira-mcp-server`, `stripe-mcp-server`
 
-The name should be:
-- General (not tied to specific features)
-- Descriptive of the service/API being integrated
-- Easy to infer from the task description
-- Without version numbers or dates
+Имя должно быть:
+- Общим (не привязанным к конкретным возможностям)
+- Описывающим интегрируемый сервис или API
+- Легко выводимым из описания задачи
+- Без номеров версий или дат
 
-## Project Structure
+## Структура проекта
 
-Create the following structure for Node/TypeScript MCP servers:
+Создайте следующую структуру для серверов MCP на Node/TypeScript:
 
 ```
 {service}-mcp-server/
@@ -95,25 +95,25 @@ Create the following structure for Node/TypeScript MCP servers:
 └── dist/                 # Built JavaScript files (entry point: dist/index.js)
 ```
 
-## Tool Implementation
+## Реализация инструментов
 
-### Tool Naming
+### Именование инструментов
 
-Use snake_case for tool names (e.g., "search_users", "create_project", "get_channel_info") with clear, action-oriented names.
+Используйте snake_case для имён инструментов (например, "search_users", "create_project", "get_channel_info") с ясными именами, ориентированными на действие.
 
-**Avoid Naming Conflicts**: Include the service context to prevent overlaps:
-- Use "slack_send_message" instead of just "send_message"
-- Use "github_create_issue" instead of just "create_issue"
-- Use "asana_list_tasks" instead of just "list_tasks"
+**Избегайте конфликтов имён**: включайте контекст сервиса, чтобы предотвратить пересечения:
+- Используйте "slack_send_message" вместо просто "send_message"
+- Используйте "github_create_issue" вместо просто "create_issue"
+- Используйте "asana_list_tasks" вместо просто "list_tasks"
 
-### Tool Structure
+### Структура инструмента
 
-Tools are registered using the `registerTool` method with the following requirements:
-- Use Zod schemas for runtime input validation and type safety
-- The `description` field must be explicitly provided - JSDoc comments are NOT automatically extracted
-- Explicitly provide `title`, `description`, `inputSchema`, and `annotations`
-- The `inputSchema` must be a Zod schema object (not a JSON schema)
-- Type all parameters and return values explicitly
+Инструменты регистрируются методом `registerTool` со следующими требованиями:
+- Используйте схемы Zod для runtime-проверки входных данных и типобезопасности
+- Поле `description` должно быть явно задано: комментарии JSDoc НЕ извлекаются автоматически
+- Явно задайте `title`, `description`, `inputSchema` и `annotations`
+- `inputSchema` должен быть объектом схемы Zod (не JSON schema)
+- Явно типизируйте все параметры и возвращаемые значения
 
 ```typescript
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -275,9 +275,9 @@ Error Handling:
 );
 ```
 
-## Zod Schemas for Input Validation
+## Схемы Zod для проверки входных данных
 
-Zod provides runtime type validation:
+Zod даёт runtime-проверку типов:
 
 ```typescript
 import { z } from "zod";
@@ -323,9 +323,9 @@ const PaginationSchema = z.object({
 });
 ```
 
-## Response Format Options
+## Варианты формата ответа
 
-Support multiple output formats for flexibility:
+Поддерживайте несколько форматов вывода для гибкости:
 
 ```typescript
 enum ResponseFormat {
@@ -341,21 +341,21 @@ const inputSchema = z.object({
 });
 ```
 
-**Markdown format**:
-- Use headers, lists, and formatting for clarity
-- Convert timestamps to human-readable format
-- Show display names with IDs in parentheses
-- Omit verbose metadata
-- Group related information logically
+**Формат Markdown**:
+- Используйте заголовки, списки и форматирование для ясности
+- Преобразуйте метки времени в читаемый человеком формат
+- Показывайте отображаемые имена с ID в скобках
+- Опускайте многословные метаданные
+- Группируйте связанную информацию логично
 
-**JSON format**:
-- Return complete, structured data suitable for programmatic processing
-- Include all available fields and metadata
-- Use consistent field names and types
+**Формат JSON**:
+- Возвращайте полные структурированные данные, подходящие для программной обработки
+- Включайте все доступные поля и метаданные
+- Используйте согласованные имена и типы полей
 
-## Pagination Implementation
+## Реализация пагинации
 
-For tools that list resources:
+Для инструментов, которые перечисляют ресурсы:
 
 ```typescript
 const ListSchema = z.object({
@@ -381,9 +381,9 @@ async function listItems(params: z.infer<typeof ListSchema>) {
 }
 ```
 
-## Character Limits and Truncation
+## Лимиты символов и усечение
 
-Add a CHARACTER_LIMIT constant to prevent overwhelming responses:
+Добавьте константу CHARACTER_LIMIT, чтобы предотвратить перегружающие ответы:
 
 ```typescript
 // At module level in constants.ts
@@ -407,9 +407,9 @@ async function searchTool(params: SearchInput) {
 }
 ```
 
-## Error Handling
+## Обработка ошибок
 
-Provide clear, actionable error messages:
+Давайте ясные действенные сообщения об ошибках:
 
 ```typescript
 import axios, { AxiosError } from "axios";
@@ -435,9 +435,9 @@ function handleApiError(error: unknown): string {
 }
 ```
 
-## Shared Utilities
+## Общие утилиты
 
-Extract common functionality into reusable functions:
+Выносите общую функциональность в переиспользуемые функции:
 
 ```typescript
 // Shared API request function
@@ -466,9 +466,9 @@ async function makeApiRequest<T>(
 }
 ```
 
-## Async/Await Best Practices
+## Лучшие практики Async/Await
 
-Always use async/await for network requests and I/O operations:
+Всегда используйте async/await для сетевых запросов и операций ввода-вывода:
 
 ```typescript
 // Good: Async network request
@@ -484,15 +484,15 @@ function fetchData(resourceId: string): Promise<ResourceData> {
 }
 ```
 
-## TypeScript Best Practices
+## Лучшие практики TypeScript
 
-1. **Use Strict TypeScript**: Enable strict mode in tsconfig.json
-2. **Define Interfaces**: Create clear interface definitions for all data structures
-3. **Avoid `any`**: Use proper types or `unknown` instead of `any`
-4. **Zod for Runtime Validation**: Use Zod schemas to validate external data
-5. **Type Guards**: Create type guard functions for complex type checking
-6. **Error Handling**: Always use try-catch with proper error type checking
-7. **Null Safety**: Use optional chaining (`?.`) and nullish coalescing (`??`)
+1. **Используйте строгий TypeScript**: включите strict mode в tsconfig.json
+2. **Определяйте интерфейсы**: создайте ясные определения интерфейсов для всех структур данных
+3. **Избегайте `any`**: используйте правильные типы или `unknown` вместо `any`
+4. **Zod для runtime-проверки**: используйте схемы Zod для проверки внешних данных
+5. **Type guards**: создайте функции type guard для сложной проверки типов
+6. **Обработка ошибок**: всегда используйте try-catch с правильной проверкой типа ошибки
+7. **Null safety**: используйте optional chaining (`?.`) и nullish coalescing (`??`)
 
 ```typescript
 // Good: Type-safe with Zod and interfaces
@@ -525,7 +525,7 @@ async function getUser(id: string): Promise<any> {
 }
 ```
 
-## Package Configuration
+## Конфигурация пакета
 
 ### package.json
 
@@ -583,7 +583,7 @@ async function getUser(id: string): Promise<any> {
 }
 ```
 
-## Complete Example
+## Полный пример
 
 ```typescript
 #!/usr/bin/env node
@@ -759,11 +759,11 @@ if (transport === 'http') {
 
 ---
 
-## Advanced MCP Features
+## Расширенные возможности MCP
 
-### Resource Registration
+### Регистрация ресурсов
 
-Expose data as resources for efficient, URI-based access:
+Открывайте данные как ресурсы для эффективного доступа на основе URI:
 
 ```typescript
 import { ResourceTemplate } from "@modelcontextprotocol/sdk/types.js";
@@ -810,17 +810,17 @@ server.registerResourceList(async () => {
 });
 ```
 
-**When to use Resources vs Tools:**
-- **Resources**: For data access with simple URI-based parameters
-- **Tools**: For complex operations requiring validation and business logic
-- **Resources**: When data is relatively static or template-based
-- **Tools**: When operations have side effects or complex workflows
+**Когда использовать Resources, а когда Tools:**
+- **Resources**: для доступа к данным с простыми параметрами на основе URI
+- **Tools**: для сложных операций, требующих проверки и бизнес-логики
+- **Resources**: когда данные относительно статичны или основаны на шаблонах
+- **Tools**: когда операции имеют побочные эффекты или сложные рабочие процессы
 
-### Transport Options
+### Варианты транспорта
 
-The TypeScript SDK supports two main transport mechanisms:
+TypeScript SDK поддерживает два основных механизма транспорта:
 
-#### Streamable HTTP (Recommended for Remote Servers)
+#### Streamable HTTP (рекомендуется для удалённых серверов)
 
 ```typescript
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
@@ -845,7 +845,7 @@ app.post('/mcp', async (req, res) => {
 app.listen(3000);
 ```
 
-#### stdio (For Local Integrations)
+#### stdio (для локальных интеграций)
 
 ```typescript
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
@@ -854,13 +854,13 @@ const transport = new StdioServerTransport();
 await server.connect(transport);
 ```
 
-**Transport selection:**
-- **Streamable HTTP**: Web services, remote access, multiple clients
-- **stdio**: Command-line tools, local development, subprocess integration
+**Выбор транспорта:**
+- **Streamable HTTP**: веб-сервисы, удалённый доступ, несколько клиентов
+- **stdio**: инструменты командной строки, локальная разработка, интеграция как подпроцесс
 
-### Notification Support
+### Поддержка уведомлений
 
-Notify clients when server state changes:
+Уведомляйте клиентов, когда меняется состояние сервера:
 
 ```typescript
 // Notify when tools list changes
@@ -874,32 +874,32 @@ server.notification({
 });
 ```
 
-Use notifications sparingly - only when server capabilities genuinely change.
+Используйте уведомления скупо: только когда возможности сервера действительно меняются.
 
 ---
 
-## Code Best Practices
+## Лучшие практики кода
 
-### Code Composability and Reusability
+### Компонуемость и переиспользование кода
 
-Your implementation MUST prioritize composability and code reuse:
+Ваша реализация ДОЛЖНА отдавать приоритет компонуемости и переиспользованию кода:
 
-1. **Extract Common Functionality**:
-   - Create reusable helper functions for operations used across multiple tools
-   - Build shared API clients for HTTP requests instead of duplicating code
-   - Centralize error handling logic in utility functions
-   - Extract business logic into dedicated functions that can be composed
-   - Extract shared markdown or JSON field selection & formatting functionality
+1. **Выносите общую функциональность**:
+   - Создавайте переиспользуемые вспомогательные функции для операций, используемых несколькими инструментами
+   - Стройте общие API-клиенты для HTTP-запросов вместо дублирования кода
+   - Централизуйте логику обработки ошибок в утилитных функциях
+   - Выносите бизнес-логику в отдельные функции, которые можно комбинировать
+   - Выносите общую функциональность выбора и форматирования полей markdown или JSON
 
-2. **Avoid Duplication**:
-   - NEVER copy-paste similar code between tools
-   - If you find yourself writing similar logic twice, extract it into a function
-   - Common operations like pagination, filtering, field selection, and formatting should be shared
-   - Authentication/authorization logic should be centralized
+2. **Избегайте дублирования**:
+   - НИКОГДА не копируйте похожий код между инструментами
+   - Если ловите себя на том, что пишете похожую логику дважды, вынесите её в функцию
+   - Общие операции вроде пагинации, фильтрации, выбора полей и форматирования должны быть общими
+   - Логика аутентификации и авторизации должна быть централизована
 
-## Building and Running
+## Сборка и запуск
 
-Always build your TypeScript code before running:
+Всегда собирайте код TypeScript перед запуском:
 
 ```bash
 # Build the project
@@ -912,61 +912,61 @@ npm start
 npm run dev
 ```
 
-Always ensure `npm run build` completes successfully before considering the implementation complete.
+Всегда убеждайтесь, что `npm run build` завершается успешно, прежде чем считать реализацию законченной.
 
-## Quality Checklist
+## Чеклист качества
 
-Before finalizing your Node/TypeScript MCP server implementation, ensure:
+Перед финализацией реализации сервера MCP на Node/TypeScript убедитесь:
 
-### Strategic Design
-- [ ] Tools enable complete workflows, not just API endpoint wrappers
-- [ ] Tool names reflect natural task subdivisions
-- [ ] Response formats optimize for agent context efficiency
-- [ ] Human-readable identifiers used where appropriate
-- [ ] Error messages guide agents toward correct usage
+### Стратегический дизайн
+- [ ] Инструменты обеспечивают полные рабочие процессы, а не просто обёртки эндпоинтов API
+- [ ] Имена инструментов отражают естественные подразделения задач
+- [ ] Форматы ответов оптимизированы под эффективность контекста агента
+- [ ] Где уместно, используются читаемые человеком идентификаторы
+- [ ] Сообщения об ошибках направляют агентов к правильному использованию
 
-### Implementation Quality
-- [ ] FOCUSED IMPLEMENTATION: Most important and valuable tools implemented
-- [ ] All tools registered using `registerTool` with complete configuration
-- [ ] All tools include `title`, `description`, `inputSchema`, and `annotations`
-- [ ] Annotations correctly set (readOnlyHint, destructiveHint, idempotentHint, openWorldHint)
-- [ ] All tools use Zod schemas for runtime input validation with `.strict()` enforcement
-- [ ] All Zod schemas have proper constraints and descriptive error messages
-- [ ] All tools have comprehensive descriptions with explicit input/output types
-- [ ] Descriptions include return value examples and complete schema documentation
-- [ ] Error messages are clear, actionable, and educational
+### Качество реализации
+- [ ] СФОКУСИРОВАННАЯ РЕАЛИЗАЦИЯ: реализованы самые важные и ценные инструменты
+- [ ] Все инструменты зарегистрированы через `registerTool` с полной конфигурацией
+- [ ] Все инструменты включают `title`, `description`, `inputSchema` и `annotations`
+- [ ] Аннотации заданы корректно (readOnlyHint, destructiveHint, idempotentHint, openWorldHint)
+- [ ] Все инструменты используют схемы Zod для runtime-проверки входных данных с принуждением `.strict()`
+- [ ] У всех схем Zod правильные ограничения и описательные сообщения об ошибках
+- [ ] У всех инструментов полные описания с явными типами входа и выхода
+- [ ] Описания включают примеры возвращаемых значений и полную документацию схемы
+- [ ] Сообщения об ошибках ясные, действенные и обучающие
 
-### TypeScript Quality
-- [ ] TypeScript interfaces are defined for all data structures
-- [ ] Strict TypeScript is enabled in tsconfig.json
-- [ ] No use of `any` type - use `unknown` or proper types instead
-- [ ] All async functions have explicit Promise<T> return types
-- [ ] Error handling uses proper type guards (e.g., `axios.isAxiosError`, `z.ZodError`)
+### Качество TypeScript
+- [ ] Интерфейсы TypeScript определены для всех структур данных
+- [ ] Строгий TypeScript включён в tsconfig.json
+- [ ] Нет использования типа `any`: вместо этого `unknown` или правильные типы
+- [ ] У всех async-функций явные типы возврата Promise<T>
+- [ ] Обработка ошибок использует правильные type guards (например, `axios.isAxiosError`, `z.ZodError`)
 
-### Advanced Features (where applicable)
-- [ ] Resources registered for appropriate data endpoints
-- [ ] Appropriate transport configured (stdio or streamable HTTP)
-- [ ] Notifications implemented for dynamic server capabilities
-- [ ] Type-safe with SDK interfaces
+### Расширенные возможности (где применимо)
+- [ ] Ресурсы зарегистрированы для подходящих эндпоинтов данных
+- [ ] Настроен подходящий транспорт (stdio или streamable HTTP)
+- [ ] Уведомления реализованы для динамических возможностей сервера
+- [ ] Типобезопасность с интерфейсами SDK
 
-### Project Configuration
-- [ ] Package.json includes all necessary dependencies
-- [ ] Build script produces working JavaScript in dist/ directory
-- [ ] Main entry point is properly configured as dist/index.js
-- [ ] Server name follows format: `{service}-mcp-server`
-- [ ] tsconfig.json properly configured with strict mode
+### Конфигурация проекта
+- [ ] Package.json включает все необходимые зависимости
+- [ ] Скрипт сборки производит рабочий JavaScript в каталоге dist/
+- [ ] Главная точка входа корректно настроена как dist/index.js
+- [ ] Имя сервера следует формату: `{service}-mcp-server`
+- [ ] tsconfig.json корректно настроен со strict mode
 
-### Code Quality
-- [ ] Pagination is properly implemented where applicable
-- [ ] Large responses check CHARACTER_LIMIT constant and truncate with clear messages
-- [ ] Filtering options are provided for potentially large result sets
-- [ ] All network operations handle timeouts and connection errors gracefully
-- [ ] Common functionality is extracted into reusable functions
-- [ ] Return types are consistent across similar operations
+### Качество кода
+- [ ] Пагинация корректно реализована, где применимо
+- [ ] Большие ответы проверяют константу CHARACTER_LIMIT и усекаются с ясными сообщениями
+- [ ] Для потенциально больших наборов результатов предоставлены опции фильтрации
+- [ ] Все сетевые операции корректно обрабатывают таймауты и ошибки соединения
+- [ ] Общая функциональность вынесена в переиспользуемые функции
+- [ ] Типы возврата согласованы между похожими операциями
 
-### Testing and Build
-- [ ] `npm run build` completes successfully without errors
-- [ ] dist/index.js created and executable
-- [ ] Server runs: `node dist/index.js --help`
-- [ ] All imports resolve correctly
-- [ ] Sample tool calls work as expected
+### Тестирование и сборка
+- [ ] `npm run build` завершается успешно без ошибок
+- [ ] dist/index.js создан и исполняем
+- [ ] Сервер запускается: `node dist/index.js --help`
+- [ ] Все импорты корректно разрешаются
+- [ ] Примеры вызовов инструментов работают как ожидается

@@ -1,54 +1,54 @@
 # Claude API - C#
 
-> **Note:** The C# SDK is the official Anthropic SDK for C#. Tool use is supported via the Messages API with a beta `BetaToolRunner` for automatic tool execution loops. The SDK also supports Microsoft.Extensions.AI IChatClient integration with function invocation and Managed Agents (beta).
+> **Примечание:** C# SDK это официальный SDK Anthropic для C#. Tool use поддерживается через Messages API с beta `BetaToolRunner` для автоматических циклов выполнения инструментов. SDK также поддерживает интеграцию Microsoft.Extensions.AI IChatClient с вызовом функций и Managed Agents (beta).
 
-## Namespace Reference
+## Справочник пространств имён
 
-Types are organized by namespace. If a type you need isn't shown in an example below, locate it via this table first - don't block on fetching SDK source over the network.
+Типы организованы по пространствам имён. Если нужного типа нет в примере ниже, сначала найдите его по этой таблице: не блокируйтесь на загрузке исходников SDK из сети.
 
-| `using` | Contains |
+| `using` | Содержимое |
 |---|---|
-| `Anthropic` | `AnthropicClient`, top-level options |
-| `Anthropic.Models.Messages` | non-beta request/response types - `MessageCreateParams`, `Model`, `UserMessageParam`, `AssistantMessageParam`, `ContentBlock`, `TextBlock`, `ToolUseBlock`, `ToolResultBlockParam`, `Speed`, `Tool*` (tool definition classes) |
-| `Anthropic.Models.Beta.Messages` | beta-endpoint equivalents - `MessageCreateParams`, `BetaMessage`, `BetaTool*`, `Speed`, `BetaRequestMcpServerUrlDefinition`, context-editing/compaction configs |
-| `Anthropic.Models.Beta` | shared beta constants |
-| `Anthropic.Models.Files` | Files API types (`client.Files`) |
-| `Anthropic.Models.Messages.Batches` | Batch API types |
-| `Anthropic.Helpers.Beta` | `BetaToolRunner`, beta helper utilities |
-| `Anthropic.Exceptions` | `AnthropicApiException`, `AnthropicRateLimitException`, `Anthropic5xxException`, etc. - see `shared/error-codes.md` |
-| `Anthropic.Bedrock` / `Anthropic.Vertex` / `Anthropic.Foundry` / `Anthropic.Aws` | platform clients (separate NuGet packages): `AnthropicBedrockMantleClient`, `AnthropicVertexClient`, `AnthropicFoundryClient`, `AnthropicAwsClient` |
+| `Anthropic` | `AnthropicClient`, верхнеуровневые опции |
+| `Anthropic.Models.Messages` | не-beta типы запроса/ответа: `MessageCreateParams`, `Model`, `UserMessageParam`, `AssistantMessageParam`, `ContentBlock`, `TextBlock`, `ToolUseBlock`, `ToolResultBlockParam`, `Speed`, `Tool*` (классы определений инструментов) |
+| `Anthropic.Models.Beta.Messages` | аналоги для beta-endpoint: `MessageCreateParams`, `BetaMessage`, `BetaTool*`, `Speed`, `BetaRequestMcpServerUrlDefinition`, конфиги context-editing/compaction |
+| `Anthropic.Models.Beta` | общие beta-константы |
+| `Anthropic.Models.Files` | типы Files API (`client.Files`) |
+| `Anthropic.Models.Messages.Batches` | типы Batch API |
+| `Anthropic.Helpers.Beta` | `BetaToolRunner`, beta-помощники |
+| `Anthropic.Exceptions` | `AnthropicApiException`, `AnthropicRateLimitException`, `Anthropic5xxException` и т.д.: см. `shared/error-codes.md` |
+| `Anthropic.Bedrock` / `Anthropic.Vertex` / `Anthropic.Foundry` / `Anthropic.Aws` | клиенты платформ (отдельные пакеты NuGet): `AnthropicBedrockMantleClient`, `AnthropicVertexClient`, `AnthropicFoundryClient`, `AnthropicAwsClient` |
 
-`client.Messages.*` uses non-beta types; `client.Beta.Messages.*` uses the `Anthropic.Models.Beta.Messages` types. Both namespaces define a `MessageCreateParams` - pick the one matching the client path you call.
+`client.Messages.*` использует не-beta типы; `client.Beta.Messages.*` использует типы `Anthropic.Models.Beta.Messages`. Оба пространства имён определяют `MessageCreateParams`: выберите тот, что соответствует пути клиента, который вы вызываете.
 
-### Key types per feature
+### Ключевые типы по возможностям
 
-Write from this table instead of reflecting the SDK assembly. Endpoint column tells you whether to use `client.Messages.*` or `client.Beta.Messages.*`.
+Пишите по этой таблице, а не рефлексией сборки SDK. Столбец Endpoint говорит, использовать `client.Messages.*` или `client.Beta.Messages.*`.
 
-| Feature | Endpoint | Key C# types (namespace per table above) |
+| Возможность | Endpoint | Ключевые C# типы (пространство имён по таблице выше) |
 |---|---|---|
-| User profiles | non-beta | `client.UserProfiles.Create(...)` / `.Retrieve(id)` / `.List()`. Pass the returned profile id as `UserProfileID` on `MessageCreateParams`. |
-| Agent Skills | non-beta | `ContainerParams` (with `Skills = [new SkillParams { ... }]`), `CodeExecutionTool20260521`. Download the output via `client.Files.Download(fileId)`, then `ReadAsStream()` on the response (see `files-api.md`). |
+| User profiles | non-beta | `client.UserProfiles.Create(...)` / `.Retrieve(id)` / `.List()`. Передайте возвращённый id профиля как `UserProfileID` на `MessageCreateParams`. |
+| Agent Skills | non-beta | `ContainerParams` (с `Skills = [new SkillParams { ... }]`), `CodeExecutionTool20260521`. Скачайте вывод через `client.Files.Download(fileId)`, затем `ReadAsStream()` на ответе (см. `files-api.md`). |
 | Advisor tool | beta | `BetaAdvisorTool20260301` |
 | Cache diagnostics | non-beta | `Diagnostics = new() { PreviousMessageID = ... }`, `CacheControlEphemeral`, `ContentBlockParam` |
-| Context editing | beta | `ContextManagement = new BetaContextManagementConfig { Edits = [new BetaClearToolUses20250919Edit { Trigger = new BetaInputTokensTrigger(30000), Keep = new BetaToolUsesKeep(3), ClearAtLeast = new BetaInputTokensClearAtLeast(5000) }] }` (the three settings are optional). `Betas = ["context-management-2025-06-27"]` (not `compact-2026-01-12` - that's for `BetaCompact20260112Edit`). |
+| Context editing | beta | `ContextManagement = new BetaContextManagementConfig { Edits = [new BetaClearToolUses20250919Edit { Trigger = new BetaInputTokensTrigger(30000), Keep = new BetaToolUsesKeep(3), ClearAtLeast = new BetaInputTokensClearAtLeast(5000) }] }` (три настройки необязательны). `Betas = ["context-management-2025-06-27"]` (не `compact-2026-01-12`: это для `BetaCompact20260112Edit`). |
 | Memory tool | non-beta | `Tools = [new ToolUnion(new MemoryTool20250818())]` |
-| Programmatic tool calling | non-beta | `CodeExecutionTool20260120`, `ToolResultBlockParam`, `ContentBlockParam`. Continuing a paused call: `tool-use.md`. |
-| Vision, citations, search results, mid-conversation system messages, request and response headers | non-beta | `content-and-headers.md` |
-| Task budgets | beta | `BetaOutputConfig` with `TaskBudget = new BetaTokenTaskBudget { ... }` |
-| Tool search | non-beta | `new ToolUnion(new ToolSearchToolRegex20251119 { Type = ToolSearchToolRegex20251119Type.ToolSearchToolRegex20251119 })` - `Type` must be set explicitly. |
-| Web search | non-beta | `new ToolUnion(new WebSearchTool20260318())` - a variant with dynamic filtering (Claude 4.6 and later models, Fable and Mythos included). For older models, Vertex, or Foundry deployments hosted on Azure, use `WebSearchTool20250305()` |
+| Programmatic tool calling | non-beta | `CodeExecutionTool20260120`, `ToolResultBlockParam`, `ContentBlockParam`. Продолжение приостановленного вызова: `tool-use.md`. |
+| Vision, citations, результаты поиска, system-сообщения посреди диалога, заголовки запроса и ответа | non-beta | `content-and-headers.md` |
+| Task budgets | beta | `BetaOutputConfig` с `TaskBudget = new BetaTokenTaskBudget { ... }` |
+| Tool search | non-beta | `new ToolUnion(new ToolSearchToolRegex20251119 { Type = ToolSearchToolRegex20251119Type.ToolSearchToolRegex20251119 })`: `Type` нужно задать явно. |
+| Web search | non-beta | `new ToolUnion(new WebSearchTool20260318())`: вариант с динамической фильтрацией (модели Claude 4.6 и новее, включая Fable и Mythos). Для более старых моделей, Vertex или развёртываний Foundry на Azure используйте `WebSearchTool20250305()` |
 
-### Discovering type and member names
+### Как находить имена типов и членов
 
-If a type or member you need isn't in the tables above, `strings ~/.nuget/packages/anthropic/*/lib/*/Anthropic.dll | grep -i <term>` is fast and sufficient for locating class and property names. **Do not escalate to a `dotnet run` reflection probe** to dump members precisely - the first compile is slow enough to be backgrounded in many environments, trapping you in a polling loop. Instead, write `Program.cs` using the names `strings | grep` found; if a member name is wrong the compiler error (`error CS1061: 'X' does not contain a definition for 'Y'`) points at it in a few seconds, faster than any reflection probe.
+Если нужного типа или члена нет в таблицах выше, `strings ~/.nuget/packages/anthropic/*/lib/*/Anthropic.dll | grep -i <term>` быстр и достаточен, чтобы найти имена классов и свойств. **Не переходите к reflection-зонду `dotnet run`**, чтобы точно вывести члены: первая компиляция достаточно медленная, чтобы во многих средах уйти в фон, и вы застрянете в цикле опроса. Вместо этого пишите `Program.cs` с именами, которые нашли `strings | grep`; если имя члена неверно, ошибка компилятора (`error CS1061: 'X' does not contain a definition for 'Y'`) укажет на него за несколько секунд, быстрее любого reflection-зонда.
 
-Note that `strings` will not surface wire-format snake_case field names (`output_tokens`, `stop_reason`) - those are stored in the DLL differently. **C# properties are the PascalCase equivalent of the wire field** (`response.Usage.OutputTokens`, `response.StopReason`). If you know the wire field name from the docs, write the PascalCase property and compile; do not probe for the snake_case string.
+Учтите, что `strings` не покажет snake_case-имена полей в wire-формате (`output_tokens`, `stop_reason`): они хранятся в DLL иначе. **C# свойства это PascalCase-эквивалент wire-поля** (`response.Usage.OutputTokens`, `response.StopReason`). Если вы знаете имя wire-поля из документации, напишите PascalCase-свойство и скомпилируйте; не ищите snake_case-строку.
 
-### Minimal working skeleton
+### Минимальный рабочий каркас
 
-**Write a plain `Program.cs` body** - `using` statements followed by top-level statements, as below. Do **not** add a `#!/usr/bin/env dotnet` shebang or `#:package Anthropic@*` directive: those are .NET file-based-app syntax and fail with `CS1024: Preprocessor directive expected` when the file is compiled via an existing `.csproj`. The standard project setup (per the [C# quickstart](https://platform.claude.com/docs/en/get-started): `dotnet new console` -> `dotnet add package Anthropic` -> edit `Program.cs` -> `dotnet run`) provides the `.csproj` and package reference.
+**Пишите обычное тело `Program.cs`**: операторы `using`, затем top-level statements, как ниже. **Не** добавляйте shebang `#!/usr/bin/env dotnet` или директиву `#:package Anthropic@*`: это синтаксис file-based apps .NET, и он падает с `CS1024: Preprocessor directive expected`, когда файл компилируется через существующий `.csproj`. Стандартная настройка проекта (по [C# quickstart](https://platform.claude.com/docs/en/get-started): `dotnet new console` -> `dotnet add package Anthropic` -> правка `Program.cs` -> `dotnet run`) даёт `.csproj` и ссылку на пакет.
 
-Start from this - it compiles as-is. Fill in the feature-specific fields; do not spend turns running reflection or XML-doc inspection to discover type names first. These pages assume `ImplicitUsings`, which `dotnet new console` turns on. If the `.csproj` has no `<ImplicitUsings>enable</ImplicitUsings>` line, add the `using System...;` lines the code needs (`System.Linq`, `System.Collections.Generic`, `System.Threading.Tasks`, `System.IO`).
+Начните с этого: оно компилируется как есть. Заполните поля конкретной возможности; не тратьте ходы на reflection или инспекцию XML-doc, чтобы сначала узнать имена типов. Эти страницы предполагают `ImplicitUsings`, который включает `dotnet new console`. Если в `.csproj` нет строки `<ImplicitUsings>enable</ImplicitUsings>`, добавьте строки `using System...;`, которые нужны коду (`System.Linq`, `System.Collections.Generic`, `System.Threading.Tasks`, `System.IO`).
 
 ```csharp
 using System;
@@ -67,7 +67,7 @@ var message = await client.Messages.Create(new MessageCreateParams
 Console.WriteLine(message);
 ```
 
-For beta features (anything behind an `anthropic-beta` header), use the beta client path and namespace - same overall shape:
+Для beta-возможностей (всего, что за заголовком `anthropic-beta`) используйте beta-путь клиента и пространство имён: общая форма та же:
 
 ```csharp
 using System;
@@ -88,20 +88,20 @@ var response = await client.Beta.Messages.Create(new MessageCreateParams
 Console.WriteLine(response);
 ```
 
-If a type name the feature needs isn't in this file, write it following the naming pattern in the Namespace Reference above and fix from compiler output - producing a `Program.cs` and iterating beats researching.
+Если имя типа, которое нужно возможности, нет в этом файле, напишите его по паттерну именования в справочнике пространств имён выше и исправьте по выводу компилятора: получить `Program.cs` и итерировать лучше, чем исследовать.
 
-### Common C# compile errors
+### Частые ошибки компиляции C#
 
-- **CS8803 (top-level statements must precede type declarations):** put any `record`/`class`/`struct` definitions **after** the last top-level statement, at the end of the file. A record defined above `var client = new AnthropicClient()` will not compile.
-- **`await foreach` on a `Task<...Page>`:** `client.Models.List()` returns a `Task<ModelListPage>`, which is not directly async-enumerable. Await it first, then iterate: `var page = await client.Models.List(); foreach (var m in page.Items) {...}`. `Items` holds one page; for every page, `await foreach (var m in page.Paginate()) {...}`.
+- **CS8803 (top-level statements must precede type declarations):** ставьте любые определения `record`/`class`/`struct` **после** последнего top-level statement, в конце файла. Record, определённый выше `var client = new AnthropicClient()`, не скомпилируется.
+- **`await foreach` на `Task<...Page>`:** `client.Models.List()` возвращает `Task<ModelListPage>`, который сам по себе не является async-enumerable. Сначала await его, затем итерируйте: `var page = await client.Models.List(); foreach (var m in page.Items) {...}`. `Items` содержит одну страницу; для всех страниц: `await foreach (var m in page.Paginate()) {...}`.
 
-## Installation
+## Установка
 
 ```bash
 dotnet add package Anthropic
 ```
 
-## Client Initialization
+## Инициализация клиента
 
 ```csharp
 using Anthropic;
@@ -120,7 +120,7 @@ AnthropicClient client = new() {
 
 ---
 
-## Basic Message Request
+## Базовый запрос Message
 
 ```csharp
 using Anthropic.Models.Messages;
@@ -146,12 +146,12 @@ foreach (var text in response.Content.Select(b => b.Value).OfType<TextBlock>())
 
 ## Thinking
 
-**Adaptive thinking is the recommended mode for Claude 4.6+ models.** Claude decides dynamically when and how much to think.
+**Adaptive thinking это рекомендуемый режим для моделей Claude 4.6+.** Claude динамически решает, когда и сколько думать.
 
-> **Fable / Mythos 5/5.1/5.2, Opus 4.6+, and Sonnet 4.6+:** Use adaptive thinking (below). `new ThinkingConfigEnabled { BudgetTokens = N }` is removed on Fable / Mythos 5/5.1/5.2, Opus 4.7+, and Sonnet 5+ (400 if sent); deprecated on Opus 4.6 and Sonnet 4.6.
-> **Claude Opus 5.6, Claude Sonnet 5.6, Claude Opus 5.5:** thinking is always on - omit `Thinking` (or send `ThinkingConfigAdaptive`, which is equivalent); `ThinkingConfigDisabled` returns a 400 at every effort, as does a thinking budget. Control depth with `OutputConfig.Effort` instead - the default is `medium` on these, where Claude Opus 5 defaults to `high`.
-> **Claude Opus 5:** thinking is on by default - omitting `Thinking` runs adaptive (`ThinkingConfigAdaptive` is equivalent), unlike Opus 4.8/4.7 where omitting it meant no thinking. `ThinkingConfigDisabled` is accepted only at effort `high` or lower; pairing it with `xhigh`/`max` returns a 400.
-> **Older models:** Use `new ThinkingConfigEnabled { BudgetTokens = N }` (budget must be < `MaxTokens`, min 1024).
+> **Fable / Mythos 5/5.1/5.2, Opus 4.6+ и Sonnet 4.6+:** используйте adaptive thinking (ниже). `new ThinkingConfigEnabled { BudgetTokens = N }` убран на Fable / Mythos 5/5.1/5.2, Opus 4.7+ и Sonnet 5+ (400, если отправлен); устарел на Opus 4.6 и Sonnet 4.6.
+> **Claude Opus 5.6, Claude Sonnet 5.6, Claude Opus 5.5:** thinking всегда включён: опустите `Thinking` (или отправьте `ThinkingConfigAdaptive`, что эквивалентно); `ThinkingConfigDisabled` возвращает 400 на любом effort, как и thinking budget. Управляйте глубиной через `OutputConfig.Effort`: на этих моделях значение по умолчанию `medium`, тогда как Claude Opus 5 по умолчанию использует `high`.
+> **Claude Opus 5:** thinking включён по умолчанию: если опустить `Thinking`, запускается adaptive (`ThinkingConfigAdaptive` эквивалентен), в отличие от Opus 4.8/4.7, где опускание означало отсутствие thinking. `ThinkingConfigDisabled` принимается только при effort `high` или ниже; сочетание с `xhigh`/`max` возвращает 400.
+> **Более старые модели:** используйте `new ThinkingConfigEnabled { BudgetTokens = N }` (бюджет должен быть < `MaxTokens`, минимум 1024).
 
 ```csharp
 using Anthropic.Models.Messages;
@@ -184,13 +184,13 @@ foreach (var block in response.Content)
 }
 ```
 
-Alternative to `TryPick*`: `.Select(b => b.Value).OfType<ThinkingBlock>()` (same LINQ pattern as the Basic Message example).
+Альтернатива `TryPick*`: `.Select(b => b.Value).OfType<ThinkingBlock>()` (тот же паттерн LINQ, что в примере Basic Message).
 
 ---
 
 ## Context Editing / Compaction (Beta)
 
-**Beta-namespace prefix is inconsistent** (Anthropic 13.1.0). No prefix: `MessageCreateParams`, `MessageCountTokensParams`, `Speed`, `Display`, `Effort`, and helper unions such as `Tool` and `ContentBlock` (a beta response's blocks are `BetaContentBlock`). Message and block types have it: `BetaUserMessageParam`, `BetaMessage`, `BetaToolUseBlock`, all block param types. Importing both namespaces makes the unprefixed names ambiguous (CS0104). Safest: import only Beta; if mixing, alias the non-beta namespace:
+**Префикс beta-пространства имён несогласован** (Anthropic 13.1.0). Без префикса: `MessageCreateParams`, `MessageCountTokensParams`, `Speed`, `Display`, `Effort` и вспомогательные union вроде `Tool` и `ContentBlock` (блоки beta-ответа это `BetaContentBlock`). У типов сообщений и блоков префикс есть: `BetaUserMessageParam`, `BetaMessage`, `BetaToolUseBlock`, все типы param блоков. Импорт обоих пространств имён делает имена без префикса неоднозначными (CS0104). Безопаснее всего: импортировать только Beta; если смешиваете, задайте псевдоним не-beta пространства имён:
 
 ```csharp
 using Anthropic.Models.Beta.Messages;
@@ -199,7 +199,7 @@ using NonBeta = Anthropic.Models.Messages;  // only if you also need non-beta ty
 ```
 
 
-`BetaMessage.Content` is `IReadOnlyList<BetaContentBlock>` - an 18-variant discriminated union. Narrow with `TryPick*`. **Response `BetaContentBlock` is NOT assignable to param `BetaContentBlockParam`** - there's no `.ToParam()` in C#. Send the reply back by wrapping each block's JSON, which keeps thinking and compaction blocks intact:
+`BetaMessage.Content` это `IReadOnlyList<BetaContentBlock>`, дискриминированный union из 18 вариантов. Сужайте через `TryPick*`. **Ответный `BetaContentBlock` НЕ присваивается param `BetaContentBlockParam`**: в C# нет `.ToParam()`. Отправляйте ответ обратно, оборачивая JSON каждого блока, что сохраняет блоки thinking и compaction нетронутыми:
 
 ```csharp
 using System.Linq;
@@ -237,9 +237,9 @@ if (resp.ContextManagement is { } ctx)
 messages.Add(new BetaAssistantMessageParam { Content = resp.Content.Select(b => new BetaContentBlockParam(b.Json)).ToList() });
 ```
 
-All 18 `BetaContentBlock.TryPick*` variants: `Text`, `Thinking`, `RedactedThinking`, `ToolUse`, `ServerToolUse`, `WebSearchToolResult`, `WebFetchToolResult`, `AdvisorToolResult`, `CodeExecutionToolResult`, `BashCodeExecutionToolResult`, `TextEditorCodeExecutionToolResult`, `ToolSearchToolResult`, `McpToolUse`, `McpToolResult`, `McpToolListing`, `ContainerUpload`, `Compaction`, `Fallback`.
+Все 18 вариантов `BetaContentBlock.TryPick*`: `Text`, `Thinking`, `RedactedThinking`, `ToolUse`, `ServerToolUse`, `WebSearchToolResult`, `WebFetchToolResult`, `AdvisorToolResult`, `CodeExecutionToolResult`, `BashCodeExecutionToolResult`, `TextEditorCodeExecutionToolResult`, `ToolSearchToolResult`, `McpToolUse`, `McpToolResult`, `McpToolListing`, `ContainerUpload`, `Compaction`, `Fallback`.
 
-**`BetaToolUseBlock.Input` is `IReadOnlyDictionary<string, JsonElement>`** - index by key then call the `JsonElement` extractor:
+**`BetaToolUseBlock.Input` это `IReadOnlyDictionary<string, JsonElement>`**: индексируйте по ключу, затем вызывайте извлекатель `JsonElement`:
 
 ```csharp
 if (block.TryPickToolUse(out BetaToolUseBlock? tu))
@@ -251,21 +251,21 @@ if (block.TryPickToolUse(out BetaToolUseBlock? tu))
 
 ---
 
-## Effort Parameter
+## Параметр Effort
 
-Effort is nested under `OutputConfig`, NOT a top-level property. `ApiEnum<string, Effort>` has an implicit conversion from the enum, so assign `Effort.High` directly.
+Effort вложен в `OutputConfig`, а не является верхнеуровневым свойством. У `ApiEnum<string, Effort>` есть неявное преобразование из enum, поэтому присваивайте `Effort.High` напрямую.
 
 ```csharp
 OutputConfig = new OutputConfig { Effort = Effort.High },
 ```
 
-Values: `Effort.Low`, `Effort.Medium`, `Effort.High`, `Effort.Max`. Combine with `Thinking = new ThinkingConfigAdaptive()` for cost-quality control.
+Значения: `Effort.Low`, `Effort.Medium`, `Effort.High`, `Effort.Max`. Сочетайте с `Thinking = new ThinkingConfigAdaptive()` для контроля стоимости и качества.
 
 ---
 
 ## Prompt Caching
 
-`System` takes `MessageCreateParamsSystem?` - a union of `string` or `List<TextBlockParam>`. There is no `SystemTextBlockParam`; use plain `TextBlockParam`. The implicit conversion needs the concrete `List<TextBlockParam>` type (array literals won't convert). For placement patterns and the silent-invalidator audit checklist, see `shared/prompt-caching.md`.
+`System` принимает `MessageCreateParamsSystem?`: union из `string` или `List<TextBlockParam>`. Типа `SystemTextBlockParam` нет; используйте обычный `TextBlockParam`. Неявное преобразование требует конкретного типа `List<TextBlockParam>` (литералы массива не преобразуются). Паттерны размещения и чеклист аудита тихих инвалидаторов: см. `shared/prompt-caching.md`.
 
 ```csharp
 System = new List<TextBlockParam> {
@@ -276,13 +276,13 @@ System = new List<TextBlockParam> {
 },
 ```
 
-Optional `Ttl` on `CacheControlEphemeral`: `new() { Ttl = Ttl.Ttl1h }` or `Ttl.Ttl5m`. `CacheControl` also exists on `Tool.CacheControl` and top-level `MessageCreateParams.CacheControl`.
+Необязательный `Ttl` на `CacheControlEphemeral`: `new() { Ttl = Ttl.Ttl1h }` или `Ttl.Ttl5m`. `CacheControl` также есть на `Tool.CacheControl` и верхнеуровневом `MessageCreateParams.CacheControl`.
 
-Verify hits via `response.Usage.CacheCreationInputTokens` / `response.Usage.CacheReadInputTokens`.
+Проверяйте попадания через `response.Usage.CacheCreationInputTokens` / `response.Usage.CacheReadInputTokens`.
 
 ---
 
-## Token Counting
+## Подсчёт токенов
 
 ```csharp
 MessageTokensCount result = await client.Messages.CountTokens(new MessageCountTokensParams {
@@ -292,13 +292,13 @@ MessageTokensCount result = await client.Messages.CountTokens(new MessageCountTo
 long tokens = result.InputTokens;
 ```
 
-`MessageCountTokensParams.Tools` uses a different union type (`MessageCountTokensTool`) than `MessageCreateParams.Tools` (`ToolUnion`) - if you're passing tools, the compiler will tell you when it matters.
+`MessageCountTokensParams.Tools` использует другой тип union (`MessageCountTokensTool`), чем `MessageCreateParams.Tools` (`ToolUnion`): если вы передаёте tools, компилятор скажет, когда это важно.
 
 ---
 
-## PDF / Document Input
+## PDF / ввод документа
 
-`DocumentBlockParam` takes a `DocumentBlockParamSource` union: `Base64PdfSource` / `UrlPdfSource` / `PlainTextSource` / `ContentBlockSource` / `FileDocumentSource`. `Base64PdfSource` auto-sets `MediaType = "application/pdf"` and `Type = "base64"`.
+`DocumentBlockParam` принимает union `DocumentBlockParamSource`: `Base64PdfSource` / `UrlPdfSource` / `PlainTextSource` / `ContentBlockSource` / `FileDocumentSource`. `Base64PdfSource` автоматически задаёт `MediaType = "application/pdf"` и `Type = "base64"`.
 
 ```csharp
 new UserMessageParam {
@@ -329,15 +329,15 @@ await foreach (var m in page.Paginate()) { Console.WriteLine(m.ID); }
 var one = await client.Models.Retrieve("claude-opus-5-6");
 ```
 
-## Long Output (128k) + Prefill
+## Длинный вывод (128k) + Prefill
 
-Set `MaxTokens = 128000` on `client.Messages` and use the streaming path (see `streaming.md`). On Claude 4+ models, 128k output is native - no `output-128k-*` beta header or beta namespace is needed.
+Задайте `MaxTokens = 128000` на `client.Messages` и используйте streaming-путь (см. `streaming.md`). На моделях Claude 4+ вывод 128k встроен: заголовок beta `output-128k-*` или beta-пространство имён не нужны.
 
-**Prefilling the assistant message** (putting a trailing `AssistantMessageParam` in the input) is **not supported** on Fable 5/5.1/5.2, Mythos 5/5.1/5.2, Opus 4.6+, Sonnet 4.6+, and Claude Haiku 5.5 - requests return a 400. Use `OutputConfig.Format` (structured outputs) instead.
+**Prefill сообщения assistant** (хвостовой `AssistantMessageParam` во входе) **не поддерживается** на Fable 5/5.1/5.2, Mythos 5/5.1/5.2, Opus 4.6+, Sonnet 4.6+ и Claude Haiku 5.5: запросы возвращают 400. Вместо этого используйте `OutputConfig.Format` (structured outputs).
 
 ## Stop Details
 
-When `StopReason` is `"refusal"`, the response includes structured `StopDetails`:
+Когда `StopReason` равен `"refusal"`, ответ включает структурированный `StopDetails`:
 
 ```csharp
 if (response.StopReason == "refusal" && response.StopDetails is { } details)
@@ -347,10 +347,10 @@ if (response.StopReason == "refusal" && response.StopDetails is { } details)
 }
 ```
 
-**Refusal fallbacks - opt in by default.** Fallbacks are opt-in: without them a refused request simply stops. In `claude-fable-5-2`, `claude-fable-5-1`, `claude-opus-5-6`, `claude-opus-5-5`, `claude-opus-5`, `claude-sonnet-5-6`, and `claude-sonnet-5-5` code, include `Fallbacks = new Default()` (the API's `"default"` form) plus `Betas = ["server-side-fallback-2026-07-01"]` on the beta messages call by default - a decline in a category that has a recommended fallback is re-served by that model inside the same call; in other categories the refusal stands. The array form takes the same beta: `Fallbacks = new([new("claude-opus-4-8")])` (a bare `[...]` doesn't compile on the request); for `claude-sonnet-5-5` it may name only `claude-sonnet-5`, and for `claude-sonnet-5-6` only those two. Both forms are documented only for the Claude API and Claude Models on Google Cloud (Anthropic managed). Elsewhere, set `Handlers` on the platform's client (shown here on `AnthropicClient`): `new AnthropicClient { Handlers = [new BetaRefusalFallbackHandler { Fallbacks = [new("claude-opus-4-8")] }] }` (namespace `Anthropic.Helpers`), with per-conversation state via `BetaFallbackState.Create()` scoped with `using (fallbackState.Use()) { ... }`. A `claude-sonnet-5-5` request that sends `between_tools` can't use the handler: see `shared/model-migration.md` -> Migrating to Claude Sonnet 5.5 -> Safeguards and fallback. Full semantics (billing, sticky routing, streaming) and a runnable example: `shared/model-migration.md` -> Migrating to Claude Fable 5.1 -> `refusal` stop reason, and the C# SDK repo's `examples/` (fetch it from `shared/live-sources.md`).
+**Refusal fallbacks: по умолчанию включайте явно.** Fallbacks являются opt-in: без них отказанный запрос просто останавливается. В коде `claude-fable-5-2`, `claude-fable-5-1`, `claude-opus-5-6`, `claude-opus-5-5`, `claude-opus-5`, `claude-sonnet-5-6` и `claude-sonnet-5-5` по умолчанию включайте `Fallbacks = new Default()` (форма `"default"` API) плюс `Betas = ["server-side-fallback-2026-07-01"]` на вызове beta messages: отказ в категории, у которой есть рекомендуемый fallback, заново обслуживается этой моделью внутри того же вызова; в других категориях отказ остаётся. Форма массива принимает ту же beta: `Fallbacks = new([new("claude-opus-4-8")])` (голый `[...]` не компилируется на запросе); для `claude-sonnet-5-5` она может назвать только `claude-sonnet-5`, а для `claude-sonnet-5-6` только эти две. Обе формы документированы только для Claude API и Claude Models on Google Cloud (Anthropic managed). В остальных случаях задайте `Handlers` на клиенте платформы (здесь показано на `AnthropicClient`): `new AnthropicClient { Handlers = [new BetaRefusalFallbackHandler { Fallbacks = [new("claude-opus-4-8")] }] }` (пространство имён `Anthropic.Helpers`), с состоянием на диалог через `BetaFallbackState.Create()`, ограниченным `using (fallbackState.Use()) { ... }`. Запрос `claude-sonnet-5-5`, который отправляет `between_tools`, не может использовать handler: см. `shared/model-migration.md` -> Migrating to Claude Sonnet 5.5 -> Safeguards and fallback. Полная семантика (биллинг, sticky routing, streaming) и исполняемый пример: `shared/model-migration.md` -> Migrating to Claude Fable 5.1 -> `refusal` stop reason, и `examples/` в репозитории C# SDK (берите его из `shared/live-sources.md`).
 
 ---
 
 ## Managed Agents (Beta)
 
-The C# SDK supports Managed Agents via `client.Beta.Agents`, `client.Beta.Sessions`, `client.Beta.Environments`, and related namespaces. See `shared/managed-agents-overview.md` for the architecture and `csharp/managed-agents/README.md` for code.
+C# SDK поддерживает Managed Agents через `client.Beta.Agents`, `client.Beta.Sessions`, `client.Beta.Environments` и связанные пространства имён. Архитектура: `shared/managed-agents-overview.md`, код: `csharp/managed-agents/README.md`.

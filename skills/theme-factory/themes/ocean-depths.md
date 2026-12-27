@@ -1,19 +1,19 @@
 # Ocean Depths
 
-A professional and calming maritime theme that evokes the serenity of deep ocean waters.
+Профессиональная и успокаивающая морская тема, которая передаёт спокойствие глубин океана.
 
-## Color Palette
+## Цветовая палитра
 
-- **Deep Navy**: `#1a2332` - Primary background color
-- **Teal**: `#2d8b8b` - Accent color for highlights and emphasis
-- **Seafoam**: `#a8dadc` - Secondary accent for lighter elements
-- **Cream**: `#f1faee` - Text and light backgrounds
+- **Deep Navy**: `#1a2332` - основной цвет фона
+- **Teal**: `#2d8b8b` - акцентный цвет для выделений и акцентов
+- **Seafoam**: `#a8dadc` - вторичный акцент для более светлых элементов
+- **Cream**: `#f1faee` - текст и светлые фоны
 
-## Typography
+## Типографика
 
-- **Headers**: DejaVu Sans Bold
-- **Body Text**: DejaVu Sans
+- **Заголовки**: DejaVu Sans Bold
+- **Основной текст**: DejaVu Sans
 
-## Best Used For
+## Лучше всего подходит для
 
-Corporate presentations, financial reports, professional consulting decks, trust-building content.
+Корпоративных презентаций, финансовых отчётов, профессиональных консультационных колод, контента, который формирует доверие.

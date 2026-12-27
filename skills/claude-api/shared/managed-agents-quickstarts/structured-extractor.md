@@ -1,13 +1,13 @@
 ---
 title: Structured extractor
-description: Parses unstructured text into a typed JSON schema.
+description: Разбирает неструктурированный текст в типизированную JSON-схему.
 console_key: structured-extractor
 order: 2
 ---
 
 # Structured extractor
 
-Parses unstructured text into a typed JSON schema.
+Разбирает неструктурированный текст в типизированную JSON-схему.
 
 ## agent.md
 

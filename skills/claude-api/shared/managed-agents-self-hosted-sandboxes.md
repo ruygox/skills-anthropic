@@ -1,8 +1,8 @@
-# Managed Agents - Self-Hosted Sandboxes
+# Managed Agents: self-hosted sandboxes
 
-With `config.type: "self_hosted"`, the **agent loop stays on Anthropic's orchestration layer** but **tool execution moves to infrastructure you control** - bash, file ops, and code run inside your container, so filesystem contents and the sandbox's network egress never leave your environment. (`web_search` / `web_fetch` are the exception: they run on Anthropic's servers in both environment types - turn them off or restrict them with `allowed_domains` / `blocked_domains` in the agent toolset, `shared/managed-agents-tools.md` § Agent Toolset and § Web search & web fetch settings.) Tool inputs/outputs still flow to Anthropic's control plane so the model can see results; the agent's skills and the contents of any attached memory stores are stored by Anthropic and copied into your sandbox for the session (memory changes sync back - see § Memory stores). Contrast with `config.type: "cloud"`, where Anthropic runs the container. Connectivity is **outbound-only**: your worker long-polls Anthropic's work queue; Anthropic never dials into your network.
+С `config.type: "self_hosted"` **цикл агента остаётся на слое оркестрации Anthropic**, но **исполнение инструментов переезжает на инфраструктуру, которую вы контролируете**: bash, файловые операции и код работают внутри вашего контейнера, поэтому содержимое файловой системы и исходящий сетевой трафик sandbox никогда не покидают ваше окружение. (`web_search` / `web_fetch` исключение: они работают на серверах Anthropic в обоих типах окружений: выключите их или ограничьте через `allowed_domains` / `blocked_domains` в agent toolset, `shared/managed-agents-tools.md` § Agent Toolset и § Web search & web fetch settings.) Входы/выходы инструментов всё ещё идут на control plane Anthropic, чтобы модель видела результаты; skills агента и содержимое любых присоединённых memory stores хранит Anthropic и копирует в ваш sandbox на сессию (изменения памяти синхронизируются обратно: см. § Memory stores). Контраст с `config.type: "cloud"`, где контейнер запускает Anthropic. Связь **только исходящая**: ваш воркер long-poll'ит очередь работы Anthropic; Anthropic никогда не звонит в вашу сеть.
 
-## Flow
+## Поток
 
 ```
 1. Create environment:      config: {type: "self_hosted"}        -> env_...
@@ -11,7 +11,7 @@ With `config.type: "self_hosted"`, the **agent loop stays on Anthropic's orchest
 4. Sessions reference       environment_id=env_... exactly as for cloud
 ```
 
-## Create the environment
+## Создать environment
 
 ```python
 client = anthropic.Anthropic()
@@ -21,13 +21,13 @@ environment = client.beta.environments.create(
 )
 ```
 
-`{"type": "self_hosted"}` is the entire config - there are no pool, capacity, or networking sub-fields; you control those on your side.
+`{"type": "self_hosted"}` это вся конфигурация: нет полей pool, capacity или networking; их вы контролируете на своей стороне.
 
-## Run a worker - SDK (primary path)
+## Запустить воркер: SDK (основной путь)
 
-`EnvironmentWorker` wraps the poll -> dispatch -> tool-execute loop. `.run()` is the always-on loop (loops until cancelled). `.handle_item()` / `.handleItem()` / `.HandleItem()` services **one already-claimed** work item without polling - IDs fall back to `ANTHROPIC_WORK_ID` / `ANTHROPIC_ENVIRONMENT_ID` / `ANTHROPIC_SESSION_ID`, the key to the worker's own `environment_key` and then `ANTHROPIC_ENVIRONMENT_KEY`, and the per-session secret to `ANTHROPIC_WORK_SECRET`, so inside an `ant beta:worker poll --on-work` container it needs no arguments. It ignores (and force-stops) non-session work items itself. There is no `run_one()`; claiming is done by `.run()` or by the mid-level poller (below).
+`EnvironmentWorker` оборачивает цикл poll -> dispatch -> tool-execute. `.run()` это always-on цикл (крутится, пока не отменят). `.handle_item()` / `.handleItem()` / `.HandleItem()` обслуживает **один уже захваченный** элемент работы без polling: ID падают обратно на `ANTHROPIC_WORK_ID` / `ANTHROPIC_ENVIRONMENT_ID` / `ANTHROPIC_SESSION_ID`, ключ на собственный `environment_key` воркера и затем `ANTHROPIC_ENVIRONMENT_KEY`, а секрет на сессию на `ANTHROPIC_WORK_SECRET`, поэтому внутри контейнера `ant beta:worker poll --on-work` ему аргументы не нужны. Он сам игнорирует (и принудительно останавливает) элементы работы, которые не сессии. `run_one()` нет; захват делает `.run()` или mid-level poller (ниже).
 
-**Python - always-on:**
+**Python: always-on:**
 
 ```python
 import asyncio
@@ -61,7 +61,7 @@ async def main() -> None:
 asyncio.run(main())
 ```
 
-**TypeScript - always-on:**
+**TypeScript: always-on:**
 
 ```typescript
 import Anthropic from "@anthropic-ai/sdk";
@@ -83,35 +83,35 @@ await new EnvironmentWorker({
 }).run();
 ```
 
-**Customizing tools.** `EnvironmentWorker` runs the built-in toolset by default. To add or replace tools, use `AgentToolContext(workdir=, client=, session_id=)` with `beta_agent_toolset(env)` / `betaAgentToolset(env)` and pass the resulting tools to the lower-level `tool_runner()`. Before you set `auto` or `always_ask` on a custom tool, upgrade the SDK that serves it (`shared/managed-agents-tools.md` § Custom Tools). Skills attached to the agent are downloaded into `{workdir}/skills/<name>/` before tool calls begin (`AgentToolContext` handles this when given `client` and `session_id`). Downloaded skill files are marked executable automatically by the CLI and SDK; if you implement skills download yourself, you set permissions.
+**Кастомизация инструментов.** `EnvironmentWorker` по умолчанию запускает встроенный toolset. Чтобы добавить или заменить инструменты, используйте `AgentToolContext(workdir=, client=, session_id=)` с `beta_agent_toolset(env)` / `betaAgentToolset(env)` и передайте получившиеся инструменты более низкоуровневому `tool_runner()`. Прежде чем ставить `auto` или `always_ask` на кастомный инструмент, обновите SDK, который его обслуживает (`shared/managed-agents-tools.md` § Custom Tools). Skills, присоединённые к агенту, скачиваются в `{workdir}/skills/<name>/` до начала вызовов инструментов (`AgentToolContext` делает это, когда даны `client` и `session_id`). Скачанные файлы skills автоматически помечаются исполняемыми CLI и SDK; если вы реализуете скачивание skills сами, права ставите вы.
 
-> **Runtime deps:** the SDK helpers require `/bin/bash` at that exact path (not consulted via `PATH`). The TypeScript SDK additionally requires `unzip` and `tar` on `PATH` and Node.js 22+; Python and Go use their standard libraries for archive extraction. Memory stores additionally need a POSIX host (Linux or macOS - not Windows, the worker opens memory files with `O_NOFOLLOW`) with a writable `/mnt/memory` - see § Memory stores.
+> **Зависимости runtime:** helpers SDK требуют `/bin/bash` по точному пути (не ищется через `PATH`). TypeScript SDK дополнительно требует `unzip` и `tar` на `PATH` и Node.js 22+; Python и Go используют свои стандартные библиотеки для распаковки архивов. Memory stores дополнительно нуждаются в POSIX-хосте (Linux или macOS, не Windows: воркер открывает файлы памяти с `O_NOFOLLOW`) с записываемым `/mnt/memory`: см. § Memory stores.
 
-**File-tool confinement.** `AgentToolContext` confines `read`/`write`/`edit`/`glob`/`grep` to the working directory plus `allowed_roots` (`allowedRoots` / `AllowedRoots`); `write` and `edit` also refuse paths under `read_only_roots` (`readOnlyRoots` / `ReadOnlyRoots`). `EnvironmentWorker` adds the session's memory store directories to these lists itself. This is a guardrail for the file tools only - it does **not** constrain `bash`. The old `unrestricted_paths` option is no longer accepted (passing it raises); add directories to `allowed_roots` instead.
+**Ограничение файловых инструментов.** `AgentToolContext` ограничивает `read`/`write`/`edit`/`glob`/`grep` рабочим каталогом плюс `allowed_roots` (`allowedRoots` / `AllowedRoots`); `write` и `edit` также отказывают путям под `read_only_roots` (`readOnlyRoots` / `ReadOnlyRoots`). `EnvironmentWorker` сам добавляет каталоги memory store сессии в эти списки. Это guardrail только для файловых инструментов: он **не** ограничивает `bash`. Старая опция `unrestricted_paths` больше не принимается (передача её поднимает ошибку); вместо этого добавляйте каталоги в `allowed_roots`.
 
-## Run a worker - `ant` CLI (fixed tools)
+## Запустить воркер: CLI `ant` (фиксированные инструменты)
 
-The `ant` CLI ships a worker with the fixed built-in toolset (`bash`, `read`, `write`, `edit`, `glob`, `grep`). Install per `shared/anthropic-cli.md`, then:
+CLI `ant` поставляет воркер с фиксированным встроенным toolset (`bash`, `read`, `write`, `edit`, `glob`, `grep`). Установите по `shared/anthropic-cli.md`, затем:
 
 ```sh
 export ANTHROPIC_ENVIRONMENT_KEY=sk-ant-oat01-...
 ant beta:worker poll --environment-id env_... --workdir /workspace
 ```
 
-- `--workdir` is the directory tools operate in (default `.`); tool calls are sandboxed to it.
-- `--environment-key` overrides the env var.
-- `--on-work <script>` runs your script per work item (e.g. to spin a fresh container per session - see Container orchestration below).
-- `--unrestricted-paths`, `--max-idle` (default `60s`), `--log-format` - see `ant beta:worker poll --help`.
-- Flags fall back to env vars (`ANTHROPIC_ENVIRONMENT_ID`, `ANTHROPIC_ENVIRONMENT_KEY`).
-- Exits cleanly on SIGTERM/SIGINT after draining in-flight work.
-- **Fixed toolset** - for custom tools, use the SDK worker above.
-- **Does not mount memory stores.** A session that attaches one still runs, but the agent finds nothing at the store's `/mnt/memory/<store-name>/` directory and nothing syncs back. To combine the CLI poller with memory stores, keep `ant beta:worker poll --on-work` on the host and run the **SDK** worker (`EnvironmentWorker.handle_item()`) inside the per-session sandbox - see § Memory stores -> Sandbox-per-session.
+- `--workdir` это каталог, в котором работают инструменты (по умолчанию `.`); вызовы инструментов песочатся к нему.
+- `--environment-key` переопределяет переменную окружения.
+- `--on-work <script>` запускает ваш скрипт на каждый элемент работы (например, чтобы поднять свежий контейнер на сессию: см. Оркестрацию контейнеров ниже).
+- `--unrestricted-paths`, `--max-idle` (по умолчанию `60s`), `--log-format`: см. `ant beta:worker poll --help`.
+- Флаги падают обратно на переменные окружения (`ANTHROPIC_ENVIRONMENT_ID`, `ANTHROPIC_ENVIRONMENT_KEY`).
+- Чисто завершается на SIGTERM/SIGINT после drain in-flight работы.
+- **Фиксированный toolset**: для кастомных инструментов используйте SDK-воркер выше.
+- **Не монтирует memory stores.** Сессия, которая присоединяет store, всё ещё выполняется, но агент ничего не находит в каталоге `/mnt/memory/<store-name>/` store, и ничего не синхронизируется обратно. Чтобы совместить CLI poller с memory stores, держите `ant beta:worker poll --on-work` на хосте и запускайте **SDK**-воркер (`EnvironmentWorker.handle_item()`) внутри sandbox на сессию: см. § Memory stores -> Sandbox-per-session.
 
-Inside an `--on-work` container, run `ant beta:worker run --workdir <dir>` as the entrypoint (or the SDK worker, if the session needs memory stores).
+Внутри контейнера `--on-work` запускайте `ant beta:worker run --workdir <dir>` как entrypoint (или SDK-воркер, если сессии нужны memory stores).
 
-## Webhook-driven wake (instead of always-on)
+## Пробуждение по webhook (вместо always-on)
 
-Register a webhook for `session.status_run_started` (see `shared/managed-agents-webhooks.md`), verify the delivery, then **drain** the queue with the poller (`drain=True` stops when it's empty; `block_ms=None` is non-blocking; `auto_stop=False` because `handle_item` force-stops the item itself) and hand each claimed item to `handle_item()`. **Don't `await` the drain inside the HTTP handler** - a session run outlives the webhook delivery timeout, so acknowledge the delivery and run the drain as a background task (`asyncio.create_task` / a detached promise / a goroutine off `context.Background()`), keeping the process alive until it finishes:
+Зарегистрируйте webhook на `session.status_run_started` (см. `shared/managed-agents-webhooks.md`), проверьте доставку, затем **опустошите** очередь poller'ом (`drain=True` останавливается, когда она пуста; `block_ms=None` неблокирующий; `auto_stop=False`, потому что `handle_item` сам принудительно останавливает элемент) и передайте каждый захваченный элемент в `handle_item()`. **Не `await` drain внутри HTTP-обработчика**: прогон сессии переживает timeout доставки webhook, поэтому подтвердите доставку и запустите drain как фоновую задачу (`asyncio.create_task` / detached promise / goroutine от `context.Background()`), держа процесс живым, пока она не закончится:
 
 ```python
 import asyncio
@@ -151,46 +151,46 @@ async def drain() -> None:
         )
 ```
 
-TypeScript: same shape with `client.beta.webhooks.unwrap(body, {headers})`, `client.beta.environments.work.poller({environmentId, environmentKey, blockMs: null, reclaimOlderThanMs: 2000, drain: true, autoStop: false})`, and `client.beta.environments.work.worker({workdir}).handleItem({workId, environmentId, sessionId, environmentKey, workSecret: work.secret})`. Go: no `RunOne` convenience either - `environments.NewWorkPoller(ctx, client, environments.WorkPollerOptions{EnvironmentID, EnvironmentKey, BlockMs: param.Null[int64](), ReclaimOlderThanMs: param.NewOpt[int64](2000), Drain: true, AutoStop: param.NewOpt(false)})`, then `worker.HandleItem(ctx, environments.HandleItemOptions{WorkID: item.ID, EnvironmentID: item.EnvironmentID, SessionID: item.Data.ID, EnvironmentKey, WorkSecret: item.Secret})` per `poller.Next()` item, in a goroutine off `context.Background()`. Always pass the work item's `secret` through, or sessions with memory stores fail at claim time. `handle_item` skips non-session work items itself, so the drain loop needs no `work.data.type` check.
+TypeScript: та же форма с `client.beta.webhooks.unwrap(body, {headers})`, `client.beta.environments.work.poller({environmentId, environmentKey, blockMs: null, reclaimOlderThanMs: 2000, drain: true, autoStop: false})` и `client.beta.environments.work.worker({workdir}).handleItem({workId, environmentId, sessionId, environmentKey, workSecret: work.secret})`. Go: тоже нет удобства `RunOne`: `environments.NewWorkPoller(ctx, client, environments.WorkPollerOptions{EnvironmentID, EnvironmentKey, BlockMs: param.Null[int64](), ReclaimOlderThanMs: param.NewOpt[int64](2000), Drain: true, AutoStop: param.NewOpt(false)})`, затем `worker.HandleItem(ctx, environments.HandleItemOptions{WorkID: item.ID, EnvironmentID: item.EnvironmentID, SessionID: item.Data.ID, EnvironmentKey, WorkSecret: item.Secret})` на каждый элемент `poller.Next()`, в goroutine от `context.Background()`. Всегда передавайте `secret` элемента работы, иначе сессии с memory stores падают при захвате. `handle_item` сам пропускает элементы работы, которые не сессии, поэтому циклу drain не нужна проверка `work.data.type`.
 
-## Container orchestration (mid-level)
+## Оркестрация контейнеров (mid-level)
 
-`EnvironmentWorker.run()` polls and executes tools in the same process. To run each session in its **own** container, use the mid-level poller in a thin orchestrator - Python `client.beta.environments.work.poller(environment_id=, environment_key=, drain=, block_ms=, reclaim_older_than_ms=, auto_stop=)`; TypeScript `new WorkPoller({client, environmentId, environmentKey, autoStop})` from `@anthropic-ai/sdk/helpers/beta/environments` - and, for each yielded `work` item, start a fresh container with these env vars injected, whose entrypoint runs `ant beta:worker run` or an `EnvironmentWorker(...).handle_item()` (required if the session attaches memory stores). `block_ms` is 1-999 (or `None` for non-blocking); `reclaim_older_than_ms` re-claims items leased to a dead worker; `drain` stops once the queue is empty; `auto_stop` posts a stop signal after the iterator exits (set `False` when the launched container owns the stop call). Go: `environments.NewWorkPoller(ctx, client, environments.WorkPollerOptions{EnvironmentID, EnvironmentKey, BlockMs, ReclaimOlderThanMs, Drain, AutoStop: param.NewOpt(false)})` with `poller.Next()` / `poller.Current()` / `poller.Err()`.
+`EnvironmentWorker.run()` опрашивает и исполняет инструменты в том же процессе. Чтобы запускать каждую сессию в **собственном** контейнере, используйте mid-level poller в тонком оркестраторе: Python `client.beta.environments.work.poller(environment_id=, environment_key=, drain=, block_ms=, reclaim_older_than_ms=, auto_stop=)`; TypeScript `new WorkPoller({client, environmentId, environmentKey, autoStop})` из `@anthropic-ai/sdk/helpers/beta/environments`, и для каждого выданного элемента `work` запускайте свежий контейнер с внедрёнными этими переменными окружения, чей entrypoint запускает `ant beta:worker run` или `EnvironmentWorker(...).handle_item()` (обязательно, если сессия присоединяет memory stores). `block_ms` от 1 до 999 (или `None` для неблокирующего); `reclaim_older_than_ms` повторно захватывает элементы, арендованные мёртвым воркером; `drain` останавливается, когда очередь пуста; `auto_stop` постит сигнал stop после выхода итератора (ставьте `False`, когда запущенный контейнер владеет вызовом stop). Go: `environments.NewWorkPoller(ctx, client, environments.WorkPollerOptions{EnvironmentID, EnvironmentKey, BlockMs, ReclaimOlderThanMs, Drain, AutoStop: param.NewOpt(false)})` с `poller.Next()` / `poller.Current()` / `poller.Err()`.
 
-| Env var | Value |
+| Переменная окружения | Значение |
 |---|---|
 | `ANTHROPIC_SESSION_ID` | `work.data.id` |
 | `ANTHROPIC_WORK_ID` | `work.id` |
 | `ANTHROPIC_ENVIRONMENT_ID` | `work.environment_id` |
-| `ANTHROPIC_BASE_URL` | pass through |
-| `ANTHROPIC_WORK_SECRET` | `work.secret` - the per-session credential the worker inside uses, for memory stores too. `ant beta:worker poll --on-work` does **not** set it for the spawned script; read it from the work-item JSON on stdin (`jq -r '.secret // empty'`) and pass it in. Only into the sandbox serving that session; never log it. |
+| `ANTHROPIC_BASE_URL` | пробросить |
+| `ANTHROPIC_WORK_SECRET` | `work.secret`: credential на сессию, который использует воркер внутри, в том числе для memory stores. `ant beta:worker poll --on-work` **не** задаёт его для порождённого скрипта; прочитайте его из JSON элемента работы на stdin (`jq -r '.secret // empty'`) и передайте. Только в sandbox, обслуживающий ту сессию; никогда не логируйте его. |
 
-Do **not** pass `ANTHROPIC_ENVIRONMENT_KEY` into the container: it gives access to every session in the environment. The worker runs on the secret alone (`ant` CLI 1.32.0, Python SDK 1.5.0, TypeScript SDK 0.125.0, Go SDK 1.72.0 or later). If its error asks for the environment key, check the version and the secret instead.
+**Не** передавайте `ANTHROPIC_ENVIRONMENT_KEY` в контейнер: он даёт доступ к каждой сессии в окружении. Воркер работает только на секрете (`ant` CLI 1.32.0, Python SDK 1.5.0, TypeScript SDK 0.125.0, Go SDK 1.72.0 или новее). Если его ошибка просит ключ окружения, проверьте версию и секрет вместо этого.
 
-Skip items where `work.data.type != "session"` when you dispatch containers yourself (`handle_item` does this check for you).
+Пропускайте элементы, где `work.data.type != "session"`, когда сами раздаёте контейнеры (`handle_item` делает эту проверку за вас).
 
 ## Memory stores
 
-Sessions on a self-hosted environment attach memory stores exactly like cloud sessions - `resources=[{"type": "memory_store", "memory_store_id": ..., "access": ...}]` at session create, up to 8 per session (see `shared/managed-agents-memory.md`). The difference is *who materializes them*: on cloud, Anthropic mounts a live FUSE filesystem; on self-hosted, the **SDK worker** (`EnvironmentWorker`, or its `handle_item()` / `handleItem()` / `HandleItem()`) downloads a working copy and syncs it. Requires the Python, TypeScript, or Go SDK; the `ant` CLI worker and the C#/Java/PHP/Ruby/Rust SDKs don't mount stores. Not available on Claude Platform on AWS or Claude Models on Google Cloud (Anthropic managed).
+Сессии на self-hosted окружении присоединяют memory stores точно как облачные сессии: `resources=[{"type": "memory_store", "memory_store_id": ..., "access": ...}]` при создании сессии, до 8 на сессию (см. `shared/managed-agents-memory.md`). Разница в том, *кто их материализует*: на cloud Anthropic монтирует живую файловую систему FUSE; на self-hosted **SDK-воркер** (`EnvironmentWorker` или его `handle_item()` / `handleItem()` / `HandleItem()`) скачивает рабочую копию и синхронизирует её. Нужен Python, TypeScript или Go SDK; воркер CLI `ant` и SDK C#/Java/PHP/Ruby/Rust stores не монтируют. Недоступно на Claude Platform on AWS или Claude Models on Google Cloud (Anthropic managed).
 
-**What the worker does** when it claims a work item whose session has stores attached:
+**Что делает воркер**, когда захватывает элемент работы, чья сессия имеет присоединённые stores:
 
-1. Downloads each store to its mount path under `/mnt/memory/` - derived from the store's name, not a settable field (e.g. `/mnt/memory/user-preferences/` for a store named "User Preferences"); the same path cloud sessions use, and the session's system prompt describes it to the agent. Authenticates with the work item's per-session `secret`.
-2. Adds those directories to the file tools' `allowed_roots`, and `access: "read_only"` stores to `read_only_roots`, so the agent uses the ordinary `read`/`write`/`edit`/`glob`/`grep` tools on memories.
-3. Reconciles after tool calls, at most once per sync interval (default 15 s): remote changes are written to disk, files the agent changed are uploaded.
-4. On session end: final sync, flushes pending uploads for up to 30 s, removes the directories. A worker that is *cancelled* mid-session skips the final sync but still uploads changed files and removes the directories; a worker that is *killed* runs no teardown at all.
+1. Скачивает каждый store на путь монтирования под `/mnt/memory/`, выведенный из имени store, не из задаваемого поля (например `/mnt/memory/user-preferences/` для store с именем "User Preferences"); тот же путь, что используют облачные сессии, и system-промпт сессии описывает его агенту. Аутентифицируется секретом `secret` элемента работы на сессию.
+2. Добавляет те каталоги в `allowed_roots` файловых инструментов, а stores `access: "read_only"` в `read_only_roots`, чтобы агент использовал обычные инструменты `read`/`write`/`edit`/`glob`/`grep` на памяти.
+3. Сверяет после вызовов инструментов, не чаще одного раза за интервал sync (по умолчанию 15 с): удалённые изменения пишутся на диск, файлы, которые агент изменил, загружаются.
+4. В конце сессии: финальный sync, сбрасывает ожидающие загрузки до 30 с, удаляет каталоги. Воркер, который *отменили* посреди сессии, пропускает финальный sync, но всё ещё загружает изменённые файлы и удаляет каталоги; воркер, который *убили*, не выполняет teardown вообще.
 
-The store on Anthropic's side remains the source of truth - memory versions, redaction, and Console viewing/editing work as for cloud sessions, and the agent's memory reads/writes appear in the event stream as ordinary tool events. Because sync is interval-based, a change written by one self-hosted session is visible to another running session only after both have synced (typically well under a minute); cloud sessions see each other's changes almost immediately. Each store directory holds a marker file `.anthropic-memory-store` - leave it alone; the worker won't sync a directory whose marker is missing or altered.
+Store на стороне Anthropic остаётся источником истины: версии памяти, редакция и просмотр/правка в Console работают как для облачных сессий, а чтения/записи памяти агентом появляются в потоке событий как обычные события инструментов. Поскольку sync по интервалу, изменение, записанное одной self-hosted сессией, видно другой выполняющейся сессии только после того, как обе синхронизировались (обычно заметно меньше минуты); облачные сессии видят изменения друг друга почти сразу. Каждый каталог store держит маркер-файл `.anthropic-memory-store`: не трогайте его; воркер не будет синхронизировать каталог, чей маркер отсутствует или изменён.
 
-**Prepare the host.** POSIX (Linux/macOS) only; a case-sensitive filesystem is recommended. Before starting the worker:
+**Подготовьте хост.** Только POSIX (Linux/macOS); рекомендуется case-sensitive файловая система. Перед стартом воркера:
 
 ```bash
 sudo mkdir -p /mnt/memory && sudo chown "$USER" /mnt/memory
 ```
 
-Do **not** create the per-store directories yourself - the worker creates each store's directory when a session starts, **refuses the work item if something already exists at that path**, and removes it at session end. Two rules follow: (a) two sessions can't mount the same store on one host simultaneously (they need the same path) - give each session its own sandbox; (b) stop workers gracefully. `EnvironmentWorker` installs no signal handlers: wire SIGTERM/SIGINT to cancellation yourself (abort the `signal` in TypeScript, cancel the context in Go, cancel the task running `run()` / `handle_item()` in Python), send SIGTERM, and allow >= 30 s before any hard kill. If a worker is killed before teardown, remove the leftover directory under `/mnt/memory/` before the next session that attaches that store - unsynced edits in it are lost.
+**Не** создавайте каталоги на store сами: воркер создаёт каталог каждого store, когда сессия стартует, **отказывает элементу работы, если что-то уже существует по тому пути**, и удаляет его в конце сессии. Отсюда два правила: (a) две сессии не могут монтировать один store на одном хосте одновременно (им нужен один путь): дайте каждой сессии свой sandbox; (b) останавливайте воркеры мягко. `EnvironmentWorker` не ставит обработчики сигналов: подключите SIGTERM/SIGINT к отмене сами (прервите `signal` в TypeScript, отмените context в Go, отмените задачу, выполняющую `run()` / `handle_item()`, в Python), отправьте SIGTERM и дайте >= 30 с до любого жёсткого kill. Если воркер убит до teardown, удалите оставшийся каталог под `/mnt/memory/` до следующей сессии, которая присоединяет тот store: несинхронизированные правки в нём потеряны.
 
-**Sandbox-per-session** (the pattern from § Container orchestration) satisfies rule (a) automatically. Keep `ant beta:worker poll --on-work` (or the SDK poller) on the host; build the per-session image around the SDK worker instead of `ant beta:worker run` - its entrypoint constructs `EnvironmentWorker` and calls `handle_item()`, which reads the session/work/environment IDs from the `ANTHROPIC_*` vars and the per-session secret from `ANTHROPIC_WORK_SECRET` (or pass `work_secret=` / `workSecret` / `WorkSecret` explicitly). `--on-work` does not set `ANTHROPIC_WORK_SECRET` for the spawn script, so read it from the work-item JSON on stdin:
+**Sandbox-per-session** (паттерн из § Оркестрация контейнеров) удовлетворяет правилу (a) автоматически. Держите `ant beta:worker poll --on-work` (или SDK poller) на хосте; соберите образ на сессию вокруг SDK-воркера вместо `ant beta:worker run`: его entrypoint конструирует `EnvironmentWorker` и вызывает `handle_item()`, который читает ID сессии/работы/окружения из переменных `ANTHROPIC_*` и секрет на сессию из `ANTHROPIC_WORK_SECRET` (или передайте `work_secret=` / `workSecret` / `WorkSecret` явно). `--on-work` не задаёт `ANTHROPIC_WORK_SECRET` для spawn-скрипта, поэтому прочитайте его из JSON элемента работы на stdin:
 
 ```bash
 #!/bin/bash
@@ -203,7 +203,7 @@ exec docker run --rm \
   my-sdk-worker-image
 ```
 
-The per-session entrypoint is a few lines - no arguments needed, `handle_item()` reads the forwarded `ANTHROPIC_*` vars including `ANTHROPIC_WORK_SECRET`; wire signals to cancellation so a stopped container still uploads:
+Entrypoint на сессию это несколько строк: аргументы не нужны, `handle_item()` читает проброшенные переменные `ANTHROPIC_*`, включая `ANTHROPIC_WORK_SECRET`; подключите сигналы к отмене, чтобы остановленный контейнер всё ещё загрузил:
 
 ```python
 import asyncio, contextlib, signal
@@ -224,63 +224,63 @@ async def main() -> None:
 asyncio.run(main())
 ```
 
-TypeScript: `new EnvironmentWorker({ client, workdir: "/workspace", signal: controller.signal }).handleItem()` with `process.once("SIGTERM"/"SIGINT", () => controller.abort())`. Go: `signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)` then `environments.NewEnvironmentWorker(client, environments.EnvironmentWorkerOptions{Workdir: "/workspace"}).HandleItem(ctx, environments.HandleItemOptions{})`.
+TypeScript: `new EnvironmentWorker({ client, workdir: "/workspace", signal: controller.signal }).handleItem()` с `process.once("SIGTERM"/"SIGINT", () => controller.abort())`. Go: `signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)`, затем `environments.NewEnvironmentWorker(client, environments.EnvironmentWorkerOptions{Workdir: "/workspace"}).HandleItem(ctx, environments.HandleItemOptions{})`.
 
-The image needs a writable `/mnt/memory`; the memory directories need **not** be bind-mounted to the host - the worker uploads before the sandbox exits, and a discarded sandbox leaves nothing to clean up. Stop a container early with a signal the entrypoint turns into cancellation, not a kill, so that upload still runs.
+Образу нужен записываемый `/mnt/memory`; каталоги памяти **не** обязаны быть bind-mounted к хосту: воркер загружает до выхода sandbox, и выброшенный sandbox не оставляет ничего для очистки. Останавливайте контейнер раньше сигналом, который entrypoint превращает в отмену, не kill, чтобы та загрузка всё ещё прошла.
 
-**Configure sync** - two `EnvironmentWorker` options (constructor or `client.beta.environments.work.worker()` factory in Python; the options object in TypeScript; `environments.EnvironmentWorkerOptions` in Go):
+**Настроить sync**: две опции `EnvironmentWorker` (конструктор или фабрика `client.beta.environments.work.worker()` в Python; объект опций в TypeScript; `environments.EnvironmentWorkerOptions` в Go):
 
-| Option | Python / TypeScript / Go | Behavior |
+| Опция | Python / TypeScript / Go | Поведение |
 |---|---|---|
-| Sync interval | `memory_sync_interval` (seconds) / `memorySyncIntervalMs` (ms) / `MemorySyncInterval` (duration) | Default 15 s, minimum 5 s. Shorter narrows the stale window at the cost of more memory-store requests. `None` / `null` / negative duration **disables memory support entirely** - stores are neither downloaded nor synced, and a session with stores attached runs without them even though its system prompt still describes them. Only disable on workers whose sessions never attach stores. While enabled, a work item that arrives without a `secret` for a session with stores **fails** rather than running memory-less. |
-| Delete propagation | `memory_sync_deletions` / `memorySyncDeletions` / `MemorySyncDeletions` | `"enabled"` (default - deletes from the store once a later sync confirms the file is still gone), `"log_only"` (same checks, only logs what it would delete - use to audit before trusting `enabled`), `"disabled"` (never deletes from the store). Go: `environments.MemorySyncDeletionsEnabled` (zero value) / `LogOnly` / `Disabled`. Uploads/downloads are unaffected. |
+| Интервал sync | `memory_sync_interval` (секунды) / `memorySyncIntervalMs` (мс) / `MemorySyncInterval` (duration) | По умолчанию 15 с, минимум 5 с. Короче сужает окно устаревания ценой большего числа запросов к memory store. `None` / `null` / отрицательная duration **полностью отключает поддержку памяти**: stores не скачиваются и не синхронизируются, и сессия с присоединёнными stores работает без них, хотя её system-промпт всё ещё их описывает. Отключайте только на воркерах, чьи сессии никогда не присоединяют stores. Пока включено, элемент работы, который приходит без `secret` для сессии со stores, **падает**, а не работает без памяти. |
+| Распространение удалений | `memory_sync_deletions` / `memorySyncDeletions` / `MemorySyncDeletions` | `"enabled"` (по умолчанию: удаляет из store, когда более поздний sync подтверждает, что файла всё ещё нет), `"log_only"` (те же проверки, только логирует, что удалил бы: используйте для аудита до доверия `enabled`), `"disabled"` (никогда не удаляет из store). Go: `environments.MemorySyncDeletionsEnabled` (нулевое значение) / `LogOnly` / `Disabled`. Загрузки/скачивания не затрагиваются. |
 
-For example, sync every 10 s and only *log* would-be deletes: Python `EnvironmentWorker(client, environment_id=..., environment_key=..., workdir="/workspace", memory_sync_interval=10, memory_sync_deletions="log_only")`; TypeScript `new EnvironmentWorker({ client, environmentId, environmentKey, workdir: "/workspace", memorySyncIntervalMs: 10_000, memorySyncDeletions: "log_only" })`; Go `environments.EnvironmentWorkerOptions{..., MemorySyncInterval: 10 * time.Second, MemorySyncDeletions: environments.MemorySyncDeletionsLogOnly}`.
+Например, sync каждые 10 с и только *логировать* возможные удаления: Python `EnvironmentWorker(client, environment_id=..., environment_key=..., workdir="/workspace", memory_sync_interval=10, memory_sync_deletions="log_only")`; TypeScript `new EnvironmentWorker({ client, environmentId, environmentKey, workdir: "/workspace", memorySyncIntervalMs: 10_000, memorySyncDeletions: "log_only" })`; Go `environments.EnvironmentWorkerOptions{..., MemorySyncInterval: 10 * time.Second, MemorySyncDeletions: environments.MemorySyncDeletionsLogOnly}`.
 
-**Read-only stores and conflicts.** For `access: "read_only"`, `write`/`edit` refuse changes under the directory (the only memory errors that reach the agent, as tool errors) and nothing uploads; the memory-store endpoints also reject writes made with the session's `secret`. `bash` edits aren't blocked locally - they never sync and the next remote change overwrites them. Conflicts resolve **in favor of the store**: if the agent changes a file that also changed remotely since the last sync, the worker keeps the store's version at the next sync, overwrites the local file, and logs a warning - `write`/`edit` still succeed and no error reaches the agent; it can re-read and re-apply.
+**Read-only stores и конфликты.** Для `access: "read_only"` `write`/`edit` отказывают изменениям под каталогом (единственные ошибки памяти, которые доходят до агента, как ошибки инструментов), и ничего не загружается; endpoints memory store также отвергают записи, сделанные с `secret` сессии. Правки `bash` локально не блокируются: они никогда не синхронизируются, и следующее удалённое изменение их перезаписывает. Конфликты решаются **в пользу store**: если агент меняет файл, который также изменился удалённо с последнего sync, воркер на следующем sync оставляет версию store, перезаписывает локальный файл и логирует предупреждение: `write`/`edit` всё ещё успевают, и ошибка до агента не доходит; он может перечитать и снова применить.
 
-**Troubleshooting.** Mount and background-sync failures are *logged*, not reported to the session. If a store can't be mounted at claim time the worker fails the work item - the session emits no error event and sits `idle` (`requires_action` stop reason).
+**Troubleshooting.** Сбои монтирования и фонового sync *логируются*, не сообщаются сессии. Если store нельзя смонтировать в момент захвата, воркер проваливает элемент работы: сессия не выпускает событие ошибки и сидит `idle` (stop reason `requires_action`).
 
-| Log line / symptom | Cause | Fix |
+| Строка лога / симптом | Причина | Исправление |
 |---|---|---|
-| `the work item carried no sessions token` (Go: `ErrSessionMemoryNoToken`), work item fails | The per-session `secret` didn't reach the worker - memory on self-hosted isn't enabled for your org, or your spawn script didn't forward it | Forward `ANTHROPIC_WORK_SECRET` into the sandbox. If the in-process worker (poll + run in one process) still logs this, contact support |
-| `something already exists at the memory store's path` | Leftover directory from a killed worker | Remove the named directory (unsynced edits are lost) |
-| `cannot create the memory store's folder` + `the worker host must make this mount path writable` | Worker user can't create dirs under `/mnt/memory` | `mkdir -p /mnt/memory && chown <worker-user> /mnt/memory` |
-| Session `idle` with `requires_action`, no error event, shortly after a claim | Worker failed the work item on a mount error above | Fix the host, then send `user.interrupt` - the work is re-queued and the next claim retries the mount |
+| `the work item carried no sessions token` (Go: `ErrSessionMemoryNoToken`), элемент работы падает | `secret` на сессию не дошёл до воркера: память на self-hosted не включена для вашей org, или spawn-скрипт его не пробросил | Пробросьте `ANTHROPIC_WORK_SECRET` в sandbox. Если in-process воркер (poll + run в одном процессе) всё ещё это логирует, свяжитесь с поддержкой |
+| `something already exists at the memory store's path` | Оставшийся каталог от убитого воркера | Удалите названный каталог (несинхронизированные правки потеряны) |
+| `cannot create the memory store's folder` + `the worker host must make this mount path writable` | Пользователь воркера не может создавать каталоги под `/mnt/memory` | `mkdir -p /mnt/memory && chown <worker-user> /mnt/memory` |
+| Сессия `idle` с `requires_action`, нет события ошибки, вскоре после захвата | Воркер провалил элемент работы на ошибке монтирования выше | Исправьте хост, затем отправьте `user.interrupt`: работа снова ставится в очередь, и следующий захват повторяет монтирование |
 
-## Monitoring & control
+## Мониторинг и управление
 
-**Tracing tool calls (OpenTelemetry).** The API emits no tool spans for tools your sandbox runs; the SDK environment worker (Python, TypeScript, Go) emits them in its own process under one `anthropic.environment.work` span per work item, once a tracer provider is registered there and the sandbox can reach your backend. Setup and span attributes: `shared/opentelemetry.md` -> Tracing a Managed Agents self-hosted sandbox.
+**Трассировка вызовов инструментов (OpenTelemetry).** API не выпускает спаны инструментов для инструментов, которые выполняет ваш sandbox; SDK environment worker (Python, TypeScript, Go) выпускает их в собственном процессе под одним спаном `anthropic.environment.work` на элемент работы, как только там зарегистрирован tracer provider и sandbox может достучаться до вашего backend. Настройка и атрибуты спана: `shared/opentelemetry.md` -> Tracing a Managed Agents self-hosted sandbox.
 
-These are **control-plane** calls - authenticate with `x-api-key` (not the environment key); `managed-agents-2026-04-01` beta header. **Call them from outside the worker host** - setting `ANTHROPIC_API_KEY` on the worker host exposes an organization-scoped credential to agent tool calls.
+Это вызовы **control-plane**: аутентифицируйтесь `x-api-key` (не ключом окружения); beta-заголовок `managed-agents-2026-04-01`. **Вызывайте их извне хоста воркера**: задание `ANTHROPIC_API_KEY` на хосте воркера открывает credential в области организации вызовам инструментов агента.
 
-| SDK (`client.beta.environments.work.*`) | REST | CLI | Returns |
+| SDK (`client.beta.environments.work.*`) | REST | CLI | Возвращает |
 |---|---|---|---|
 | `stats(environment_id)` | `GET /v1/environments/{id}/work/stats` | `ant beta:environments:work stats` | `{type:"work_queue_stats", depth, pending, oldest_queued_at, workers_polling}` |
 | `stop(work_id, environment_id=)` | `POST /v1/environments/{id}/work/{work_id}/stop` | `ant beta:environments:work stop` | `work.state` |
 
-## What changes vs `cloud`
+## Что меняется относительно `cloud`
 
-| Concern | `cloud` | `self_hosted` |
+| Вопрос | `cloud` | `self_hosted` |
 |---|---|---|
-| Container lifecycle, hardening, networking | Anthropic | **You** - run non-root, read-only rootfs, drop caps; egress is whatever your VPC/firewall allows - except `web_search` / `web_fetch`, which run on Anthropic's servers either way (turn them off or restrict them per tool with `allowed_domains` / `blocked_domains`) |
-| `file` / `github_repository` resource mounting | Anthropic mounts into the container | **You** - pass pointers via `sessions.create(metadata={...})` and have your orchestrator fetch/clone before dispatch |
-| `memory_store` resources | Mounted by Anthropic at `/mnt/memory/<name>/` (live FUSE mount) | **Supported via the SDK worker** (Python / TypeScript / Go `EnvironmentWorker`), which downloads each store to `/mnt/memory/<store-name>/` and syncs on an interval - see § Memory stores. Not mounted by the `ant` CLI worker; not available in the C#, Java, PHP, Ruby, or Rust SDKs. `memory_store` is the **only** resource type self-hosted environments accept - `file` / `github_repository` are still rejected with the 400 message "Environment env_... is a self-hosted environment. `resources` are not supported with self-hosted environments." (deployments targeting a self-hosted environment follow the same rule; the Console deployment form doesn't offer memory stores for them - use the API/SDK). |
-| Vault `environment_variable` credentials | Supported (substituted at Anthropic-managed egress) | **Not yet supported** - egress is yours, so there's nowhere to substitute the secret. Use MCP credentials or a host-side custom tool (`shared/managed-agents-client-patterns.md` Pattern 9) |
-| Built-in tools | Via `agent_toolset_20260401` | Supplied by your worker (`EnvironmentWorker` default / `beta_agent_toolset(env)` / `ant` CLI fixed set) |
-| Skills download | Automatic | `EnvironmentWorker` / `AgentToolContext` fetch into `{workdir}/skills/` (needs `client` + `session_id`) |
-| Claude Platform on AWS | Supported | Supported - the worker authenticates with AWS IAM (SigV4) or an AWS-Console-generated API key (Console-generated environment keys don't work against the AWS endpoint); attach the `AnthropicSelfHostedEnvironmentAccess` managed policy to the worker's principal. **Memory stores cannot be attached** to sessions on self-hosted environments there (rejected at session create); cloud environments attach them as usual. |
-| Claude Models on Google Cloud (Anthropic managed) | Supported | Supported, with a worker you write yourself: the pre-built workers (`ant beta:worker` and the Python, TypeScript and Go SDK helpers) don't support this platform, so call the Environments Work endpoints (`https://platform.claude.com/docs/en/api/beta/environments/work.md`) directly. The worker authenticates with Google Cloud credentials and needs `roles/claude.user` on the project (`roles/claude.admin` also works but adds organization-level access). The role covers every workspace in the project, so give each team that needs separate access its own project, which also means its own Anthropic organization. Console-generated environment keys don't work. **Memory stores aren't supported** on sessions on self-hosted environments there; cloud environments attach them as usual. |
-| SDK worker helpers | All SDKs | **Python, TypeScript, Go only** (`EnvironmentWorker` / poller not in Java, Ruby, PHP, C#, or Rust) - use one of those three or the `ant` CLI, except on Claude Models on Google Cloud (Anthropic managed) (row above) |
+| Жизненный цикл контейнера, hardening, сеть | Anthropic | **Вы**: запускайте не от root, read-only rootfs, сбросьте caps; исходящий трафик тот, что позволяет ваш VPC/firewall, кроме `web_search` / `web_fetch`, которые в любом случае работают на серверах Anthropic (выключите их или ограничьте по инструменту через `allowed_domains` / `blocked_domains`) |
+| Монтирование ресурсов `file` / `github_repository` | Anthropic монтирует в контейнер | **Вы**: передайте указатели через `sessions.create(metadata={...})` и пусть оркестратор получит/склонирует до dispatch |
+| Ресурсы `memory_store` | Монтирует Anthropic по `/mnt/memory/<name>/` (живое монтирование FUSE) | **Поддерживается через SDK-воркер** (Python / TypeScript / Go `EnvironmentWorker`), который скачивает каждый store в `/mnt/memory/<store-name>/` и синхронизирует по интервалу: см. § Memory stores. Не монтируется воркером CLI `ant`; недоступно в SDK C#, Java, PHP, Ruby или Rust. `memory_store` это **единственный** тип ресурса, который принимают self-hosted окружения: `file` / `github_repository` всё ещё отвергаются сообщением 400 "Environment env_... is a self-hosted environment. `resources` are not supported with self-hosted environments." (deployments, нацеленные на self-hosted окружение, следуют тому же правилу; форма deployment в Console не предлагает для них memory stores: используйте API/SDK). |
+| Учётные данные vault `environment_variable` | Поддерживается (подстановка на исходящем трафике под управлением Anthropic) | **Пока не поддерживается**: исходящий трафик ваш, поэтому некуда подставить секрет. Используйте учётные данные MCP или кастомный инструмент на стороне хоста (`shared/managed-agents-client-patterns.md` Pattern 9) |
+| Встроенные инструменты | Через `agent_toolset_20260401` | Поставляет ваш воркер (default `EnvironmentWorker` / `beta_agent_toolset(env)` / фиксированный набор CLI `ant`) |
+| Скачивание Skills | Автоматически | `EnvironmentWorker` / `AgentToolContext` получают в `{workdir}/skills/` (нужны `client` + `session_id`) |
+| Claude Platform on AWS | Поддерживается | Поддерживается: воркер аутентифицируется AWS IAM (SigV4) или API key, сгенерированным в AWS Console (ключи окружения, сгенерированные в Console, не работают против AWS endpoint); присоедините managed policy `AnthropicSelfHostedEnvironmentAccess` к principal воркера. **Memory stores нельзя присоединить** к сессиям на self-hosted окружениях там (отвергается при создании сессии); облачные окружения присоединяют их как обычно. |
+| Claude Models on Google Cloud (Anthropic managed) | Поддерживается | Поддерживается, с воркером, который вы пишете сами: готовые воркеры (`ant beta:worker` и helpers Python, TypeScript и Go SDK) эту платформу не поддерживают, поэтому вызывайте endpoints Environments Work (`https://platform.claude.com/docs/en/api/beta/environments/work.md`) напрямую. Воркер аутентифицируется учётными данными Google Cloud и нуждается в `roles/claude.user` на проекте (`roles/claude.admin` тоже работает, но добавляет доступ на уровне организации). Роль покрывает каждый workspace в проекте, поэтому дайте каждой команде, которой нужен отдельный доступ, свой проект, что также означает свою организацию Anthropic. Ключи окружения, сгенерированные в Console, не работают. **Memory stores не поддерживаются** на сессиях self-hosted окружений там; облачные окружения присоединяют их как обычно. |
+| Helpers SDK-воркера | Все SDK | **Только Python, TypeScript, Go** (`EnvironmentWorker` / poller нет в Java, Ruby, PHP, C# или Rust): используйте один из этих трёх или CLI `ant`, кроме Claude Models on Google Cloud (Anthropic managed) (строка выше) |
 
-## Credentials
+## Учётные данные
 
-| Credential | Format | Scope |
+| Credential | Формат | Область |
 |---|---|---|
-| `ANTHROPIC_ENVIRONMENT_KEY` | `sk-ant-oat01-...` | One environment's work queue. Generate in Console ("Generate environment key"). Pass as `auth_token=` / `authToken` on the client **and** as `environment_key=` / `environmentKey` on `EnvironmentWorker`. Store in a secrets manager; rotate on exposure. |
-| `ANTHROPIC_WEBHOOK_SIGNING_KEY` | `whsec_...` | Webhook signature verification (if using webhook-driven wake). The SDK reads this env var automatically for `client.beta.webhooks.unwrap()`. |
-| Work-item `secret` (`ANTHROPIC_WORK_SECRET`) | per-session, issued by Anthropic on the claimed work item | Posts that session's events and reads/writes the memory stores attached to it. You don't generate it; the in-process worker picks it up from the work item, and in the sandbox-per-session pattern you forward it into the sandbox yourself (or pass `work_secret=` / `workSecret` / `WorkSecret` explicitly). Pass it only into the sandbox serving that session, never in images, shared volumes, or logs. |
+| `ANTHROPIC_ENVIRONMENT_KEY` | `sk-ant-oat01-...` | Очередь работы одного окружения. Сгенерируйте в Console ("Generate environment key"). Передайте как `auth_token=` / `authToken` на клиенте **и** как `environment_key=` / `environmentKey` на `EnvironmentWorker`. Храните в secrets manager; ротируйте при экспозиции. |
+| `ANTHROPIC_WEBHOOK_SIGNING_KEY` | `whsec_...` | Проверка подписи webhook (если используете пробуждение по webhook). SDK читает эту переменную окружения автоматически для `client.beta.webhooks.unwrap()`. |
+| `secret` элемента работы (`ANTHROPIC_WORK_SECRET`) | на сессию, выдаётся Anthropic на захваченном элементе работы | Постит события той сессии и читает/пишет memory stores, присоединённые к ней. Вы его не генерируете; in-process воркер берёт его из элемента работы, а в паттерне sandbox-per-session вы сами пробрасываете его в sandbox (или передаёте `work_secret=` / `workSecret` / `WorkSecret` явно). Передавайте его только в sandbox, обслуживающий ту сессию, никогда в образы, общие тома или логи. |
 
-## Security - what you own
+## Безопасность: за что отвечаете вы
 
-Container hardening; egress restriction for the sandbox (there is no default; the server-side `web_search` / `web_fetch` are governed by the agent toolset (`enabled`, `allowed_domains` / `blocked_domains`) and by the organization's web settings on the Console's Capabilities page); `ANTHROPIC_ENVIRONMENT_KEY` custody and rotation; one workspace + environment per trust boundary when running untrusted code; least-privilege for the tool process; log retention and redaction. **Anthropic cannot**: fast-revoke a leaked environment key, verify your image or supply chain, sandbox tool execution inside your container, or enforce retention after tool output reaches your infrastructure. **Memory stores** stay hosted by Anthropic (with version history), but the working copy under `/mnt/memory/` is yours for the session's duration: the worker deletes it on teardown, a killed worker leaves it behind, and permissions/isolation between sessions sharing a filesystem are your responsibility. A `read_only` store is protected from *upload*, not from local modification - `bash` can still change the local copy (later tool calls in that session read the changed copy until the store next changes that memory); disable `bash` or mount the path read-only if the agent must not alter even its local view. See the Self-Hosted Sandboxes Security page in `shared/live-sources.md` for the full checklist.
+Hardening контейнера; ограничение исходящего трафика sandbox (default нет; серверные `web_search` / `web_fetch` управляются agent toolset (`enabled`, `allowed_domains` / `blocked_domains`) и веб-настройками организации на странице Capabilities в Console); хранение и ротация `ANTHROPIC_ENVIRONMENT_KEY`; один workspace + environment на границу доверия при выполнении недоверенного кода; least-privilege для процесса инструментов; удержание логов и редакция. **Anthropic не может**: быстро отозвать утёкший ключ окружения, проверить ваш образ или цепочку поставки, песочить исполнение инструментов внутри вашего контейнера или применять удержание после того, как вывод инструментов дошёл до вашей инфраструктуры. **Memory stores** остаются хостящимися у Anthropic (с историей версий), но рабочая копия под `/mnt/memory/` ваша на время сессии: воркер удаляет её при teardown, убитый воркер оставляет её, а права/изоляция между сессиями, делящими файловую систему, ваша ответственность. Store `read_only` защищён от *загрузки*, не от локальной модификации: `bash` всё ещё может изменить локальную копию (более поздние вызовы инструментов в той сессии читают изменённую копию, пока store снова не изменит ту память); отключите `bash` или смонтируйте путь read-only, если агент не должен менять даже свой локальный вид. Полный чеклист: страница Self-Hosted Sandboxes Security в `shared/live-sources.md`.

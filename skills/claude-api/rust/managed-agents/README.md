@@ -1,12 +1,12 @@
 # Managed Agents - Rust
 
-> **Bindings not shown here:** The methods are under `client.beta()` and add their beta header themselves. Types are in the module of their resource, such as `anthropic::types::beta::vaults` for `client.beta().vaults()`. Look them up in the crate's `api.md` and source rather than guess. For installation and `client`, see `rust/claude-api/README.md`. Of the cloud platforms' clients, only `platforms::aws` and `platforms::google_cloud` have these methods.
+> **Биндинги, которых нет здесь:** методы находятся под `client.beta()` и сами добавляют свой beta-заголовок. Типы лежат в модуле своего ресурса, например `anthropic::types::beta::vaults` для `client.beta().vaults()`. Ищите их в `api.md` crate и исходниках, а не угадывайте. Установка и `client`: см. `rust/claude-api/README.md`. Из клиентов облачных платформ эти методы есть только у `platforms::aws` и `platforms::google_cloud`.
 
-> **Agents are persistent - create once, reference by ID.** **Recommended:** define agents and environments as version-controlled files synced with `ant apply` (`shared/anthropic-cli.md`). If you must create them in code, do it in setup and store the IDs.
+> **Агенты постоянные: создайте один раз, ссылайтесь по ID.** **Рекомендуется:** определяйте агентов и окружения как файлы под контролем версий, синхронизируемые через `ant apply` (`shared/anthropic-cli.md`). Если нужно создавать их в коде, делайте это в setup и сохраняйте ID.
 
-## Create an Environment and an Agent
+## Создать Environment и Agent
 
-This agent has both web tools off. Turn them on only when the job needs the web (`shared/managed-agents-tools.md` § Agent Toolset). Under the `auto` permission policy a call can pause for your approval, which the loop under Stream Events answers.
+У этого агента оба web-инструмента выключены. Включайте их только когда задаче нужен веб (`shared/managed-agents-tools.md` § Agent Toolset). При политике разрешений `auto` вызов может приостановиться для вашего одобрения, на что отвечает цикл в разделе Stream Events.
 
 ```rust
 use anthropic::types::beta::agents::{
@@ -41,7 +41,7 @@ let agent_id = client.beta().agents().create(params).await?.id;
 
 ---
 
-## Start a Session
+## Запустить Session
 
 ```rust
 use anthropic::types::beta::sessions::{
@@ -66,7 +66,7 @@ println!("Trace: https://platform.claude.com/workspaces/default/agents/sessions/
 
 ## Stream Events (SSE)
 
-You write `approve` and `run_custom_tool`, which take the tool's name and its input as a `serde_json::Value` (`cargo add serde_json`). `approve` asks a person or applies your own rule. When nobody is watching the run, deny; never allow every paused call.
+Вы пишете `approve` и `run_custom_tool`, которые принимают имя инструмента и его вход как `serde_json::Value` (`cargo add serde_json`). `approve` спрашивает человека или применяет ваше правило. Когда никто не смотрит за запуском, отклоняйте; никогда не разрешайте каждый приостановленный вызов.
 
 ```rust
 use anthropic::types::beta::sessions::events::{
@@ -157,12 +157,12 @@ while let Some(event) = stream.try_next().await? {
 }
 ```
 
-This loop answers one call at a time. Move slow tools and approvals into `tokio::spawn` (`spawn_blocking` for blocking code) so that it keeps reading, and follow the client rules in `shared/managed-agents-async-tools.md`.
+Этот цикл отвечает на один вызов за раз. Перенесите медленные инструменты и одобрения в `tokio::spawn` (`spawn_blocking` для блокирующего кода), чтобы цикл продолжал читать, и следуйте правилам клиента в `shared/managed-agents-async-tools.md`.
 
-The stream can end, or `try_next()` can fail, before the turn is over. Open it again, read the history with `events.list(&session.id).auto_pager()`, and skip the event IDs you have handled (`shared/managed-agents-client-patterns.md` -> Lossless stream reconnect).
+Поток может закончиться, или `try_next()` может упасть до конца хода. Откройте его снова, прочитайте историю через `events.list(&session.id).auto_pager()` и пропустите ID событий, которые вы уже обработали (`shared/managed-agents-client-patterns.md` -> Lossless stream reconnect).
 
 ---
 
 ## Webhooks
 
-`client.beta().webhooks().verify(&body, &headers)?` checks a delivery's signature and timestamp and returns the parsed event. Pass the raw request body. `Client::from_env()` reads the secret from `ANTHROPIC_WEBHOOK_SIGNING_KEY`. For event types and repeated deliveries, see `shared/managed-agents-webhooks.md`.
+`client.beta().webhooks().verify(&body, &headers)?` проверяет подпись и метку времени доставки и возвращает разобранное событие. Передавайте сырое тело запроса. `Client::from_env()` читает секрет из `ANTHROPIC_WEBHOOK_SIGNING_KEY`. Типы событий и повторные доставки: см. `shared/managed-agents-webhooks.md`.

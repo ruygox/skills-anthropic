@@ -1,6 +1,6 @@
 # Files API - Ruby
 
-> **Out of beta.** Use `client.files` with no beta header. This needs SDK 1.64.0 or later. `shared/beta-header-migration.md` says how to move older code off `files-api-2025-04-14`.
+> **Вне beta.** Используйте `client.files` без beta-заголовка. Нужен SDK 1.64.0 или новее. В `shared/beta-header-migration.md` сказано, как перевести старый код с `files-api-2025-04-14`.
 
 ```ruby
 require "pathname"
@@ -22,6 +22,6 @@ message = client.messages.create(
 )
 ```
 
-A plain `String` is uploaded as the file's contents, not opened as a path. For content already in memory, use `Anthropic::FilePart.new(content, filename: "notes.txt", content_type: "text/plain")`.
+Обычная `String` загружается как содержимое файла, а не открывается как путь. Для содержимого, которое уже в памяти, используйте `Anthropic::FilePart.new(content, filename: "notes.txt", content_type: "text/plain")`.
 
-Save a file that Claude generated with `File.binwrite(path, client.files.download(file_id).read)`. Choose `path` yourself instead of using the file's own name. The other methods are `list` (with `auto_paging_each`), `retrieve_metadata` and `delete`.
+Сохраните файл, который сгенерировал Claude, через `File.binwrite(path, client.files.download(file_id).read)`. Выбирайте `path` сами, а не берите собственное имя файла. Остальные методы: `list` (с `auto_paging_each`), `retrieve_metadata` и `delete`.

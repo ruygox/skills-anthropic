@@ -52,4 +52,4 @@ await foreach (var item in client.Messages.Batches.ResultsStreaming(batch.ID))
 }
 ```
 
-`item.Result` also has `TryPickCanceled` and `TryPickExpired`.
+У `item.Result` также есть `TryPickCanceled` и `TryPickExpired`.

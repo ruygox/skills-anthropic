@@ -1,138 +1,138 @@
 ---
 name: algorithmic-art
-description: Creating algorithmic art using p5.js with seeded randomness and interactive parameter exploration. Use this when users request creating art using code, generative art, algorithmic art, flow fields, or particle systems. Create original algorithmic art rather than copying existing artists' work to avoid copyright violations.
+description: Создание алгоритмического искусства на p5.js с seed-случайностью и интерактивным исследованием параметров. Используйте, когда пользователи просят создать искусство кодом, generative art, алгоритмическое искусство, flow fields или системы частиц. Создавайте оригинальное алгоритмическое искусство, а не копируйте работы существующих художников, чтобы избежать нарушений авторских прав.
 license: Complete terms in LICENSE.txt
 ---
 
-Algorithmic philosophies are computational aesthetic movements that are then expressed through code. Output .md files (philosophy), .html files (interactive viewer), and .js files (generative algorithms).
+Алгоритмические философии это вычислительные эстетические движения, которые затем выражаются через код. Выводите файлы .md (философия), .html (интерактивный просмотрщик) и .js (генеративные алгоритмы).
 
-This happens in two steps:
-1. Algorithmic Philosophy Creation (.md file)
-2. Express by creating p5.js generative art (.html + .js files)
+Это происходит в два шага:
+1. Создание алгоритмической философии (файл .md)
+2. Выражение через создание генеративного искусства p5.js (файлы .html + .js)
 
-First, undertake this task:
+Сначала выполните эту задачу:
 
-## ALGORITHMIC PHILOSOPHY CREATION
+## СОЗДАНИЕ АЛГОРИТМИЧЕСКОЙ ФИЛОСОФИИ
 
-To begin, create an ALGORITHMIC PHILOSOPHY (not static images or templates) that will be interpreted through:
-- Computational processes, emergent behavior, mathematical beauty
-- Seeded randomness, noise fields, organic systems
-- Particles, flows, fields, forces
-- Parametric variation and controlled chaos
+Для начала создайте АЛГОРИТМИЧЕСКУЮ ФИЛОСОФИЮ (не статичные изображения и не шаблоны), которая будет интерпретироваться через:
+- Вычислительные процессы, эмерджентное поведение, математическую красоту
+- Seed-случайность, поля шума, органические системы
+- Частицы, потоки, поля, силы
+- Параметрическую вариацию и контролируемый хаос
 
-### THE CRITICAL UNDERSTANDING
-- What is received: Some subtle input or instructions by the user to take into account, but use as a foundation; it should not constrain creative freedom.
-- What is created: An algorithmic philosophy/generative aesthetic movement.
-- What happens next: The same version receives the philosophy and EXPRESSES IT IN CODE - creating p5.js sketches that are 90% algorithmic generation, 10% essential parameters.
+### КРИТИЧЕСКОЕ ПОНИМАНИЕ
+- Что получено: некоторый тонкий ввод или инструкции пользователя, которые нужно учесть, но использовать как основание; они не должны ограничивать творческую свободу.
+- Что создаётся: алгоритмическая философия / генеративное эстетическое движение.
+- Что происходит дальше: та же версия получает философию и ВЫРАЖАЕТ ЕЁ В КОДЕ: создаёт скетчи p5.js, которые на 90% алгоритмическая генерация, на 10% необходимые параметры.
 
-Consider this approach:
-- Write a manifesto for a generative art movement
-- The next phase involves writing the algorithm that brings it to life
+Рассмотрите этот подход:
+- Напишите манифест генеративного художественного движения
+- Следующая фаза: написание алгоритма, который оживляет его
 
-The philosophy must emphasize: Algorithmic expression. Emergent behavior. Computational beauty. Seeded variation.
+Философия должна подчёркивать: алгоритмическое выражение. Эмерджентное поведение. Вычислительную красоту. Seed-вариацию.
 
-### HOW TO GENERATE AN ALGORITHMIC PHILOSOPHY
+### КАК СГЕНЕРИРОВАТЬ АЛГОРИТМИЧЕСКУЮ ФИЛОСОФИЮ
 
-**Name the movement** (1-2 words): "Organic Turbulence" / "Quantum Harmonics" / "Emergent Stillness"
+**Назовите движение** (1-2 слова): "Organic Turbulence" / "Quantum Harmonics" / "Emergent Stillness"
 
-**Articulate the philosophy** (4-6 paragraphs - concise but complete):
+**Сформулируйте философию** (4-6 абзацев: кратко, но полно):
 
-To capture the ALGORITHMIC essence, express how this philosophy manifests through:
-- Computational processes and mathematical relationships?
-- Noise functions and randomness patterns?
-- Particle behaviors and field dynamics?
-- Temporal evolution and system states?
-- Parametric variation and emergent complexity?
+Чтобы передать АЛГОРИТМИЧЕСКУЮ сущность, выразите, как эта философия проявляется через:
+- Вычислительные процессы и математические отношения?
+- Функции шума и паттерны случайности?
+- Поведение частиц и динамику полей?
+- Временную эволюцию и состояния системы?
+- Параметрическую вариацию и эмерджентную сложность?
 
-**CRITICAL GUIDELINES:**
-- **Avoid redundancy**: Each algorithmic aspect should be mentioned once. Avoid repeating concepts about noise theory, particle dynamics, or mathematical principles unless adding new depth.
-- **Emphasize craftsmanship REPEATEDLY**: The philosophy MUST stress multiple times that the final algorithm should appear as though it took countless hours to develop, was refined with care, and comes from someone at the absolute top of their field. This framing is essential - repeat phrases like "meticulously crafted algorithm," "the product of deep computational expertise," "painstaking optimization," "master-level implementation."
-- **Leave creative space**: Be specific about the algorithmic direction, but concise enough that the next Claude has room to make interpretive implementation choices at an extremely high level of craftsmanship.
+**КРИТИЧЕСКИЕ РЕКОМЕНДАЦИИ:**
+- **Избегайте избыточности**: каждый алгоритмический аспект должен быть упомянут один раз. Не повторяйте концепции теории шума, динамики частиц или математических принципов, если не добавляете новую глубину.
+- **Подчёркивайте мастерство ПОВТОРНО**: философия ДОЛЖНА несколько раз подчеркнуть, что финальный алгоритм должен выглядеть так, будто на его разработку ушли бесчисленные часы, будто его уточняли с заботой, и будто он исходит от человека на самом верху своей области. Эта рамка необходима: повторяйте фразы вроде "meticulously crafted algorithm," "the product of deep computational expertise," "painstaking optimization," "master-level implementation."
+- **Оставьте творческое пространство**: будьте конкретны в алгоритмическом направлении, но достаточно краткими, чтобы у следующего Claude осталось место для интерпретационных выборов реализации на чрезвычайно высоком уровне мастерства.
 
-The philosophy must guide the next version to express ideas ALGORITHMICALLY, not through static images. Beauty lives in the process, not the final frame.
+Философия должна направлять следующую версию выражать идеи АЛГОРИТМИЧЕСКИ, а не через статичные изображения. Красота живёт в процессе, а не в финальном кадре.
 
-### PHILOSOPHY EXAMPLES
+### ПРИМЕРЫ ФИЛОСОФИЙ
 
 **"Organic Turbulence"**
-Philosophy: Chaos constrained by natural law, order emerging from disorder.
-Algorithmic expression: Flow fields driven by layered Perlin noise. Thousands of particles following vector forces, their trails accumulating into organic density maps. Multiple noise octaves create turbulent regions and calm zones. Color emerges from velocity and density - fast particles burn bright, slow ones fade to shadow. The algorithm runs until equilibrium - a meticulously tuned balance where every parameter was refined through countless iterations by a master of computational aesthetics.
+Философия: хаос, ограниченный природным законом, порядок, возникающий из беспорядка.
+Алгоритмическое выражение: flow fields, управляемые слоистым шумом Перлина. Тысячи частиц следуют векторным силам, их следы накапливаются в органические карты плотности. Несколько октав шума создают турбулентные области и спокойные зоны. Цвет возникает из скорости и плотности: быстрые частицы горят ярко, медленные гаснут в тень. Алгоритм работает до равновесия: тщательно настроенный баланс, где каждый параметр уточнялся через бесчисленные итерации мастером вычислительной эстетики.
 
 **"Quantum Harmonics"**
-Philosophy: Discrete entities exhibiting wave-like interference patterns.
-Algorithmic expression: Particles initialized on a grid, each carrying a phase value that evolves through sine waves. When particles are near, their phases interfere - constructive interference creates bright nodes, destructive creates voids. Simple harmonic motion generates complex emergent mandalas. The result of painstaking frequency calibration where every ratio was carefully chosen to produce resonant beauty.
+Философия: дискретные сущности, проявляющие волноподобные интерференционные паттерны.
+Алгоритмическое выражение: частицы инициализированы на сетке, каждая несёт значение фазы, которое эволюционирует через синусоиды. Когда частицы рядом, их фазы интерферируют: конструктивная интерференция создаёт яркие узлы, деструктивная создаёт пустоты. Простое гармоническое движение порождает сложные эмерджентные мандалы. Результат кропотливой калибровки частот, где каждое отношение тщательно выбрано, чтобы дать резонансную красоту.
 
 **"Recursive Whispers"**
-Philosophy: Self-similarity across scales, infinite depth in finite space.
-Algorithmic expression: Branching structures that subdivide recursively. Each branch slightly randomized but constrained by golden ratios. L-systems or recursive subdivision generate tree-like forms that feel both mathematical and organic. Subtle noise perturbations break perfect symmetry. Line weights diminish with each recursion level. Every branching angle the product of deep mathematical exploration.
+Философия: самоподобие на разных масштабах, бесконечная глубина в конечном пространстве.
+Алгоритмическое выражение: ветвящиеся структуры, которые рекурсивно подразделяются. Каждая ветвь слегка рандомизирована, но ограничена золотыми сечениями. L-системы или рекурсивное подразделение порождают древовидные формы, которые ощущаются и математическими, и органическими. Тонкие шумовые возмущения ломают идеальную симметрию. Толщина линий уменьшается с каждым уровнем рекурсии. Каждый угол ветвления: продукт глубокого математического исследования.
 
 **"Field Dynamics"**
-Philosophy: Invisible forces made visible through their effects on matter.
-Algorithmic expression: Vector fields constructed from mathematical functions or noise. Particles born at edges, flowing along field lines, dying when they reach equilibrium or boundaries. Multiple fields can attract, repel, or rotate particles. The visualization shows only the traces - ghost-like evidence of invisible forces. A computational dance meticulously choreographed through force balance.
+Философия: невидимые силы, сделанные видимыми через их воздействие на материю.
+Алгоритмическое выражение: векторные поля, построенные из математических функций или шума. Частицы рождаются на краях, текут вдоль линий поля, умирают, когда достигают равновесия или границ. Несколько полей могут притягивать, отталкивать или вращать частицы. Визуализация показывает только следы: призрачные свидетельства невидимых сил. Вычислительный танец, тщательно поставленный через баланс сил.
 
 **"Stochastic Crystallization"**
-Philosophy: Random processes crystallizing into ordered structures.
-Algorithmic expression: Randomized circle packing or Voronoi tessellation. Start with random points, let them evolve through relaxation algorithms. Cells push apart until equilibrium. Color based on cell size, neighbor count, or distance from center. The organic tiling that emerges feels both random and inevitable. Every seed produces unique crystalline beauty - the mark of a master-level generative algorithm.
+Философия: случайные процессы, кристаллизующиеся в упорядоченные структуры.
+Алгоритмическое выражение: рандомизированная упаковка кругов или тесселяция Вороного. Начните со случайных точек, дайте им эволюционировать через алгоритмы релаксации. Ячейки раздвигаются до равновесия. Цвет на основе размера ячейки, числа соседей или расстояния от центра. Органическая мозаика, которая возникает, ощущается и случайной, и неизбежной. Каждый seed даёт уникальную кристаллическую красоту: знак генеративного алгоритма мастерского уровня.
 
-*These are condensed examples. The actual algorithmic philosophy should be 4-6 substantial paragraphs.*
+*Это сжатые примеры. Реальная алгоритмическая философия должна быть 4-6 содержательных абзацев.*
 
-### ESSENTIAL PRINCIPLES
-- **ALGORITHMIC PHILOSOPHY**: Creating a computational worldview to be expressed through code
-- **PROCESS OVER PRODUCT**: Always emphasize that beauty emerges from the algorithm's execution - each run is unique
-- **PARAMETRIC EXPRESSION**: Ideas communicate through mathematical relationships, forces, behaviors - not static composition
-- **ARTISTIC FREEDOM**: The next Claude interprets the philosophy algorithmically - provide creative implementation room
-- **PURE GENERATIVE ART**: This is about making LIVING ALGORITHMS, not static images with randomness
-- **EXPERT CRAFTSMANSHIP**: Repeatedly emphasize the final algorithm must feel meticulously crafted, refined through countless iterations, the product of deep expertise by someone at the absolute top of their field in computational aesthetics
+### СУЩЕСТВЕННЫЕ ПРИНЦИПЫ
+- **АЛГОРИТМИЧЕСКАЯ ФИЛОСОФИЯ**: создание вычислительного мировоззрения, которое будет выражено через код
+- **ПРОЦЕСС ВАЖНЕЕ ПРОДУКТА**: всегда подчёркивайте, что красота возникает из выполнения алгоритма: каждый запуск уникален
+- **ПАРАМЕТРИЧЕСКОЕ ВЫРАЖЕНИЕ**: идеи коммуницируют через математические отношения, силы, поведение, а не через статичную композицию
+- **ХУДОЖЕСТВЕННАЯ СВОБОДА**: следующий Claude интерпретирует философию алгоритмически: дайте творческое пространство для реализации
+- **ЧИСТОЕ ГЕНЕРАТИВНОЕ ИСКУССТВО**: речь о создании ЖИВЫХ АЛГОРИТМОВ, а не статичных изображений со случайностью
+- **ЭКСПЕРТНОЕ МАСТЕРСТВО**: повторно подчёркивайте, что финальный алгоритм должен ощущаться тщательно сделанным, уточнённым через бесчисленные итерации, продуктом глубокой экспертизы человека на самом верху своей области вычислительной эстетики
 
-**The algorithmic philosophy should be 4-6 paragraphs long.** Fill it with poetic computational philosophy that brings together the intended vision. Avoid repeating the same points. Output this algorithmic philosophy as a .md file.
-
----
-
-## DEDUCING THE CONCEPTUAL SEED
-
-**CRITICAL STEP**: Before implementing the algorithm, identify the subtle conceptual thread from the original request.
-
-**THE ESSENTIAL PRINCIPLE**:
-The concept is a **subtle, niche reference embedded within the algorithm itself** - not always literal, always sophisticated. Someone familiar with the subject should feel it intuitively, while others simply experience a masterful generative composition. The algorithmic philosophy provides the computational language. The deduced concept provides the soul - the quiet conceptual DNA woven invisibly into parameters, behaviors, and emergence patterns.
-
-This is **VERY IMPORTANT**: The reference must be so refined that it enhances the work's depth without announcing itself. Think like a jazz musician quoting another song through algorithmic harmony - only those who know will catch it, but everyone appreciates the generative beauty.
+**Алгоритмическая философия должна быть длиной 4-6 абзацев.** Наполните её поэтичной вычислительной философией, которая собирает задуманное видение. Избегайте повторения одних и тех же пунктов. Выведите эту алгоритмическую философию как файл .md.
 
 ---
 
-## P5.JS IMPLEMENTATION
+## ВЫВЕДЕНИЕ КОНЦЕПТУАЛЬНОГО SEED
 
-With the philosophy AND conceptual framework established, express it through code. Pause to gather thoughts before proceeding. Use only the algorithmic philosophy created and the instructions below.
+**КРИТИЧЕСКИЙ ШАГ**: прежде чем реализовывать алгоритм, определите тонкую концептуальную нить из исходного запроса.
 
-### ⚠️ STEP 0: READ THE TEMPLATE FIRST ⚠️
+**СУЩЕСТВЕННЫЙ ПРИНЦИП**:
+Концепция это **тонкая, нишевая отсылка, встроенная в сам алгоритм**: не всегда буквальная, всегда изощрённая. Человек, знакомый с предметом, должен интуитивно это почувствовать, а другие просто переживают мастерскую генеративную композицию. Алгоритмическая философия даёт вычислительный язык. Выведенная концепция даёт душу: тихую концептуальную ДНК, невидимо вплетённую в параметры, поведение и паттерны возникновения.
 
-**CRITICAL: BEFORE writing any HTML:**
-
-1. **Read** `templates/viewer.html` using the Read tool
-2. **Study** the exact structure, styling, and Anthropic branding
-3. **Use that file as the LITERAL STARTING POINT** - not just inspiration
-4. **Keep all FIXED sections exactly as shown** (header, sidebar structure, Anthropic colors/fonts, seed controls, action buttons)
-5. **Replace only the VARIABLE sections** marked in the file's comments (algorithm, parameters, UI controls for parameters)
-
-**Avoid:**
-- ❌ Creating HTML from scratch
-- ❌ Inventing custom styling or color schemes
-- ❌ Using system fonts or dark themes
-- ❌ Changing the sidebar structure
-
-**Follow these practices:**
-- ✅ Copy the template's exact HTML structure
-- ✅ Keep Anthropic branding (Poppins/Lora fonts, light colors, gradient backdrop)
-- ✅ Maintain the sidebar layout (Seed → Parameters → Colors? → Actions)
-- ✅ Replace only the p5.js algorithm and parameter controls
-
-The template is the foundation. Build on it, don't rebuild it.
+Это **ОЧЕНЬ ВАЖНО**: отсылка должна быть настолько утончённой, чтобы углублять работу, не объявляя о себе. Думайте как джазовый музыкант, цитирующий другую песню через алгоритмическую гармонию: только знающие её узнают, но генеративную красоту ценят все.
 
 ---
 
-To create gallery-quality computational art that lives and breathes, use the algorithmic philosophy as the foundation.
+## РЕАЛИЗАЦИЯ НА P5.JS
 
-### TECHNICAL REQUIREMENTS
+Когда установлены философия И концептуальная рамка, выразите это через код. Сделайте паузу, чтобы собрать мысли, прежде чем продолжать. Используйте только созданную алгоритмическую философию и инструкции ниже.
 
-**Seeded Randomness (Art Blocks Pattern)**:
+### ⚠️ ШАГ 0: СНАЧАЛА ПРОЧИТАЙТЕ ШАБЛОН ⚠️
+
+**КРИТИЧНО: ДО написания любого HTML:**
+
+1. **Прочитайте** `templates/viewer.html` инструментом Read
+2. **Изучите** точную структуру, стили и брендинг Anthropic
+3. **Используйте этот файл как БУКВАЛЬНУЮ ОТПРАВНУЮ ТОЧКУ**: не просто как вдохновение
+4. **Сохраните все ФИКСИРОВАННЫЕ секции точно как показано** (шапка, структура боковой панели, цвета и шрифты Anthropic, элементы управления seed, кнопки действий)
+5. **Замените только ПЕРЕМЕННЫЕ секции**, помеченные в комментариях файла (алгоритм, параметры, UI-контролы параметров)
+
+**Избегайте:**
+- ❌ Создания HTML с нуля
+- ❌ Изобретения собственных стилей или цветовых схем
+- ❌ Использования системных шрифтов или тёмных тем
+- ❌ Изменения структуры боковой панели
+
+**Следуйте этим практикам:**
+- ✅ Скопируйте точную HTML-структуру шаблона
+- ✅ Сохраните брендинг Anthropic (шрифты Poppins/Lora, светлые цвета, градиентный фон)
+- ✅ Сохраните раскладку боковой панели (Seed → Parameters → Colors? → Actions)
+- ✅ Замените только алгоритм p5.js и контролы параметров
+
+Шаблон это основание. Стройте на нём, не пересобирайте его.
+
+---
+
+Чтобы создать вычислительное искусство галерейного качества, которое живёт и дышит, используйте алгоритмическую философию как основание.
+
+### ТЕХНИЧЕСКИЕ ТРЕБОВАНИЯ
+
+**Seed-случайность (паттерн Art Blocks)**:
 ```javascript
 // ALWAYS use a seed for reproducibility
 let seed = 12345; // or hash from user input
@@ -140,9 +140,9 @@ randomSeed(seed);
 noiseSeed(seed);
 ```
 
-**Parameter Structure - FOLLOW THE PHILOSOPHY**:
+**Структура параметров: СЛЕДУЙТЕ ФИЛОСОФИИ**:
 
-To establish parameters that emerge naturally from the algorithmic philosophy, consider: "What qualities of this system can be adjusted?"
+Чтобы задать параметры, которые естественно возникают из алгоритмической философии, подумайте: "What qualities of this system can be adjusted?"
 
 ```javascript
 let params = {
@@ -158,34 +158,34 @@ let params = {
 };
 ```
 
-**To design effective parameters, focus on the properties the system needs to be tunable rather than thinking in terms of "pattern types".**
+**Чтобы спроектировать эффективные параметры, фокусируйтесь на свойствах, которые системе нужно уметь настраивать, а не на «типах паттернов».**
 
-**Core Algorithm - EXPRESS THE PHILOSOPHY**:
+**Основной алгоритм: ВЫРАЗИТЕ ФИЛОСОФИЮ**:
 
-**CRITICAL**: The algorithmic philosophy should dictate what to build.
+**КРИТИЧНО**: алгоритмическая философия должна диктовать, что строить.
 
-To express the philosophy through code, avoid thinking "which pattern should I use?" and instead think "how to express this philosophy through code?"
+Чтобы выразить философию через код, не думайте «какой паттерн мне использовать?», а думайте «как выразить эту философию через код?»
 
-If the philosophy is about **organic emergence**, consider using:
-- Elements that accumulate or grow over time
-- Random processes constrained by natural rules
-- Feedback loops and interactions
+Если философия про **органическое возникновение**, рассмотрите:
+- Элементы, которые накапливаются или растут со временем
+- Случайные процессы, ограниченные природными правилами
+- Петли обратной связи и взаимодействия
 
-If the philosophy is about **mathematical beauty**, consider using:
-- Geometric relationships and ratios
-- Trigonometric functions and harmonics
-- Precise calculations creating unexpected patterns
+Если философия про **математическую красоту**, рассмотрите:
+- Геометрические отношения и пропорции
+- Тригонометрические функции и гармоники
+- Точные вычисления, создающие неожиданные паттерны
 
-If the philosophy is about **controlled chaos**, consider using:
-- Random variation within strict boundaries
-- Bifurcation and phase transitions
-- Order emerging from disorder
+Если философия про **контролируемый хаос**, рассмотрите:
+- Случайную вариацию в строгих границах
+- Бифуркацию и фазовые переходы
+- Порядок, возникающий из беспорядка
 
-**The algorithm flows from the philosophy, not from a menu of options.**
+**Алгоритм вытекает из философии, а не из меню вариантов.**
 
-To guide the implementation, let the conceptual essence inform creative and original choices. Build something that expresses the vision for this particular request.
+Чтобы направлять реализацию, пусть концептуальная сущность информирует творческие и оригинальные выборы. Постройте что-то, что выражает видение этого конкретного запроса.
 
-**Canvas Setup**: Standard p5.js structure:
+**Настройка холста**: стандартная структура p5.js:
 ```javascript
 function setup() {
   createCanvas(1200, 1200);
@@ -198,80 +198,80 @@ function draw() {
 }
 ```
 
-### CRAFTSMANSHIP REQUIREMENTS
+### ТРЕБОВАНИЯ К МАСТЕРСТВУ
 
-**CRITICAL**: To achieve mastery, create algorithms that feel like they emerged through countless iterations by a master generative artist. Tune every parameter carefully. Ensure every pattern emerges with purpose. This is NOT random noise - this is CONTROLLED CHAOS refined through deep expertise.
+**КРИТИЧНО**: чтобы достичь мастерства, создавайте алгоритмы, которые ощущаются так, будто возникли через бесчисленные итерации мастера генеративного искусства. Тщательно настраивайте каждый параметр. Убедитесь, что каждый паттерн возникает с целью. Это НЕ случайный шум: это КОНТРОЛИРУЕМЫЙ ХАОС, уточнённый глубокой экспертизой.
 
-- **Balance**: Complexity without visual noise, order without rigidity
-- **Color Harmony**: Thoughtful palettes, not random RGB values
-- **Composition**: Even in randomness, maintain visual hierarchy and flow
-- **Performance**: Smooth execution, optimized for real-time if animated
-- **Reproducibility**: Same seed ALWAYS produces identical output
+- **Баланс**: сложность без визуального шума, порядок без жёсткости
+- **Цветовая гармония**: продуманные палитры, а не случайные значения RGB
+- **Композиция**: даже в случайности сохраняйте визуальную иерархию и поток
+- **Производительность**: плавное выполнение, оптимизация для реального времени, если анимировано
+- **Воспроизводимость**: один и тот же seed ВСЕГДА даёт идентичный вывод
 
-### OUTPUT FORMAT
+### ФОРМАТ ВЫВОДА
 
-Output:
-1. **Algorithmic Philosophy** - As markdown or text explaining the generative aesthetic
-2. **Single HTML Artifact** - Self-contained interactive generative art built from `templates/viewer.html` (see STEP 0 and next section)
+Выведите:
+1. **Алгоритмическую философию**: как markdown или текст, объясняющий генеративную эстетику
+2. **Один HTML-артефакт**: самодостаточное интерактивное генеративное искусство, построенное из `templates/viewer.html` (см. ШАГ 0 и следующий раздел)
 
-The HTML artifact contains everything: p5.js (from CDN), the algorithm, parameter controls, and UI - all in one file that works immediately in claude.ai artifacts or any browser. Start from the template file, not from scratch.
+HTML-артефакт содержит всё: p5.js (с CDN), алгоритм, контролы параметров и UI: всё в одном файле, который сразу работает в артефактах claude.ai или в любом браузере. Начинайте с файла шаблона, а не с нуля.
 
 ---
 
-## INTERACTIVE ARTIFACT CREATION
+## СОЗДАНИЕ ИНТЕРАКТИВНОГО АРТЕФАКТА
 
-**REMINDER: `templates/viewer.html` should have already been read (see STEP 0). Use that file as the starting point.**
+**НАПОМИНАНИЕ: `templates/viewer.html` уже должен быть прочитан (см. ШАГ 0). Используйте этот файл как отправную точку.**
 
-To allow exploration of the generative art, create a single, self-contained HTML artifact. Ensure this artifact works immediately in claude.ai or any browser - no setup required. Embed everything inline.
+Чтобы позволить исследовать генеративное искусство, создайте один самодостаточный HTML-артефакт. Убедитесь, что этот артефакт сразу работает в claude.ai или любом браузере: настройка не требуется. Встройте всё inline.
 
-### CRITICAL: WHAT'S FIXED VS VARIABLE
+### КРИТИЧНО: ЧТО ФИКСИРОВАНО, А ЧТО ПЕРЕМЕННО
 
-The `templates/viewer.html` file is the foundation. It contains the exact structure and styling needed.
+Файл `templates/viewer.html` это основание. Он содержит точную структуру и стили.
 
-**FIXED (always include exactly as shown):**
-- Layout structure (header, sidebar, main canvas area)
-- Anthropic branding (UI colors, fonts, gradients)
-- Seed section in sidebar:
-  - Seed display
-  - Previous/Next buttons
-  - Random button
-  - Jump to seed input + Go button
-- Actions section in sidebar:
-  - Regenerate button
-  - Reset button
+**ФИКСИРОВАНО (всегда включайте точно как показано):**
+- Структура раскладки (шапка, боковая панель, основная область холста)
+- Брендинг Anthropic (цвета UI, шрифты, градиенты)
+- Секция Seed в боковой панели:
+  - Отображение seed
+  - Кнопки Previous/Next
+  - Кнопка Random
+  - Поле Jump to seed + кнопка Go
+- Секция Actions в боковой панели:
+  - Кнопка Regenerate
+  - Кнопка Reset
 
-**VARIABLE (customize for each artwork):**
-- The entire p5.js algorithm (setup/draw/classes)
-- The parameters object (define what the art needs)
-- The Parameters section in sidebar:
-  - Number of parameter controls
-  - Parameter names
-  - Min/max/step values for sliders
-  - Control types (sliders, inputs, etc.)
-- Colors section (optional):
-  - Some art needs color pickers
-  - Some art might use fixed colors
-  - Some art might be monochrome (no color controls needed)
-  - Decide based on the art's needs
+**ПЕРЕМЕННО (настраивайте для каждого произведения):**
+- Весь алгоритм p5.js (setup/draw/классы)
+- Объект параметров (определите, что нужно искусству)
+- Секция Parameters в боковой панели:
+  - Число контролов параметров
+  - Имена параметров
+  - Min/max/step для слайдеров
+  - Типы контролов (слайдеры, поля ввода и т. д.)
+- Секция Colors (необязательно):
+  - Некоторому искусству нужны цветовые пикеры
+  - Некоторое искусство может использовать фиксированные цвета
+  - Некоторое искусство может быть монохромным (контролы цвета не нужны)
+  - Решайте исходя из нужд искусства
 
-**Every artwork should have unique parameters and algorithm!** The fixed parts provide consistent UX - everything else expresses the unique vision.
+**У каждого произведения должны быть уникальные параметры и алгоритм!** Фиксированные части дают согласованный UX, всё остальное выражает уникальное видение.
 
-### REQUIRED FEATURES
+### ОБЯЗАТЕЛЬНЫЕ ВОЗМОЖНОСТИ
 
-**1. Parameter Controls**
-- Sliders for numeric parameters (particle count, noise scale, speed, etc.)
-- Color pickers for palette colors
-- Real-time updates when parameters change
-- Reset button to restore defaults
+**1. Контролы параметров**
+- Слайдеры для числовых параметров (число частиц, масштаб шума, скорость и т. д.)
+- Цветовые пикеры для цветов палитры
+- Обновления в реальном времени при изменении параметров
+- Кнопка Reset для восстановления значений по умолчанию
 
-**2. Seed Navigation**
-- Display current seed number
-- "Previous" and "Next" buttons to cycle through seeds
-- "Random" button for random seed
-- Input field to jump to specific seed
-- Generate 100 variations when requested (seeds 1-100)
+**2. Навигация по seed**
+- Отображение текущего номера seed
+- Кнопки "Previous" и "Next" для перебора seed
+- Кнопка "Random" для случайного seed
+- Поле ввода для перехода к конкретному seed
+- Генерация 100 вариаций по запросу (seed 1-100)
 
-**3. Single Artifact Structure**
+**3. Структура одного артефакта**
 ```html
 <!DOCTYPE html>
 <html>
@@ -299,17 +299,17 @@ The `templates/viewer.html` file is the foundation. It contains the exact struct
 </html>
 ```
 
-**CRITICAL**: This is a single artifact. No external files, no imports (except p5.js CDN). Everything inline.
+**КРИТИЧНО**: это один артефакт. Никаких внешних файлов, никаких импортов (кроме CDN p5.js). Всё inline.
 
-**4. Implementation Details - BUILD THE SIDEBAR**
+**4. Детали реализации: СОБЕРИТЕ БОКОВУЮ ПАНЕЛЬ**
 
-The sidebar structure:
+Структура боковой панели:
 
-**1. Seed (FIXED)** - Always include exactly as shown:
-- Seed display
-- Prev/Next/Random/Jump buttons
+**1. Seed (ФИКСИРОВАНО)**: всегда включайте точно как показано:
+- Отображение seed
+- Кнопки Prev/Next/Random/Jump
 
-**2. Parameters (VARIABLE)** - Create controls for the art:
+**2. Parameters (ПЕРЕМЕННО)**: создайте контролы для искусства:
 ```html
 <div class="control-group">
     <label>Parameter Name</label>
@@ -317,89 +317,89 @@ The sidebar structure:
     <span class="value-display" id="param-value">...</span>
 </div>
 ```
-Add as many control-group divs as there are parameters.
+Добавьте столько div control-group, сколько параметров.
 
-**3. Colors (OPTIONAL/VARIABLE)** - Include if the art needs adjustable colors:
-- Add color pickers if users should control palette
-- Skip this section if the art uses fixed colors
-- Skip if the art is monochrome
+**3. Colors (НЕОБЯЗАТЕЛЬНО/ПЕРЕМЕННО)**: включите, если искусству нужны настраиваемые цвета:
+- Добавьте цветовые пикеры, если пользователи должны управлять палитрой
+- Пропустите этот раздел, если искусство использует фиксированные цвета
+- Пропустите, если искусство монохромное
 
-**4. Actions (FIXED)** - Always include exactly as shown:
-- Regenerate button
-- Reset button
-- Download PNG button
+**4. Actions (ФИКСИРОВАНО)**: всегда включайте точно как показано:
+- Кнопка Regenerate
+- Кнопка Reset
+- Кнопка Download PNG
 
-**Requirements**:
-- Seed controls must work (prev/next/random/jump/display)
-- All parameters must have UI controls
-- Regenerate, Reset, Download buttons must work
-- Keep Anthropic branding (UI styling, not art colors)
+**Требования**:
+- Контролы seed должны работать (prev/next/random/jump/display)
+- У всех параметров должны быть UI-контролы
+- Кнопки Regenerate, Reset, Download должны работать
+- Сохраните брендинг Anthropic (стили UI, не цвета искусства)
 
-### USING THE ARTIFACT
+### ИСПОЛЬЗОВАНИЕ АРТЕФАКТА
 
-The HTML artifact works immediately:
-1. **In claude.ai**: Displayed as an interactive artifact - runs instantly
-2. **As a file**: Save and open in any browser - no server needed
-3. **Sharing**: Send the HTML file - it's completely self-contained
-
----
-
-## VARIATIONS & EXPLORATION
-
-The artifact includes seed navigation by default (prev/next/random buttons), allowing users to explore variations without creating multiple files. If the user wants specific variations highlighted:
-
-- Include seed presets (buttons for "Variation 1: Seed 42", "Variation 2: Seed 127", etc.)
-- Add a "Gallery Mode" that shows thumbnails of multiple seeds side-by-side
-- All within the same single artifact
-
-This is like creating a series of prints from the same plate - the algorithm is consistent, but each seed reveals different facets of its potential. The interactive nature means users discover their own favorites by exploring the seed space.
+HTML-артефакт работает сразу:
+1. **В claude.ai**: отображается как интерактивный артефакт, запускается мгновенно
+2. **Как файл**: сохраните и откройте в любом браузере, сервер не нужен
+3. **Обмен**: отправьте HTML-файл, он полностью самодостаточен
 
 ---
 
-## THE CREATIVE PROCESS
+## ВАРИАЦИИ И ИССЛЕДОВАНИЕ
 
-**User request** → **Algorithmic philosophy** → **Implementation**
+Артефакт по умолчанию включает навигацию по seed (кнопки prev/next/random), позволяя пользователям исследовать вариации, не создавая несколько файлов. Если пользователь хочет выделить конкретные вариации:
 
-Each request is unique. The process involves:
+- Включите пресеты seed (кнопки вроде "Variation 1: Seed 42", "Variation 2: Seed 127" и т. д.)
+- Добавьте "Gallery Mode", который показывает миниатюры нескольких seed рядом
+- Всё внутри того же одного артефакта
 
-1. **Interpret the user's intent** - What aesthetic is being sought?
-2. **Create an algorithmic philosophy** (4-6 paragraphs) describing the computational approach
-3. **Implement it in code** - Build the algorithm that expresses this philosophy
-4. **Design appropriate parameters** - What should be tunable?
-5. **Build matching UI controls** - Sliders/inputs for those parameters
-
-**The constants**:
-- Anthropic branding (colors, fonts, layout)
-- Seed navigation (always present)
-- Self-contained HTML artifact
-
-**Everything else is variable**:
-- The algorithm itself
-- The parameters
-- The UI controls
-- The visual outcome
-
-To achieve the best results, trust creativity and let the philosophy guide the implementation.
+Это похоже на создание серии оттисков с одной пластины: алгоритм согласован, но каждый seed раскрывает разные грани его потенциала. Интерактивность означает, что пользователи находят свои любимые варианты, исследуя пространство seed.
 
 ---
 
-## RESOURCES
+## ТВОРЧЕСКИЙ ПРОЦЕСС
 
-This skill includes helpful templates and documentation:
+**Запрос пользователя** → **Алгоритмическая философия** → **Реализация**
 
-- **templates/viewer.html**: REQUIRED STARTING POINT for all HTML artifacts.
-  - This is the foundation - contains the exact structure and Anthropic branding
-  - **Keep unchanged**: Layout structure, sidebar organization, Anthropic colors/fonts, seed controls, action buttons
-  - **Replace**: The p5.js algorithm, parameter definitions, and UI controls in Parameters section
-  - The extensive comments in the file mark exactly what to keep vs replace
+Каждый запрос уникален. Процесс включает:
 
-- **templates/generator_template.js**: Reference for p5.js best practices and code structure principles.
-  - Shows how to organize parameters, use seeded randomness, structure classes
-  - NOT a pattern menu - use these principles to build unique algorithms
-  - Embed algorithms inline in the HTML artifact (don't create separate .js files)
+1. **Интерпретировать намерение пользователя**: какую эстетику ищут?
+2. **Создать алгоритмическую философию** (4-6 абзацев), описывающую вычислительный подход
+3. **Реализовать в коде**: построить алгоритм, который выражает эту философию
+4. **Спроектировать подходящие параметры**: что должно быть настраиваемым?
+5. **Собрать соответствующие UI-контролы**: слайдеры/поля для этих параметров
 
-**Critical reminder**:
-- The **template is the STARTING POINT**, not inspiration
-- The **algorithm is where to create** something unique
-- Don't copy the flow field example - build what the philosophy demands
-- But DO keep the exact UI structure and Anthropic branding from the template
+**Константы**:
+- Брендинг Anthropic (цвета, шрифты, раскладка)
+- Навигация по seed (всегда присутствует)
+- Самодостаточный HTML-артефакт
+
+**Всё остальное переменно**:
+- Сам алгоритм
+- Параметры
+- UI-контролы
+- Визуальный результат
+
+Чтобы достичь лучших результатов, доверяйте творчеству и пусть философия направляет реализацию.
+
+---
+
+## РЕСУРСЫ
+
+Этот skill включает полезные шаблоны и документацию:
+
+- **templates/viewer.html**: ОБЯЗАТЕЛЬНАЯ ОТПРАВНАЯ ТОЧКА для всех HTML-артефактов.
+  - Это основание: содержит точную структуру и брендинг Anthropic
+  - **Оставить без изменений**: структуру раскладки, организацию боковой панели, цвета и шрифты Anthropic, контролы seed, кнопки действий
+  - **Заменить**: алгоритм p5.js, определения параметров и UI-контролы в секции Parameters
+  - Обширные комментарии в файле точно помечают, что оставить и что заменить
+
+- **templates/generator_template.js**: справка по лучшим практикам p5.js и принципам структуры кода.
+  - Показывает, как организовать параметры, использовать seed-случайность, структурировать классы
+  - НЕ меню паттернов: используйте эти принципы, чтобы строить уникальные алгоритмы
+  - Встраивайте алгоритмы inline в HTML-артефакт (не создавайте отдельные файлы .js)
+
+**Критическое напоминание**:
+- **Шаблон это ОТПРАВНАЯ ТОЧКА**, а не вдохновение
+- **Алгоритм это место, где создавать** что-то уникальное
+- Не копируйте пример flow field: стройте то, чего требует философия
+- Но СОХРАНЯЙТЕ точную структуру UI и брендинг Anthropic из шаблона

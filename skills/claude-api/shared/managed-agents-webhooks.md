@@ -1,26 +1,26 @@
-# Managed Agents - Webhooks
+# Managed Agents: webhooks
 
-Anthropic can POST to your HTTPS endpoint when a Managed Agents resource changes state - an alternative to holding an SSE stream or polling. Payloads are **thin** (event type + resource IDs only); on receipt, fetch the resource for current state. Every delivery is HMAC-signed.
+Anthropic может POSTit на ваш HTTPS endpoint, когда ресурс Managed Agents меняет состояние: альтернатива удержанию потока SSE или polling. Payload **тонкие** (только тип события + ID ресурсов); по получении получите ресурс для текущего состояния. Каждая доставка подписана HMAC.
 
-> **Direction matters.** This page covers *Anthropic -> you* notifications about session/vault state. It does **not** cover *third-party -> you* webhooks that *trigger* a session (e.g. a GitHub push handler that calls `sessions.create()`) - that's ordinary application code on your side with no Anthropic-specific wire format.
+> **Направление важно.** Эта страница покрывает уведомления *Anthropic -> вы* о состоянии session/vault. Она **не** покрывает webhooks *сторонний -> вы*, которые *запускают* сессию (например обработчик GitHub push, который вызывает `sessions.create()`): это обычный прикладной код на вашей стороне без wire format, специфичного для Anthropic.
 
 ---
 
-## Register an endpoint (Console only)
+## Регистрация endpoint (только Console)
 
-Console -> **Manage -> Webhooks**. There is no programmatic endpoint-management API yet. Secret rotation is supported from the same page.
+Console -> **Manage -> Webhooks**. Пока нет программного API управления endpoint. Ротация секрета поддерживается с той же страницы.
 
-| Field | Constraint |
+| Поле | Ограничение |
 |---|---|
-| URL | HTTPS on port 443, publicly resolvable hostname |
-| Event types | Subscribe per `data.type` - an endpoint receives only the types it is subscribed to |
-| Signing secret | `whsec_`-prefixed, 32 bytes, **shown once at creation** - store it |
+| URL | HTTPS на порту 443, публично разрешаемое имя хоста |
+| Event types | Подписка по `data.type`: endpoint получает только типы, на которые подписан |
+| Signing secret | С префиксом `whsec_`, 32 байта, **показывается один раз при создании**: сохраните его |
 
 ---
 
-## Verify the signature
+## Проверка подписи
 
-Every delivery carries the `webhook-id`, `webhook-timestamp`, and `webhook-signature` headers. **Use the SDK's `client.beta.webhooks.unwrap()`** - it verifies the signature, rejects payloads more than ~5 minutes old, and returns the parsed event. It reads the `whsec_` secret from `ANTHROPIC_WEBHOOK_SIGNING_KEY`. Pass the headers through untouched; don't hand-roll verification against a single `X-Webhook-Signature` header, which is not the wire format.
+Каждая доставка несёт заголовки `webhook-id`, `webhook-timestamp` и `webhook-signature`. **Используйте `client.beta.webhooks.unwrap()` SDK**: он проверяет подпись, отвергает payload старше ~5 минут и возвращает разобранное событие. Он читает секрет `whsec_` из `ANTHROPIC_WEBHOOK_SIGNING_KEY`. Передайте заголовки нетронутыми; не пишите проверку вручную против одного заголовка `X-Webhook-Signature`, это не формат провода.
 
 ```python
 import anthropic
@@ -55,11 +55,11 @@ def webhook():
     return "", 204
 ```
 
-Pass the **raw request body** to `unwrap()` - frameworks that re-serialize JSON (Express `.json()`, Flask `.get_json()`) change the bytes and break the MAC. For other languages, look up the `beta.webhooks.unwrap` binding in `{lang}/managed-agents/README.md` or the SDK repo (`shared/live-sources.md`); don't hand-roll verification.
+Передайте **сырое тело запроса** в `unwrap()`: фреймворки, которые заново сериализуют JSON (Express `.json()`, Flask `.get_json()`), меняют байты и ломают MAC. Для других языков найдите binding `beta.webhooks.unwrap` в `{lang}/managed-agents/README.md` или репозитории SDK (`shared/live-sources.md`); не пишите проверку вручную.
 
 ---
 
-## Payload envelope
+## Оболочка payload
 
 ```json
 {
@@ -76,70 +76,70 @@ Pass the **raw request body** to `unwrap()` - frameworks that re-serialize JSON 
 }
 ```
 
-Switch on `data.type`, fetch the resource by the ID named for it, such as `data.session_id` (`data.id` is deprecated), return any **2xx** to acknowledge. `created_at` is when the *event occurred*, not when the delivery was attempted - the `webhook-timestamp` header is the clock for the attempt (see Delivery behavior).
+Ветвитесь по `data.type`, получите ресурс по ID, названному для него, например `data.session_id` (`data.id` устарел), верните любой **2xx**, чтобы подтвердить. `created_at` это когда *событие произошло*, не когда была попытка доставки: заголовок `webhook-timestamp` это часы попытки (см. Delivery behavior).
 
-The top-level `id` is the same value as the `webhook-id` header, and it is per *event*, not per delivery - every retry carries it unchanged. Dedupe on it.
+Верхнеуровневый `id` это то же значение, что заголовок `webhook-id`, и он на *событие*, не на доставку: каждый повтор несёт его без изменений. Дедуплицируйте по нему.
 
 ---
 
-## Supported `data.type` values
+## Поддерживаемые значения `data.type`
 
-| `data.type` | Fires when |
+| `data.type` | Срабатывает когда |
 |---|---|
-| `session.status_run_started` | Agent execution kicked off (every transition to `running`) |
-| `session.status_idled` | Agent awaiting input (tool approval, custom tool result, or next message) - or paused at its session budget. The webhook payload is thin - list the session's events and check the latest `session.status_idle` event's `stop_reason` (the session object itself has no `stop_reason` field): if it is `budget_reached`, further `user.message` events return a 400 and only a budget change/removal resumes the session (`shared/managed-agents-core.md` § Session budgets). With async tools, this might not fire for a call that waits on you (`shared/managed-agents-async-tools.md`) |
-| `session.budget_reached` | The session reached its budget and paused. Fires at most once for each budget value |
-| `session.status_rescheduled` | A transient error occurred; the session is retrying automatically |
-| `session.status_terminated` | Session ended - **on completion or on error**, not error-only |
-| `session.thread_created` | Multiagent: coordinator opened a new subagent thread, or the session's advisor is being consulted (`shared/managed-agents-multiagent.md` -> Advisor) |
-| `session.thread_idled` | Child threads only: a subagent thread is waiting for input - or paused because the session reached its budget cap. When the whole session pauses at the cap, a `session.status_idled` webhook also fires and the stream's `session.status_idle` event carries `stop_reason: budget_reached` - unless another thread is waiting on a tool ask, which outranks the cap at the session level (`shared/managed-agents-core.md` § Session budgets). |
-| `session.thread_terminated` | A thread ended - child completed its work, or the thread was archived. **Child threads only**; the primary thread's end surfaces as `session.status_terminated` |
-| `session.outcome_evaluation_ended` | Outcome grader finished one iteration |
-| `session.updated` | Session properties changed (name, configuration) |
-| `session.deleted` | Session permanently deleted - no object left to fetch; treat the event itself as final |
-| `vault.archived` | Vault was archived |
-| `vault.created` | Vault was created |
-| `vault.deleted` | Vault was deleted - a `vault_credential.deleted` also fires per underlying credential. No object left to fetch; treat the event itself as final |
-| `vault_credential.archived` | Credential archived, directly or via vault archival |
-| `vault_credential.created` | Vault credential was created |
-| `vault_credential.deleted` | Credential deleted, directly or via vault deletion. No object left to fetch; treat the event itself as final |
-| `vault_credential.refresh_failed` | MCP OAuth vault credential failed to refresh |
-| `agent.created` | Agent created |
-| `agent.updated` | A new agent version was published. Updates that do not create a new version do **not** fire this. |
-| `agent.archived` | Agent archived |
-| `agent.deleted` | Agent permanently deleted - no object left to fetch; treat the event itself as final |
-| `deployment.created` | Scheduled deployment created |
-| `deployment.updated` | Deployment properties changed (e.g. schedule edited) |
-| `deployment.paused` | Deployment paused - by request, or automatically when a scheduled run fails with a **non-recoverable** error (archived subagent, archived or missing environment). Recoverable failures, including rate limits, do **not** auto-pause. |
-| `deployment.unpaused` | Deployment unpaused; schedule resumes |
-| `deployment.archived` | Deployment archived - directly, or as a result of agent archival/deletion |
-| `deployment.deleted` | Deployment permanently deleted - no object left to fetch; treat the event itself as final |
-| `deployment_run.started` | A **scheduled** run started. Manual runs do **not** emit `deployment_run.*` events. |
-| `deployment_run.succeeded` | Scheduled run created its session. Same `data.deployment_run_id` as the run's `.started` event - fetch the deployment run for its `session_id`, then subscribe to the session events to follow the work. |
-| `deployment_run.failed` | Scheduled run did not create a session. Same `data.deployment_run_id` as the run's `.started` event - fetch the deployment run for `error.type` / `error.message`. |
-| `environment.created` | Environment created |
-| `environment.updated` | Environment updated with at least one changed field. A no-op update emits nothing. |
-| `environment.archived` | Environment archived. Re-archiving an already-archived environment emits nothing. |
-| `environment.deleted` | Environment deleted, including delete of an already-archived one. No object left to fetch; treat the event itself as final |
-| `memory_store.created` | Memory store created - by you, or by an Anthropic-operated process that clones one of your stores |
-| `memory_store.archived` | Memory store archived. Re-archiving an already-archived store emits nothing. |
-| `memory_store.deleted` | Memory store deleted, including delete of an already-archived one. Cascades to its memories and versions **without** per-memory events - this single event is the signal. No object left to fetch; treat it as final |
+| `session.status_run_started` | Запущено выполнение агента (каждый переход в `running`) |
+| `session.status_idled` | Агент ждёт ввода (одобрение инструмента, результат custom tool или следующее сообщение) или поставлен на паузу на бюджете сессии. Payload webhook тонкий: перечислите события сессии и проверьте `stop_reason` последнего события `session.status_idle` (у самого объекта сессии нет поля `stop_reason`): если это `budget_reached`, дальнейшие события `user.message` возвращают 400, и только изменение/снятие бюджета возобновляет сессию (`shared/managed-agents-core.md` § Session budgets). С async tools это может не сработать для вызова, который ждёт вас (`shared/managed-agents-async-tools.md`) |
+| `session.budget_reached` | Сессия достигла бюджета и встала на паузу. Срабатывает не больше одного раза для каждого значения бюджета |
+| `session.status_rescheduled` | Произошла временная ошибка; сессия повторяет автоматически |
+| `session.status_terminated` | Сессия закончилась: **по завершении или по ошибке**, не только по ошибке |
+| `session.thread_created` | Multiagent: координатор открыл новый thread subagent, или advisor сессии консультируется (`shared/managed-agents-multiagent.md` -> Advisor) |
+| `session.thread_idled` | Только дочерние threads: thread subagent ждёт ввода или поставлен на паузу, потому что сессия достигла потолка бюджета. Когда вся сессия ставится на паузу на потолке, также срабатывает webhook `session.status_idled`, и событие потока `session.status_idle` несёт `stop_reason: budget_reached`, если другой thread не ждёт запрос инструмента, что важнее потолка на уровне сессии (`shared/managed-agents-core.md` § Session budgets). |
+| `session.thread_terminated` | Thread закончился: ребёнок завершил работу, или thread был архивирован. **Только дочерние threads**; конец primary thread проявляется как `session.status_terminated` |
+| `session.outcome_evaluation_ended` | Outcome grader закончил одну итерацию |
+| `session.updated` | Изменились свойства сессии (имя, конфигурация) |
+| `session.deleted` | Сессия навсегда удалена: не осталось объекта для fetch; считайте само событие финальным |
+| `vault.archived` | Vault архивирован |
+| `vault.created` | Vault создан |
+| `vault.deleted` | Vault удалён: также срабатывает `vault_credential.deleted` на каждый подлежащий credential. Не осталось объекта для fetch; считайте само событие финальным |
+| `vault_credential.archived` | Credential архивирован, напрямую или через архивацию vault |
+| `vault_credential.created` | Vault credential создан |
+| `vault_credential.deleted` | Credential удалён, напрямую или через удаление vault. Не осталось объекта для fetch; считайте само событие финальным |
+| `vault_credential.refresh_failed` | MCP OAuth vault credential не удалось обновить |
+| `agent.created` | Агент создан |
+| `agent.updated` | Опубликована новая версия агента. Updates, которые не создают новую версию, это **не** запускают. |
+| `agent.archived` | Агент архивирован |
+| `agent.deleted` | Агент навсегда удалён: не осталось объекта для fetch; считайте само событие финальным |
+| `deployment.created` | Scheduled deployment создан |
+| `deployment.updated` | Изменились свойства deployment (например отредактировано расписание) |
+| `deployment.paused` | Deployment поставлен на паузу: по запросу или автоматически, когда scheduled-прогон не удался с **неисправимой** ошибкой (архивированный subagent, архивированный или отсутствующий environment). Восстановимые сбои, включая rate limits, **не** ставят на паузу автоматически. |
+| `deployment.unpaused` | Deployment снят с паузы; расписание возобновляется |
+| `deployment.archived` | Deployment архивирован: напрямую или в результате архивации/удаления агента |
+| `deployment.deleted` | Deployment навсегда удалён: не осталось объекта для fetch; считайте само событие финальным |
+| `deployment_run.started` | Начался **scheduled** прогон. Ручные прогоны **не** выпускают события `deployment_run.*`. |
+| `deployment_run.succeeded` | Scheduled-прогон создал свою сессию. Тот же `data.deployment_run_id`, что у события `.started` прогона: получите deployment run для его `session_id`, затем подпишитесь на события сессии, чтобы следить за работой. |
+| `deployment_run.failed` | Scheduled-прогон не создал сессию. Тот же `data.deployment_run_id`, что у события `.started` прогона: получите deployment run для `error.type` / `error.message`. |
+| `environment.created` | Environment создан |
+| `environment.updated` | Environment обновлён с хотя бы одним изменённым полем. No-op update ничего не выпускает. |
+| `environment.archived` | Environment архивирован. Повторная архивация уже архивированного environment ничего не выпускает. |
+| `environment.deleted` | Environment удалён, включая удаление уже архивированного. Не осталось объекта для fetch; считайте само событие финальным |
+| `memory_store.created` | Memory store создан: вами, или процессом под управлением Anthropic, который клонирует один из ваших stores |
+| `memory_store.archived` | Memory store архивирован. Повторная архивация уже архивированного store ничего не выпускает. |
+| `memory_store.deleted` | Memory store удалён, включая удаление уже архивированного. Каскадно удаляет его memories и versions **без** событий на memory: это единственное событие и есть сигнал. Не осталось объекта для fetch; считайте его финальным |
 
-> **There is deliberately no `memory_store.updated`.** Individual memories and memory versions emit no webhook events at all, and neither do an environment's self-hosted work items. If you need per-memory change tracking, poll the memory-versions endpoints (`shared/managed-agents-memory.md`).
+> **Намеренно нет `memory_store.updated`.** Отдельные memories и memory versions вообще не выпускают webhook-событий, и self-hosted work items environment тоже. Если нужен учёт изменений на memory, опрашивайте endpoints memory-versions (`shared/managed-agents-memory.md`).
 
-> These are **webhook** `data.type` values - a separate namespace from SSE event types (`session.status_idle`, `span.outcome_evaluation_end`, etc. in `shared/managed-agents-events.md`). Don't reuse SSE constants in webhook handlers.
+> Это значения webhook `data.type`: отдельное пространство имён от типов событий SSE (`session.status_idle`, `span.outcome_evaluation_end` и т.д. в `shared/managed-agents-events.md`). Не переиспользуйте константы SSE в обработчиках webhook.
 
 ---
 
-## Delivery behavior & pitfalls
+## Поведение доставки и подводные камни
 
-- **Duplicates.** An endpoint can receive the same event more than once; every attempt carries the same top-level `event.id` (= the `webhook-id` header). Dedupe on it.
-- **Subscription scope.** An event reaches only endpoints subscribed to its type **at the moment it is emitted**. An event emitted while nothing was subscribed is never delivered, and subscribing later does not backfill - subscribe before you need the type.
-- **No ordering guarantee.** Events are not delivered in occurrence order: `session.status_idled` may arrive before `session.outcome_evaluation_ended`, and a `.deleted` can arrive before the `.archived` for the same resource. **Drive state from the resource you fetch, not from arrival order.**
-- **Retries: up to three attempts** per endpoint per event, with jittered exponential backoff between 5 and 120 seconds. A response that triggers auto-disable is never retried. **After the last attempt fails the event is dropped** - not queued, and with no signal that it was lost. Webhooks are not a durable log: if you must observe every transition, reconcile by listing or fetching the resource.
-- **`webhook-timestamp` is re-stamped on every attempt**, so retries don't fail the SDK's five-minute freshness check. It times the *delivery attempt*; use the payload's `created_at` for when the event occurred.
-- **Auto-disable - three triggers**, each setting `disabled_reason`, all reversible from Console (events emitted while disabled are **not** replayed):
-  - A `3xx` response. Redirects are never followed; disables immediately, on the first attempt. Reason: `auto-disabled: endpoint URL returned a redirect (3xx)`.
-  - The URL resolves to a non-public IP at connect time. Disables immediately. Reason: `auto-disabled: endpoint URL resolved to an invalid address`.
-  - Continuous failure for a sustained period. Reason: `auto-disabled after sustained delivery failures`. **The trigger is duration, not a delivery count** - a single `2xx` resets the window, so one flaky event can't disable the endpoint.
-- **Thin payload is intentional.** Don't expect `stop_reason` (list the session's events for that - the session object has no `stop_reason` field), `outcome_evaluations`, credential secrets, etc. on the webhook body - fetch the resource.
+- **Дубликаты.** Endpoint может получить одно и то же событие больше одного раза; каждая попытка несёт тот же верхнеуровневый `event.id` (= заголовок `webhook-id`). Дедуплицируйте по нему.
+- **Область подписки.** Событие достигает только endpoints, подписанных на его тип **в момент выпуска**. Событие, выпущенное, пока ничего не было подписано, никогда не доставляется, и подписка позже не заполняет задним числом: подпишитесь до того, как тип понадобится.
+- **Нет гарантии порядка.** События не доставляются в порядке возникновения: `session.status_idled` может прийти раньше `session.outcome_evaluation_ended`, и `.deleted` может прийти раньше `.archived` для того же ресурса. **Ведите состояние из ресурса, который получаете, а не из порядка прибытия.**
+- **Повторы: до трёх попыток** на endpoint на событие, с джиттерированным exponential backoff между 5 и 120 секундами. Ответ, который запускает auto-disable, никогда не повторяется. **После неудачи последней попытки событие отбрасывается**: не ставится в очередь, и без сигнала, что оно потеряно. Webhooks не долговечный лог: если нужно наблюдать каждый переход, сверкайте перечислением или fetch ресурса.
+- **`webhook-timestamp` перештампуется на каждой попытке**, поэтому повторы не проваливают пятиминутную проверку свежести SDK. Он отмечает *попытку доставки*; используйте `created_at` payload для того, когда событие произошло.
+- **Auto-disable: три триггера**, каждый задаёт `disabled_reason`, все обратимы из Console (события, выпущенные пока отключено, **не** воспроизводятся):
+  - Ответ `3xx`. Редиректы никогда не следуются; отключает сразу, на первой попытке. Причина: `auto-disabled: endpoint URL returned a redirect (3xx)`.
+  - URL разрешается в непубличный IP в момент соединения. Отключает сразу. Причина: `auto-disabled: endpoint URL resolved to an invalid address`.
+  - Непрерывный сбой на длительный период. Причина: `auto-disabled after sustained delivery failures`. **Триггер это длительность, не счётчик доставок**: один `2xx` сбрасывает окно, поэтому одно нестабильное событие не может отключить endpoint.
+- **Тонкий payload намеренный.** Не ожидайте `stop_reason` (перечислите события сессии для этого: у объекта сессии нет поля `stop_reason`), `outcome_evaluations`, секреты credential и т.д. в теле webhook: получите ресурс.

@@ -1,16 +1,16 @@
-# Managed Agents - Common Client Patterns
+# Managed Agents: типичные клиентские паттерны
 
-Patterns you'll write on the client side when driving a Managed Agent session, grounded in working SDK examples.
+Паттерны, которые вы напишете на стороне клиента, управляя сессией Managed Agent, основанные на рабочих примерах SDK.
 
-Code samples are TypeScript - other languages follow the same shape; see `{lang}/managed-agents/README.md` (cURL: `curl/managed-agents.md`) for equivalents.
+Примеры кода на TypeScript: другие языки следуют той же форме; см. `{lang}/managed-agents/README.md` (cURL: `curl/managed-agents.md`) для эквивалентов.
 
 ---
 
-## 1. Lossless stream reconnect
+## 1. Переподключение потока без потерь
 
-**Problem:** SSE has no replay. If the connection drops mid-session, a naive reconnect re-opens the stream from "now" and you silently miss every event emitted in between.
+**Проблема:** у SSE нет replay. Если соединение обрывается посередине сессии, наивное переподключение открывает поток с «сейчас», и вы тихо пропускаете каждое событие, выпущенное между ними.
 
-**Solution:** on reconnect, fetch the full event history via `events.list()` *before* consuming the live stream, and dedupe on event ID as the live stream catches up.
+**Решение:** при переподключении получите полную историю событий через `events.list()` *до* потребления живого потока и дедуплицируйте по event ID, пока живой поток догоняет.
 
 ```ts
 const seenEventIds = new Set<string>()
@@ -37,15 +37,15 @@ for await (const event of stream) {
 }
 ```
 
-Run this again whenever the stream throws or ends before one of the two breaks: the server can end a quiet stream with no error. A session status of `idle` alone doesn't mean the turn is over, so go by the `stop_reason` of the latest idle event. Don't start a call from the history that has a result or that your own record shows you started, and answer the rest; with async tools, see `shared/managed-agents-async-tools.md` -> Reconnecting.
+Запускайте это снова всякий раз, когда поток бросает или заканчивается до одного из двух break: сервер может завершить тихий поток без ошибки. Статус сессии `idle` сам по себе не означает, что ход закончен, поэтому ориентируйтесь на `stop_reason` последнего idle-события. Не запускайте из истории вызов, у которого есть результат или который ваша собственная запись показывает, что вы его запустили, и отвечайте на остальные; с async tools см. `shared/managed-agents-async-tools.md` -> Reconnecting.
 
 ---
 
-## 2. `processed_at` - queued vs processed
+## 2. `processed_at`: в очереди vs обработано
 
-Every event on the stream carries `processed_at` (ISO 8601), set when the event finishes processing. For client-sent events (`user.message`, `user.interrupt`) it's `null` while the event is queued behind earlier ones, and populated once the agent processes it - so the same event appears on the stream twice, once with `null` and once with a timestamp. (Exception: a `user.interrupt` sent while the session is paused at its budget is accepted and ignored - it never appears at all; see `shared/managed-agents-events.md` § Reaching a session budget.)
+Каждое событие в потоке несёт `processed_at` (ISO 8601), устанавливаемый, когда событие заканчивает обработку. Для событий, отправленных клиентом (`user.message`, `user.interrupt`), оно `null`, пока событие в очереди за более ранними, и заполняется, когда агент его обрабатывает, поэтому одно и то же событие появляется в потоке дважды: один раз с `null` и один раз с timestamp. (Исключение: `user.interrupt`, отправленный пока сессия на паузе на бюджете, принимается и игнорируется: он никогда не появляется вообще; см. `shared/managed-agents-events.md` § Reaching a session budget.)
 
-**Three event types skip the queued phase:** `user.define_outcome`, `user.custom_tool_result`, and `user.tool_result` are processed on receipt and echoed back with `processed_at` already populated. A pending -> acknowledged UI that assumes "first sighting is always `null`" will never clear for these - treat a populated `processed_at` on first sighting as immediately acknowledged.
+**Три типа событий пропускают фазу очереди:** `user.define_outcome`, `user.custom_tool_result` и `user.tool_result` обрабатываются при получении и эхом возвращаются с уже заполненным `processed_at`. UI «pending -> acknowledged», который предполагает «первое появление всегда `null`», для них никогда не очистится: считайте заполненный `processed_at` при первом появлении немедленно acknowledged.
 
 ```ts
 for await (const event of stream) {
@@ -56,13 +56,13 @@ for await (const event of stream) {
 }
 ```
 
-Use this to drive pending -> acknowledged UI state for anything you send. How you map a locally-rendered optimistic message to the server-assigned `event.id` is application-specific (typically via the return value of `events.send()` or FIFO ordering).
+Используйте это, чтобы вести состояние UI pending -> acknowledged для всего, что вы отправляете. Как вы сопоставляете локально отрисованное optimistic-сообщение с назначенным сервером `event.id`, зависит от приложения (обычно через возвращаемое значение `events.send()` или порядок FIFO).
 
 ---
 
-## 3. Interrupt a running session
+## 3. Прервать работающую сессию
 
-Send `user.interrupt` as a normal event. The session keeps running until it reaches a safe boundary, then goes idle.
+Отправьте `user.interrupt` как обычное событие. Сессия продолжает работать, пока не достигнет безопасной границы, затем переходит в idle.
 
 ```ts
 await client.beta.sessions.events.send(session.id, {
@@ -79,13 +79,13 @@ for await (const event of stream) {
 }
 ```
 
-Reference: `interrupt.ts` - sends the interrupt the moment it sees `span.model_request_start`, drains to idle, then verifies via `sessions.retrieve()`.
+Справка: `interrupt.ts`: отправляет interrupt в момент, когда видит `span.model_request_start`, сливает до idle, затем проверяет через `sessions.retrieve()`.
 
 ---
 
-## 4. `tool_confirmation` round-trip
+## 4. Round-trip `tool_confirmation`
 
-When a call evaluates to `ask` - the tool has `permission_policy: { type: 'always_ask' }`, or it has `{ type: 'auto' }` and the server reached no determination - the `agent.tool_use` / `agent.mcp_tool_use` / `agent.custom_tool_use` event carries `evaluated_permission === 'ask'` and the session goes idle waiting for a decision (with async tools, only the call waits, and the idle might not come: `shared/managed-agents-async-tools.md`). Respond with `user.tool_confirmation`.
+Когда вызов оценивается как `ask` (у инструмента `permission_policy: { type: 'always_ask' }`, или у него `{ type: 'auto' }` и сервер не пришёл к решению), событие `agent.tool_use` / `agent.mcp_tool_use` / `agent.custom_tool_use` несёт `evaluated_permission === 'ask'`, и сессия переходит в idle, ожидая решения (с async tools ждёт только вызов, и idle может не прийти: `shared/managed-agents-async-tools.md`). Ответьте `user.tool_confirmation`.
 
 ```ts
 for await (const event of stream) {
@@ -105,21 +105,21 @@ for await (const event of stream) {
 }
 ```
 
-Key points:
-- `tool_use_id` is `event.id` (typically `sevt_...`), **not** a `toolu_...` ID.
-- `result` is `'allow' | 'deny'`. Use `deny_message` to tell the model *why* you denied - it gets surfaced back to the agent.
-- Multiple pending tools: respond once per tool-use event with `evaluated_permission === 'ask'`.
-- A custom tool's call that you allow is still yours to run: `shared/managed-agents-tools.md` § Custom Tools.
-- Gate on `evaluated_permission === 'ask'`, not on the policy you configured - it covers `always_ask` and `auto`-indeterminate alike. Calls the server **denies** under `auto` (`evaluated_permission === 'deny'`, `evaluation.evaluated_permission.reason_code` `'high_risk'` or `'indeterminate'`) never enter this flow: the agent gets an error tool result and the session keeps running; sending a confirmation for one is a 400.
-- Log `event.evaluation` for audit (`type` + `reason_code`), and tolerate a `type` or `reason_code` you don't recognize - branch on known values, pass unknown ones through.
+Ключевые моменты:
+- `tool_use_id` это `event.id` (обычно `sevt_...`), **не** ID `toolu_...`.
+- `result` это `'allow' | 'deny'`. Используйте `deny_message`, чтобы сказать модели *почему* вы отказали: это показывается обратно агенту.
+- Несколько ожидающих инструментов: отвечайте один раз на каждое событие tool-use с `evaluated_permission === 'ask'`.
+- Вызов custom tool, который вы разрешили, всё ещё ваш для запуска: `shared/managed-agents-tools.md` § Custom Tools.
+- Шлюз на `evaluated_permission === 'ask'`, а не на политике, которую вы настроили: он покрывает и `always_ask`, и `auto`-indeterminate. Вызовы, которые сервер **запрещает** под `auto` (`evaluated_permission === 'deny'`, `evaluation.evaluated_permission.reason_code` `'high_risk'` или `'indeterminate'`), никогда не входят в этот поток: агент получает результат инструмента с ошибкой, и сессия продолжает работать; отправка подтверждения для такого это 400.
+- Логируйте `event.evaluation` для аудита (`type` + `reason_code`) и терпите `type` или `reason_code`, который вы не узнаёте: ветвитесь на известных значениях, неизвестные пропускайте дальше.
 
-Reference: `tool-permissions.ts`.
+Справка: `tool-permissions.ts`.
 
 ---
 
-## 5. Correct idle-break gate
+## 5. Правильный шлюз idle-break
 
-Do not break on `session.status_idle` alone. The session goes idle transiently - e.g. between parallel tool executions, while waiting for a `user.tool_confirmation`, or while awaiting a `user.custom_tool_result`. Break when idle with a non-`requires_action` `stop_reason` (terminal, or `budget_reached` - resumable only by a budget update, so break unless you intend to change or remove the budget), or on `session.status_terminated`.
+Не останавливайтесь на одном `session.status_idle`. Сессия переходит в idle кратковременно, например между параллельными выполнениями инструментов, пока ждёт `user.tool_confirmation`, или пока ожидает `user.custom_tool_result`. Останавливайтесь, когда idle с `stop_reason`, отличным от `requires_action` (терминальный, или `budget_reached`: возобновляется только обновлением бюджета, поэтому останавливайтесь, если вы не собираетесь изменить или снять бюджет), или на `session.status_terminated`.
 
 ```ts
 for await (const event of stream) {
@@ -132,19 +132,19 @@ for await (const event of stream) {
 }
 ```
 
-`stop_reason.type` values on `session.status_idle`:
-- `requires_action` - agent is waiting on a client-side event (tool confirmation, custom tool result). Handle it, don't break. **Self-hosted exception:** if the session went `requires_action`-idle with no pending `agent.tool_use` / `agent.mcp_tool_use` (`ask`) or `agent.custom_tool_use` to answer, the worker failed the claimed work item (typically a memory-store mount error, logged only on the worker host). Don't `continue` forever on that - surface it, fix the host, and send `user.interrupt` to re-queue the work (`shared/managed-agents-self-hosted-sandboxes.md` § Memory stores -> Troubleshooting).
-- `retries_exhausted` - terminal failure. Break, then check `sessions.retrieve()` for the error state.
-- `end_turn` - normal completion.
-- `budget_reached` - the session hit its spend cap and paused. Not terminal and not resumable by any event: change (typically raise) or remove the session's `budget` to resume, or treat it as done. A `session.usage` event with the final cost immediately precedes this idle. See `shared/managed-agents-core.md` § Session budgets.
+Значения `stop_reason.type` на `session.status_idle`:
+- `requires_action`: агент ждёт события на стороне клиента (подтверждение инструмента, результат custom tool). Обработайте его, не останавливайтесь. **Исключение self-hosted:** если сессия перешла в `requires_action`-idle без ожидающего `agent.tool_use` / `agent.mcp_tool_use` (`ask`) или `agent.custom_tool_use`, на который нужно ответить, worker не смог выполнить заявленную работу (обычно ошибка монтирования memory-store, залогированная только на хосте worker). Не делайте `continue` вечно на этом: покажите это, исправьте хост и отправьте `user.interrupt`, чтобы снова поставить работу в очередь (`shared/managed-agents-self-hosted-sandboxes.md` § Memory stores -> Troubleshooting).
+- `retries_exhausted`: терминальный сбой. Остановитесь, затем проверьте `sessions.retrieve()` на состояние ошибки.
+- `end_turn`: нормальное завершение.
+- `budget_reached`: сессия достигла потолка расхода и встала на паузу. Не терминальный и не возобновляется никаким событием: измените (обычно поднимите) или снимите `budget` сессии, чтобы возобновить, или считайте её законченной. Событие `session.usage` с итоговой стоимостью непосредственно предшествует этому idle. См. `shared/managed-agents-core.md` § Session budgets.
 
 ---
 
-## 6. Post-idle status-write race
+## 6. Гонка записи статуса после idle
 
-The SSE stream emits `session.status_idle` slightly before the session's queryable status reflects it. Clients that break on idle and immediately call `sessions.delete()` or `sessions.archive()` will intermittently 400 with "cannot delete/archive while running."
+Поток SSE выпускает `session.status_idle` чуть раньше, чем queryable-статус сессии это отражает. Клиенты, которые останавливаются на idle и сразу вызывают `sessions.delete()` или `sessions.archive()`, будут периодически получать 400 с «cannot delete/archive while running.»
 
-If the user asked you to delete or archive the session, poll first:
+Если пользователь попросил удалить или архивировать сессию, сначала опросите:
 
 ```ts
 let s
@@ -158,13 +158,13 @@ if (s?.status !== 'running') {
 } // else: still running after 2s - don't archive, let it settle or escalate
 ```
 
-While a workflow run is open, the status is not enough: an archive or a delete might return a 400 even when the session is `idle`, and an archive that succeeds ends the run. Before either, ask the agent to stop its runs, or wait until each run has ended (`shared/managed-agents-multiagent.md` § While a run is open).
+Пока прогон workflow открыт, статуса недостаточно: archive или delete может вернуть 400 даже когда сессия `idle`, а успешный archive завершает прогон. Перед любым из них попросите агента остановить прогоны или дождитесь окончания каждого прогона (`shared/managed-agents-multiagent.md` § While a run is open).
 
 ---
 
-## 7. Stream-first, then send
+## 7. Сначала поток, потом отправка
 
-Always open the stream **before** sending the kickoff event. Otherwise the agent may process the event and emit the first events before your consumer is attached, and you'll miss them.
+Всегда открывайте поток **до** отправки стартового события. Иначе агент может обработать событие и выпустить первые события до того, как ваш потребитель подключён, и вы их пропустите.
 
 ```ts
 const stream = await client.beta.sessions.events.stream(session.id)
@@ -176,9 +176,9 @@ for await (const event of stream) { /* ... */ }
 
 ---
 
-## 8. File-mount gotchas
+## 8. Подводные камни монтирования файлов
 
-**The mounted resource has a different `file_id` than the file you uploaded.** Session creation makes a session-scoped copy.
+**У смонтированного ресурса другой `file_id`, чем у загруженного вами файла.** Создание сессии делает копию, ограниченную сессией.
 
 ```ts
 const uploaded = await client.beta.files.upload({ file })
@@ -190,17 +190,17 @@ const session = await client.beta.sessions.create({
 // session.resources[0].file_id !== uploaded.id  <- different IDs
 ```
 
-The original stays until you delete it (`files.delete(uploaded.id)`); the session-scoped copy is garbage-collected with the session. `mount_path` must be absolute - see `shared/managed-agents-environments.md`.
+Оригинал остаётся, пока вы его не удалите (`files.delete(uploaded.id)`); копия, ограниченная сессией, собирается как мусор вместе с сессией. `mount_path` должен быть абсолютным: см. `shared/managed-agents-environments.md`.
 
 ---
 
-## 9. Secrets for non-MCP APIs and CLIs - keep them host-side via custom tools
+## 9. Секреты для не-MCP API и CLI: держите их на стороне хоста через custom tools
 
-**Problem:** you want the agent to call a third-party API or run a CLI that needs a secret (API key, token, service-account credential), but you can't or don't want to hand the secret to a vault.
+**Проблема:** вы хотите, чтобы агент вызвал сторонний API или запустил CLI, которому нужен секрет (API key, token, учётные данные service account), но не можете или не хотите отдавать секрет vault.
 
-**First check:** for cloud environments, the first-class answer is now a vault `environment_variable` credential - the agent's shell sees an opaque placeholder and the real secret is substituted at egress. See `shared/managed-agents-tools.md` -> Vaults. Use this pattern instead when that doesn't fit: **self-hosted sandboxes** (env-var credentials not yet supported there), clients that reject the placeholder via local format validation, secrets that must never leave your infrastructure, or calls that need host-side binaries.
+**Сначала проверьте:** для cloud environments первоклассный ответ теперь vault-учётные данные `environment_variable`: shell агента видит непрозрачный заполнитель, а настоящий секрет подставляется на исходящем трафике. См. `shared/managed-agents-tools.md` -> Vaults. Используйте этот паттерн вместо этого, когда то не подходит: **self-hosted sandboxes** (учётные данные env-var там пока не поддерживаются), клиенты, которые отвергают заполнитель из-за локальной проверки формата, секреты, которые никогда не должны покидать вашу инфраструктуру, или вызовы, которым нужны бинарники на стороне хоста.
 
-**Solution:** move the authenticated call to your side. Declare a custom tool on the agent; when the agent emits an allowed `agent.custom_tool_use`, your orchestrator (the process reading the SSE stream) executes the call with its own credentials and responds with `user.custom_tool_result`. The container never sees the key.
+**Решение:** перенесите аутентифицированный вызов на свою сторону. Объявите custom tool на агенте; когда агент выпускает разрешённый `agent.custom_tool_use`, ваш оркестратор (процесс, читающий поток SSE) выполняет вызов своими учётными данными и отвечает `user.custom_tool_result`. Контейнер ключ никогда не видит.
 
 ```ts
 // Agent template: declare the tool, no credentials
@@ -222,8 +222,8 @@ for await (const event of stream) {
 }
 ```
 
-Same shape works for `gh` CLI, local eval scripts, or anything else that needs host-side auth or binaries.
+Та же форма работает для CLI `gh`, локальных скриптов eval или чего угодно другого, чему нужна аутентификация или бинарники на стороне хоста.
 
-**Security note:** this does not expose a public endpoint. `agent.custom_tool_use` arrives on the SSE stream your orchestrator already holds open with your Anthropic API key, and `user.custom_tool_result` goes back via `events.send()` under the same key. Your orchestrator is a client, not a server - nothing unauthenticated is listening.
+**Заметка о безопасности:** это не открывает публичный endpoint. `agent.custom_tool_use` приходит на поток SSE, который ваш оркестратор уже держит открытым с вашим Anthropic API key, а `user.custom_tool_result` возвращается через `events.send()` под тем же ключом. Ваш оркестратор это клиент, а не сервер: ничего неаутентифицированного не слушает.
 
-**Do not embed API keys in the system prompt or user messages as a workaround.** Prompts and messages are stored in the session's event history, returned by `events.list()`, and included in compaction summaries - a secret placed there is durably persisted and readable via the API for the life of the session.
+**Не встраивайте API keys в system prompt или сообщения пользователя как обходной путь.** Промпты и сообщения хранятся в истории событий сессии, возвращаются `events.list()` и включаются в сводки compaction: секрет, помещённый туда, долговечно сохраняется и читается через API на всём протяжении жизни сессии.

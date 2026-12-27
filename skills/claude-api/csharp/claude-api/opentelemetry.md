@@ -1,10 +1,10 @@
 # OpenTelemetry Tracing - C#
 
-Code for the steps in `shared/opentelemetry.md`. Read that file first: it covers what to check before adding tracing, the install table, the option table, content modes, API tracing and its destinations, and the span reference.
+Код для шагов в `shared/opentelemetry.md`. Сначала прочитайте этот файл: там описано, что проверить перед добавлением tracing, таблица установки, таблица опций, режимы содержимого, API tracing и его назначения, а также справочник span.
 
-## Register a tracer provider
+## Зарегистрировать tracer provider
 
-This example prints each span to the console. Register the tracer provider before the first call that should be traced.
+Этот пример печатает каждый span в консоль. Зарегистрируйте tracer provider до первого вызова, который должен трассироваться.
 
 ```csharp
 using Anthropic;
@@ -22,7 +22,7 @@ using var tracerProvider = Sdk.CreateTracerProviderBuilder()
 AnthropicClient client = new();
 ```
 
-## Configure the SDK
+## Настроить SDK
 
 ```csharp
 // Record content.
@@ -42,11 +42,11 @@ var conversation = client.WithOptions(options => options with
 var message = await conversation.Messages.Create(parameters);
 ```
 
-There is no tracer-provider option in C#: the SDK's spans go to every tracer provider that adds `com.anthropic.sdk.csharp*` with `AddSource`.
+В C# нет опции tracer provider: span SDK уходят во все tracer provider, которые добавляют `com.anthropic.sdk.csharp*` через `AddSource`.
 
-## Connect API spans to your own traces
+## Связать API spans с собственными traces
 
-Call the SDK from inside one of your own spans, so your span contains the SDK span, which contains the API span.
+Вызывайте SDK изнутри одного из своих span, чтобы ваш span содержал SDK span, а тот содержал API span.
 
 ```csharp
 var source = new ActivitySource("MyService");
@@ -58,10 +58,10 @@ using (source.StartActivity("summarize_issues"))
 }
 ```
 
-Add `"MyService"` to the tracer provider with `AddSource`, next to `com.anthropic.sdk.csharp*`.
+Добавьте `"MyService"` в tracer provider через `AddSource`, рядом с `com.anthropic.sdk.csharp*`.
 
-Without the SDK (raw HTTP or another client), inject the active span's trace context into the request headers:
+Без SDK (сырой HTTP или другой клиент) внедрите trace context активного span в заголовки запроса:
 
 `new TraceContextPropagator().Inject(new PropagationContext(Activity.Current?.Context ?? default, Baggage.Current), request, (carrier, key, value) => carrier.Headers.Add(key, value))`
 
-After the SDK setup, offer setting up Claude API tracing where `shared/opentelemetry.md` -> SDK tracing vs API tracing says to, if you didn't already.
+После настройки SDK предложите настроить Claude API tracing там, где это указано в `shared/opentelemetry.md` -> SDK tracing vs API tracing, если вы ещё этого не сделали.

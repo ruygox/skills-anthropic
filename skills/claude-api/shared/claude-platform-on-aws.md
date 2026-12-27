@@ -1,26 +1,26 @@
 # Claude Platform on AWS
 
-**Anthropic-operated** access to the Claude Developer Platform through AWS infrastructure - SigV4 authentication, AWS IAM access control, and AWS Marketplace billing. Because Anthropic operates it, **the API surface matches first-party with same-day parity** - for per-feature exceptions, see `shared/platform-availability.md` (the single source of truth; do not rely on an inline exception list here). Model IDs are the bare first-party strings (`claude-opus-5-6`, `claude-sonnet-5-6`) - **no provider prefix**.
+Доступ к Claude Developer Platform **под управлением Anthropic** через инфраструктуру AWS: аутентификация SigV4, контроль доступа AWS IAM и биллинг AWS Marketplace. Поскольку платформой управляет Anthropic, **поверхность API совпадает с first-party с паритетом в тот же день**: исключения по возможностям см. в `shared/platform-availability.md` (единственный источник истины; не полагайтесь на встроенный список исключений здесь). Model ID это голые first-party строки (`claude-opus-5-6`, `claude-sonnet-5-6`): **без префикса провайдера**.
 
-> **Not the same as Amazon Bedrock.** Bedrock is partner-operated (AWS runs the service; release schedules vary, feature subset, `anthropic.`-prefixed model IDs). Claude Platform on AWS and Bedrock coexist; pick by whether you need AWS-native IAM/billing with full Anthropic API parity (this page) vs. Bedrock's own ecosystem.
+> **Это не то же самое, что Amazon Bedrock.** Bedrock управляется партнёром (AWS запускает сервис; графики релизов различаются, подмножество возможностей, model ID с префиксом `anthropic.`). Claude Platform on AWS и Bedrock сосуществуют; выбирайте по тому, нужны ли AWS-нативные IAM/биллинг с полным паритетом API Anthropic (эта страница) или собственная экосистема Bedrock.
 
 ---
 
-## Client & install
+## Клиент и установка
 
-| Language | Install | Client |
+| Язык | Установка | Клиент |
 |---|---|---|
 | Python | `pip install -U "anthropic[aws]"` | `from anthropic import AnthropicAWS` -> `AnthropicAWS()` |
 | TypeScript | `npm install @anthropic-ai/aws-sdk` | `import AnthropicAws from "@anthropic-ai/aws-sdk"` -> `new AnthropicAws()` |
 | Go | `go get github.com/anthropics/anthropic-sdk-go/v2` | `import anthropicaws "github.com/anthropics/anthropic-sdk-go/v2/aws"` -> `anthropicaws.NewClient(ctx, anthropicaws.ClientConfig{})` |
 | C# | `dotnet add package Anthropic.Aws` | `new AnthropicAwsClient()` |
-| Java | `com.anthropic:anthropic-java-aws`, beside `anthropic-java` at the same version | `import com.anthropic.aws.backends.AwsBackend;` -> `AnthropicOkHttpClient.builder().backend(AwsBackend.fromEnv()).build()` |
-| Ruby | `gem install anthropic aws-sdk-core` | `Anthropic::AWSClient.new(aws_region: "...", workspace_id: "...")`, or `Anthropic::AWSClient.new` with the two values below in the environment. `AWS` is in capitals: `AwsClient` is a `NameError` |
-| PHP | `composer require anthropic-ai/sdk aws/aws-sdk-php` | `new Anthropic\Aws\Client(awsRegion: '...', workspaceId: '...')`, or `new Anthropic\Aws\Client()` with the two values below in the environment |
+| Java | `com.anthropic:anthropic-java-aws`, рядом с `anthropic-java` той же версии | `import com.anthropic.aws.backends.AwsBackend;` -> `AnthropicOkHttpClient.builder().backend(AwsBackend.fromEnv()).build()` |
+| Ruby | `gem install anthropic aws-sdk-core` | `Anthropic::AWSClient.new(aws_region: "...", workspace_id: "...")`, или `Anthropic::AWSClient.new` с двумя значениями ниже в окружении. `AWS` заглавными: `AwsClient` это `NameError` |
+| PHP | `composer require anthropic-ai/sdk aws/aws-sdk-php` | `new Anthropic\Aws\Client(awsRegion: '...', workspaceId: '...')`, или `new Anthropic\Aws\Client()` с двумя значениями ниже в окружении |
 | Rust | `cargo add anthropic --features aws` | `anthropic::platforms::aws::Client::from_env()?` |
-| `ant` CLI | See `shared/anthropic-cli.md` -> Install and auth | No client to construct: with the two values below set, `ant` commands other than `ant beta:worker` go to Claude Platform on AWS. A missing workspace ID doesn't throw, so confirm with `ant auth status` |
+| CLI `ant` | См. `shared/anthropic-cli.md` -> Install and auth | Клиент конструировать не нужно: при двух значениях ниже команды `ant`, кроме `ant beta:worker`, идут на Claude Platform on AWS. Отсутствующий workspace ID не бросает исключение, поэтому подтвердите через `ant auth status` |
 
-After construction, **use the client exactly as you would `Anthropic()`** - `client.messages.create(...)`, `client.beta.sessions.*`, etc., with bare model IDs.
+После конструирования **используйте клиент точно так же, как `Anthropic()`**: `client.messages.create(...)`, `client.beta.sessions.*` и т.д., с голыми model ID.
 
 ```python
 from anthropic import AnthropicAWS
@@ -35,27 +35,27 @@ client.messages.create(
 
 ---
 
-## Required configuration
+## Обязательная конфигурация
 
-Two values must be available (constructor args or environment) - **there is no default fallback** for either:
+Два значения должны быть доступны (аргументы конструктора или окружение): **для обоих нет запасного умолчания**:
 
-| Value | Env var | Notes |
+| Значение | Переменная окружения | Примечания |
 |---|---|---|
-| AWS region | `AWS_REGION` | Required. Unlike `AnthropicBedrock`, there is no `us-east-1` fallback. |
-| Workspace ID | `ANTHROPIC_AWS_WORKSPACE_ID` | Required. Routes requests to your Claude workspace. |
+| AWS region | `AWS_REGION` | Обязателен. В отличие от `AnthropicBedrock`, нет запасного `us-east-1`. |
+| Workspace ID | `ANTHROPIC_AWS_WORKSPACE_ID` | Обязателен. Направляет запросы в ваш workspace Claude. |
 
-Endpoint pattern: `https://aws-external-anthropic.{region}.api.aws/v1/...`. Requests are SigV4-signed with service name `aws-external-anthropic`.
+Шаблон endpoint: `https://aws-external-anthropic.{region}.api.aws/v1/...`. Запросы подписываются SigV4 с именем сервиса `aws-external-anthropic`.
 
-## Authentication
+## Аутентификация
 
-The client resolves AWS credentials via the standard precedence chain: explicit constructor args -> environment (`AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY`/`AWS_SESSION_TOKEN`) -> shared profile -> assumed role / instance metadata.
+Клиент разрешает учётные данные AWS по стандартной цепочке приоритета: явные аргументы конструктора -> окружение (`AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY`/`AWS_SESSION_TOKEN`) -> общий профиль -> assumed role / instance metadata.
 
-**Short-term API keys** are also supported for cases where SigV4 isn't practical (e.g., browser, simple scripts). Mint one with the per-language token-generator package; pass it as `api_key` on the client. Lifetime is the **lesser of** the requested duration, the underlying credential's expiry, and **12 hours**. For package names and IAM details, fetch the Claude Platform on AWS page in `shared/live-sources.md`.
+**Краткоживущие API keys** также поддерживаются для случаев, где SigV4 непрактичен (например браузер, простые скрипты). Выпустите один пакетом token-generator для языка; передайте его как `api_key` на клиенте. Время жизни это **меньшее из** запрошенной длительности, истечения нижележащих учётных данных и **12 часов**. Имена пакетов и детали IAM: получите страницу Claude Platform on AWS из `shared/live-sources.md`.
 
 ---
 
-## What to tell users
+## Что сказать пользователям
 
-- Treat it as first-party: every section of this skill applies unchanged. Do **not** apply Bedrock's feature-availability mask. Three Managed Agents differences only: (1) a session can run autonomously (no user events) for at most **6 hours** before it needs reauthentication - send any user-role event to continue; (2) sessions on **self-hosted** environments **cannot attach memory stores** (rejected at session create) - cloud environments attach them as usual; (3) self-hosted workers authenticate with IAM/SigV4 or an AWS-Console API key plus the `AnthropicSelfHostedEnvironmentAccess` managed policy - Console-generated environment keys don't work against the AWS endpoint.
-- Model IDs are bare (`claude-opus-5-6`). Do **not** add an `anthropic.` prefix.
-- A missing region or `workspace_id` throws at client-construction time (no request is sent). A **403** means the request reached the server - check for a **wrong** `workspace_id` or a missing IAM action on the principal. See the IAM actions reference in `shared/live-sources.md`.
+- Считайте это first-party: каждый раздел этого skill применяется без изменений. **Не** применяйте маску доступности возможностей Bedrock. Только три отличия Managed Agents: (1) сессия может работать автономно (без пользовательских событий) не больше **6 часов**, после чего нужна повторная аутентификация: отправьте любое событие роли user, чтобы продолжить; (2) сессии на **self-hosted** environments **не могут прикреплять memory stores** (отвергается при создании сессии): облачные environments прикрепляют их как обычно; (3) self-hosted workers аутентифицируются через IAM/SigV4 или API key AWS Console плюс managed policy `AnthropicSelfHostedEnvironmentAccess`: ключи environment, сгенерированные в Console, не работают против AWS endpoint.
+- Model ID голые (`claude-opus-5-6`). **Не** добавляйте префикс `anthropic.`.
+- Отсутствующий регион или `workspace_id` бросает исключение при конструировании клиента (запрос не отправляется). **403** значит, что запрос дошёл до сервера: проверьте **неверный** `workspace_id` или отсутствующее IAM action у principal. См. справочник IAM actions в `shared/live-sources.md`.

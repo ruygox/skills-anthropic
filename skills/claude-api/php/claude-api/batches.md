@@ -16,7 +16,6 @@ foreach ($client->messages->batches->resultsStream($batch->id) as $entry) {
 }
 ```
 
-Write the key as `customID` or `custom_id`. `customId` goes out as written, so the request has no `custom_id`. The property on a result is `customID`. Results arrive in any order, so match them on `$entry->customID`. `resultsStream()` is the only results method; `results()` doesn't exist. `->beta->messages->batches` has the same names, and takes `betas:` on both `create()` and `resultsStream()`.
+Записывайте ключ как `customID` или `custom_id`. `customId` уходит как написан, поэтому в запросе нет `custom_id`. Свойство результата называется `customID`. Результаты приходят в любом порядке, поэтому сопоставляйте их по `$entry->customID`. `resultsStream()` единственный метод результатов; `results()` не существует. У `->beta->messages->batches` те же имена, и он принимает `betas:` и в `create()`, и в `resultsStream()`.
 
 ---
-

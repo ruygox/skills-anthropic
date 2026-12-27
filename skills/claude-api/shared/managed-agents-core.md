@@ -1,15 +1,15 @@
-# Managed Agents - Core Concepts
+# Managed Agents: ключевые понятия
 
-## Architecture
+## Архитектура
 
-Managed Agents is built around four core concepts:
+Managed Agents построен вокруг четырёх ключевых понятий:
 
-| Concept | Endpoint | What it is |
+| Понятие | Endpoint | Что это |
 |---|---|---|
-| **Agent** | `/v1/agents` | A persisted, versioned object defining the agent's capabilities and persona: model, system prompt, tools, MCP servers, skills. **Must be created before starting a session.** See the Agents section below. |
-| **Session** | `/v1/sessions` | A stateful interaction with an agent. References a pre-created agent by ID + an environment + initial instructions. Produces an event stream. |
-| **Environment** | `/v1/environments` | A template defining the configuration for container provisioning. |
-| **Container** | N/A | An isolated compute instance where the agent's **tools** execute (bash, file ops, code). The agent loop does not run here - it runs on Anthropic's orchestration layer and acts on the container via tool calls. |
+| **Agent** | `/v1/agents` | Сохраняемый, версионируемый объект, задающий возможности и персону агента: модель, system prompt, инструменты, MCP-серверы, skills. **Должен быть создан до запуска сессии.** См. раздел Agents ниже. |
+| **Session** | `/v1/sessions` | Состояние взаимодействия с агентом. Ссылается на заранее созданного агента по ID + environment + начальные инструкции. Производит поток событий. |
+| **Environment** | `/v1/environments` | Шаблон, задающий конфигурацию для выделения контейнера. |
+| **Container** | N/A | Изолированный вычислительный экземпляр, где выполняются **инструменты** агента (bash, операции с файлами, код). Цикл агента здесь не работает: он работает на слое оркестрации Anthropic и действует на контейнер через вызовы инструментов. |
 
 ```
                        +-------------------------------------+
@@ -26,45 +26,45 @@ Environment (template) --> Container (tool execution workspace)
                                  +-- Conversation (event stream in/out)
 ```
 
-> **Agent creation is a prerequisite.** Sessions reference a pre-created agent by ID - `model`/`system`/`tools` are set on the agent object; a session can override them for that session only (§ Override agent configuration for a session). Every flow starts with `POST /v1/agents`.
+> **Создание агента: обязательное условие.** Сессии ссылаются на заранее созданного агента по ID: `model`/`system`/`tools` задаются на объекте агента; сессия может переопределить их только для этой сессии (§ Override agent configuration for a session). Каждый поток начинается с `POST /v1/agents`.
 
 ---
 
-## Session Lifecycle
+## Жизненный цикл сессии
 
 ```
 rescheduling -> running <-> idle -> terminated
 ```
 
-| Status         | Description                                                        |
+| Статус | Описание |
 | -------------- | ------------------------------------------------------------------ |
-| `idle` | Agent has finished the current task, and is awaiting input. It's either waiting for input to continue working via a `user.message`, blocked awaiting a `user.custom_tool_result` or `user.tool_confirmation`, or paused because the session budget cap was reached. The `stop_reason` attached contains more information about why the Agent has stopped working. |
-| `running` | Session has starting running, and the Agent is actively doing work. |
-| `rescheduling` | Session is (re)scheduling after a retryable error has occurred, ready to be picked up by the orchestration system. |
-| `terminated` | Session has ended and is in an irreversible, unusable state - **either on completion or because of an unrecoverable error**. Terminated does not by itself mean failure; fetch the session to tell the two apart. |
+| `idle` | Агент закончил текущую задачу и ждёт ввода. Он либо ждёт ввода, чтобы продолжить работу через `user.message`, либо заблокирован, ожидая `user.custom_tool_result` или `user.tool_confirmation`, либо поставлен на паузу, потому что достигнут потолок бюджета сессии. Прикреплённый `stop_reason` содержит больше информации о том, почему агент остановился. |
+| `running` | Сессия начала работать, и агент активно выполняет работу. |
+| `rescheduling` | Сессия (пере)планируется после повторяемой ошибки, готова быть подхвачена системой оркестрации. |
+| `terminated` | Сессия закончилась и находится в необратимом, непригодном состоянии: **либо по завершении, либо из-за неисправимой ошибки**. Terminated сам по себе не означает неудачу; получите сессию, чтобы отличить одно от другого. |
 
-- Events can be sent when the session is `running` or `idle`. Messages are queued and processed in order. Exceptions: a session waiting on you (`stop_reason: requires_action`) or paused at its budget (`budget_reached`) accepts only **settle events** - events that resolve work already in progress (`user.tool_confirmation`, `user.tool_result`, `user.custom_tool_result`, `user.interrupt`) rather than starting new work - see § Session budgets. With async tools (`shared/managed-agents-async-tools.md`), a session waiting on you usually accepts a `user.message` too.
-- The agent transitions `idle -> running` when it receives a new event, then back to `idle` when done.
-- Errors surface as `session.error` events in the stream, not as a status value.
+- События можно отправлять, когда сессия `running` или `idle`. Сообщения ставятся в очередь и обрабатываются по порядку. Исключения: сессия, которая ждёт вас (`stop_reason: requires_action`) или поставлена на паузу на бюджете (`budget_reached`), принимает только **settle-события**: события, которые разрешают уже идущую работу (`user.tool_confirmation`, `user.tool_result`, `user.custom_tool_result`, `user.interrupt`), а не начинают новую: см. § Session budgets. С async tools (`shared/managed-agents-async-tools.md`) сессия, которая ждёт вас, обычно принимает и `user.message`.
+- Агент переходит `idle -> running`, когда получает новое событие, затем обратно в `idle`, когда закончил.
+- Ошибки появляются как события `session.error` в потоке, а не как значение статуса.
 
-Every session has a live trace view in the Anthropic Console at `https://platform.claude.com/workspaces/{workspace}/agents/sessions/{session_id}`. Print this URL immediately after creating a session so the user can watch tool calls and messages stream in real time. **`{workspace}` is the workspace the API key belongs to** - use `default` only when that's the org's Default workspace. The session response does **not** include a workspace field and the Console has no workspace-agnostic session route, so for non-default workspaces substitute the workspace's ID (visible in the Console URL bar, or expose it as a config value alongside the API key). A `default` link to a session that lives in another workspace lands on a **"Session not found"** page - the **Search workspaces** button there will locate it, but it is not an automatic redirect.
+У каждой сессии есть живой просмотр трассы в Anthropic Console по адресу `https://platform.claude.com/workspaces/{workspace}/agents/sessions/{session_id}`. Сразу после создания сессии напечатайте этот URL, чтобы пользователь мог смотреть, как вызовы инструментов и сообщения поступают в реальном времени. **`{workspace}` это workspace, которому принадлежит API key**: используйте `default` только когда это Default workspace организации. Ответ сессии **не** включает поле workspace, и у Console нет маршрута сессии, не зависящего от workspace, поэтому для не-default workspace подставьте ID workspace (виден в адресной строке Console, или выставьте его как значение конфига рядом с API key). Ссылка `default` на сессию, живущую в другом workspace, открывает страницу **"Session not found"**: кнопка **Search workspaces** там её найдёт, но это не автоматический редирект.
 
-### Built-in session features
+### Встроенные возможности сессии
 
-- **Context compaction** - if you approach max context, the API automatically condenses session history to keep the interaction going
-- **Prompt caching** - historical repeated tokens are cached, reducing processing time and cost
-- **Extended thinking** - on by default; `agent.thinking` events signal thinking progress and carry no thinking content
+- **Context compaction**: если вы приближаетесь к max context, API автоматически сжимает историю сессии, чтобы взаимодействие продолжалось
+- **Prompt caching**: исторически повторяющиеся токены кэшируются, снижая время обработки и стоимость
+- **Extended thinking**: включено по умолчанию; события `agent.thinking` сигнализируют о ходе thinking и не несут содержимого thinking
 
-### Session operations
+### Операции с сессией
 
-| Operation | Notes |
+| Операция | Заметки |
 |---|---|
-| List / fetch | Paginated list or single resource by ID |
-| Update | `title`, `metadata`, and the session-local `agent.tools`/`agent.mcp_servers` can be overridden (see § Updating the agent configuration mid-session). `budget` can only be changed or removed (see § Session budgets). `vault_ids` is create-only - update requests setting it are rejected. |
-| Archive | Session becomes **read-only**. Not reversible. |
-| Delete | Permanently deletes session, event history, container, and checkpoints. |
+| List / fetch | Постраничный список или один ресурс по ID |
+| Update | Можно переопределить `title`, `metadata` и локальные для сессии `agent.tools`/`agent.mcp_servers` (см. § Updating the agent configuration mid-session). `budget` можно только изменить или снять (см. § Session budgets). `vault_ids` только при создании: запросы update, которые его задают, отвергаются. |
+| Archive | Сессия становится **только для чтения**. Необратимо. |
+| Delete | Навсегда удаляет сессию, историю событий, контейнер и checkpoints. |
 
-These are ops/inspection calls - typically made from a terminal, not application code. From the shell (see `shared/anthropic-cli.md`):
+Это ops/inspection вызовы: обычно из терминала, а не из прикладного кода. Из shell (см. `shared/anthropic-cli.md`):
 
 ```sh
 ant beta:sessions list --transform '{id,title,status,created_at}' --format jsonl
@@ -78,32 +78,32 @@ ant beta:sessions delete   --session-id "$SID"
 
 ## Sessions
 
-A session is a running agent instance inside an environment.
+Сессия это работающий экземпляр агента внутри environment.
 
-### Session Object
+### Объект сессии
 
-Key fields returned by the API:
+Ключевые поля, которые возвращает API:
 
-| Field           | Type     | Description                                         |
+| Поле | Тип | Описание |
 | --------------- | -------- | --------------------------------------------------- |
-| `type` | string | Always `"session"` |
-| `id` | string | Unique session ID |
-| `title` | string | Human-readable title |
+| `type` | string | Всегда `"session"` |
+| `id` | string | Уникальный ID сессии |
+| `title` | string | Человекочитаемый заголовок |
 | `status` | string | `idle`, `running`, `rescheduling`, `terminated` |
 | `created_at` | string | ISO 8601 timestamp |
 | `updated_at` | string | ISO 8601 timestamp |
 | `archived_at` | string | ISO 8601 timestamp (nullable) |
-| `environment_id` | string | Environment ID |
-| `agent` | object | Agent configuration |
-| `resources` | array | Attached files, repos, and memory stores |
-| `metadata` | object | User-provided key-value pairs (max 8 keys) |
-| `usage` | object | Cumulative usage: token counts, `server_tool_use` (web search/fetch request counts), `list_cost` (consumption priced at public list rates, as `{amount, currency}` with the amount an integer string in minor units - cents), and `active_seconds` (time with >=1 thread running; concurrent-thread overlap counted once - unlike `stats.active_seconds`, which sums per-thread time) |
-| `budget` | object | The session's spend cap, when one was set at creation - see § Session budgets |
-| `stats` | object | Timing statistics - `stats.active_seconds` sums per-thread time, unlike `usage.active_seconds` |
+| `environment_id` | string | ID environment |
+| `agent` | object | Конфигурация агента |
+| `resources` | array | Прикреплённые файлы, репозитории и memory stores |
+| `metadata` | object | Пары ключ-значение от пользователя (макс. 8 ключей) |
+| `usage` | object | Накопленное использование: счётчики токенов, `server_tool_use` (счётчики запросов web search/fetch), `list_cost` (потребление по публичным list rates, как `{amount, currency}` с суммой как целочисленной строкой в младших единицах: центах), и `active_seconds` (время с >=1 работающим thread; пересечение параллельных thread считается один раз, в отличие от `stats.active_seconds`, который суммирует время по thread) |
+| `budget` | object | Потолок расхода сессии, когда он был задан при создании: см. § Session budgets |
+| `stats` | object | Статистика времени: `stats.active_seconds` суммирует время по thread, в отличие от `usage.active_seconds` |
 
-### Creating a session
+### Создание сессии
 
-**A session is meaningless without an agent.** Sessions reference a pre-created agent by ID. Create the agent first via `agents.create()`, then reference it:
+**Сессия бессмысленна без агента.** Сессии ссылаются на заранее созданного агента по ID. Сначала создайте агента через `agents.create()`, затем сошлитесь на него:
 
 ```ts
 // 1. Create the agent (reusable, versioned)
@@ -136,25 +136,25 @@ const session = await client.beta.sessions.create(
 );
 ```
 
-> Tip: **Watch it live in Console.** While developing, print a link so you can click through to the session UI instead of parsing the event stream: `https://platform.claude.com/workspaces/{workspace}/agents/sessions/{session.id}`. Use `default` for `{workspace}` only when the API key belongs to the org's Default workspace; otherwise substitute the workspace's ID (the session response does not carry it - read it from the Console URL bar or make it a config value). Include this `print`/`console.log` in code you generate for users who are iterating locally.
+> Совет: **Смотрите живьём в Console.** При разработке напечатайте ссылку, чтобы можно было перейти в UI сессии вместо разбора потока событий: `https://platform.claude.com/workspaces/{workspace}/agents/sessions/{session.id}`. Используйте `default` для `{workspace}` только когда API key принадлежит Default workspace организации; иначе подставьте ID workspace (ответ сессии его не несёт: прочитайте из адресной строки Console или сделайте значением конфига). Включайте этот `print`/`console.log` в код, который вы генерируете для пользователей, итерирующих локально.
 
-**Session creation parameters:**
+**Параметры создания сессии:**
 
-| Field           | Type     | Required | Description                                    |
+| Поле | Тип | Обязательно | Описание |
 | --------------- | -------- | -------- | ---------------------------------------------- |
-| `agent`         | string or object | **Yes** | Three forms: string shorthand `"agent_abc123"` (latest version); pinned `{type: "agent", id, version}`; or `{type: "agent_with_overrides", id, version?, ...}` to override `model`/`system`/`tools`/`mcp_servers`/`skills` for this session only - see § Override agent configuration for a session |
-| `environment_id`| string   | **Yes**  | Environment ID                                 |
-| `title`         | string   | No       | Human-readable name (appears in logs/dashboards) |
-| `resources`     | array    | No       | Files, GitHub repos, or memory stores, attached to the container at startup. Memory stores are session-create-only (not addable via `resources.add()`). |
-| `initial_events`| array    | No       | Events to send at creation, processed in order - collapses create + first send into one call. See § Seeding a session with `initial_events` below. |
-| `vault_ids`     | array    | No       | Vault IDs (`vlt_*`) - MCP credentials with auto-refresh + `environment_variable` secrets substituted at egress. See `shared/managed-agents-tools.md` -> Vaults. |
-| `budget`        | object   | No       | Hard dollar cap on the session's spend: `{type: "limit", max_list_cost: {amount, currency}}`. **Create-only** - can be changed or removed later, never added. See § Session budgets. |
-| `async_tools`   | object   | No       | `{type: "enabled"}` lets the agent keep working and read messages while its tool calls run. **Create-only**, off when omitted (set it on new sessions), and changes how the client answers calls: read `shared/managed-agents-async-tools.md` first. |
-| `metadata`      | object   | No       | User-provided key-value pairs                  |
+| `agent` | string or object | **Yes** | Три формы: строковое сокращение `"agent_abc123"` (последняя версия); закреплённый `{type: "agent", id, version}`; или `{type: "agent_with_overrides", id, version?, ...}`, чтобы переопределить `model`/`system`/`tools`/`mcp_servers`/`skills` только для этой сессии: см. § Override agent configuration for a session |
+| `environment_id` | string | **Yes** | ID environment |
+| `title` | string | No | Человекочитаемое имя (появляется в логах/дашбордах) |
+| `resources` | array | No | Файлы, репозитории GitHub или memory stores, прикреплённые к контейнеру при старте. Memory stores только при создании сессии (нельзя добавить через `resources.add()`). |
+| `initial_events` | array | No | События, отправляемые при создании, обрабатываются по порядку: сворачивает create + первую отправку в один вызов. См. § Seeding a session with `initial_events` ниже. |
+| `vault_ids` | array | No | ID vault (`vlt_*`): учётные данные MCP с автообновлением + секреты `environment_variable`, подставляемые на исходящем трафике. См. `shared/managed-agents-tools.md` -> Vaults. |
+| `budget` | object | No | Жёсткий долларовый потолок расхода сессии: `{type: "limit", max_list_cost: {amount, currency}}`. **Только при создании**: позже можно изменить или снять, никогда не добавить. См. § Session budgets. |
+| `async_tools` | object | No | `{type: "enabled"}` позволяет агенту продолжать работу и читать сообщения, пока идут его вызовы инструментов. **Только при создании**, выключено, когда поле опущено (задавайте на новых сессиях), и меняет то, как клиент отвечает на вызовы: сначала прочитайте `shared/managed-agents-async-tools.md`. |
+| `metadata` | object | No | Пары ключ-значение от пользователя |
 
-#### Seeding a session with `initial_events`
+#### Засев сессии через `initial_events`
 
-Creating a session without `initial_events` registers the session in `idle` and starts no work; the sandbox is provisioned when the session first needs it. Passing a **non-empty** `initial_events` array starts the agent loop in the same call - the session is **created directly in `running`**, never passing through `idle`. A client that waits for an `idle -> running` transition to know work began will wait forever; check `status` on the create response instead.
+Создание сессии без `initial_events` регистрирует сессию в `idle` и не начинает работу; песочница выделяется, когда сессия впервые в ней нуждается. Передача **непустого** массива `initial_events` запускает цикл агента в том же вызове: сессия **создаётся сразу в `running`**, никогда не проходя через `idle`. Клиент, который ждёт перехода `idle -> running`, чтобы узнать, что работа началась, будет ждать вечно; вместо этого проверяйте `status` на ответе create.
 
 ```python
 session = client.beta.sessions.create(
@@ -166,31 +166,31 @@ session = client.beta.sessions.create(
 )
 ```
 
-- **Only `user.message` and `user.define_outcome` are accepted**, max **50** events. The tool-result kinds (`user.tool_confirmation`, `user.tool_result`, `user.custom_tool_result`) are rejected because no agent turn exists yet, and `user.interrupt` because there is no turn to stop. Unlike a scheduled deployment's `initial_events`, a session's does **not** accept `system.message`.
-- Each event is validated and persisted before the create response returns, in list order, with a server-assigned ID - exactly as if you had posted it to the send-events endpoint immediately after creation. Per-event content rules are the same as on that endpoint.
-- **The events are not echoed on the create response.** Read them back with `sessions.events.list(session.id)` if you need their server-assigned IDs.
-- **Validation is all-or-nothing:** if any event fails, the whole request is rejected and no session is created. An empty list is equivalent to omitting the field.
-- Rejections: more than one `user.define_outcome` -> 400; a `user.define_outcome` without a `rubric` -> 400; more than 100 file-sourced `document` content blocks across the whole list -> 400; a request body over 32 MB -> 413.
+- **Принимаются только `user.message` и `user.define_outcome`**, максимум **50** событий. Виды результата инструмента (`user.tool_confirmation`, `user.tool_result`, `user.custom_tool_result`) отвергаются, потому что хода агента ещё нет, и `user.interrupt`, потому что нет хода, который нужно остановить. В отличие от `initial_events` scheduled deployment, сессия **не** принимает `system.message`.
+- Каждое событие валидируется и сохраняется до возврата ответа create, в порядке списка, с ID, назначенным сервером, точно как если бы вы отправили его на endpoint send-events сразу после создания. Правила содержимого по событию те же, что на том endpoint.
+- **События не эхом возвращаются на ответе create.** Прочитайте их обратно через `sessions.events.list(session.id)`, если нужны их ID, назначенные сервером.
+- **Валидация всё-или-ничего:** если любое событие не проходит, весь запрос отвергается и сессия не создаётся. Пустой список равен опущению поля.
+- Отказы: больше одного `user.define_outcome` -> 400; `user.define_outcome` без `rubric` -> 400; больше 100 блоков содержимого `document` из файлов по всему списку -> 400; тело запроса больше 32 MB -> 413.
 
-An outcome-driven session is therefore a single call - pass one `user.define_outcome` in `initial_events` instead of creating the session and then sending the event (see `shared/managed-agents-outcomes.md`).
+Сессия, движимая outcome, таким образом, это один вызов: передайте один `user.define_outcome` в `initial_events` вместо создания сессии и затем отправки события (см. `shared/managed-agents-outcomes.md`).
 
-**Agent configuration fields** (passed to `agents.create()`):
+**Поля конфигурации агента** (передаются в `agents.create()`):
 
-| Field         | Type     | Required | Description                                    |
+| Поле | Тип | Обязательно | Описание |
 | ------------- | -------- | -------- | ---------------------------------------------- |
-| `name`        | string   | **Yes**  | Human-readable name (1-256 chars)              |
-| `model`       | string or object | **Yes** | Claude model ID (bare string, or an object taking `id`, `speed`, `effort`, and `inference_geo`). See § Effort on the agent model and § Pinning inference geography below. |
-| `system`      | string   | No       | System prompt - defines the agent's behavior (up to 100K chars) |
-| `tools`       | array    | No       | Encompasses three kinds: (1) pre-built Claude Agent tools (`agent_toolset_20260401`), (2) MCP tools (`mcp_toolset`), and (3) custom client-side tools. Max 256. |
-| `mcp_servers` | array    | No       | MCP server connections - standardized third-party capabilities (e.g. GitHub, Asana). Max 20, unique names. See `shared/managed-agents-tools.md` -> MCP Servers. |
-| `skills`      | array    | No       | Customized "best-practices" context with progressive disclosure. Max 500. See `shared/managed-agents-tools.md` -> Skills. |
-| `description` | string   | No       | Description of the agent (up to 2048 chars)    |
-| `multiagent`  | object   | No       | `{type: "multiagent_20261001", subagents: {type: "enabled", predefined_agents: [...]}, workflows: {type: "enabled"}}` - roster this agent may delegate to, and dynamic workflows (on unless disabled; add the system-prompt line for runs). See `shared/managed-agents-multiagent.md`. |
-| `metadata`    | object   | No       | Arbitrary key-value pairs (max 16, keys <=64 chars, values <=512 chars) |
+| `name` | string | **Yes** | Человекочитаемое имя (1-256 символов) |
+| `model` | string or object | **Yes** | ID модели Claude (голая строка или объект с `id`, `speed`, `effort` и `inference_geo`). См. § Effort on the agent model и § Pinning inference geography ниже. |
+| `system` | string | No | System prompt: задаёт поведение агента (до 100K символов) |
+| `tools` | array | No | Охватывает три вида: (1) готовые инструменты Claude Agent (`agent_toolset_20260401`), (2) инструменты MCP (`mcp_toolset`) и (3) custom-инструменты на стороне клиента. Макс. 256. |
+| `mcp_servers` | array | No | Подключения к MCP-серверам: стандартизированные сторонние возможности (например GitHub, Asana). Макс. 20, уникальные имена. См. `shared/managed-agents-tools.md` -> MCP Servers. |
+| `skills` | array | No | Настроенный контекст «лучших практик» с progressive disclosure. Макс. 500. См. `shared/managed-agents-tools.md` -> Skills. |
+| `description` | string | No | Описание агента (до 2048 символов) |
+| `multiagent` | object | No | `{type: "multiagent_20261001", subagents: {type: "enabled", predefined_agents: [...]}, workflows: {type: "enabled"}}`: состав, которому этот агент может делегировать, и dynamic workflows (включены, если не выключены; добавьте строку system prompt для прогонов). См. `shared/managed-agents-multiagent.md`. |
+| `metadata` | object | No | Произвольные пары ключ-значение (макс. 16, ключи <=64 символов, значения <=512 символов) |
 
-### Session budgets
+### Бюджеты сессии
 
-A **session budget** is an optional hard spend ceiling set at session creation. The platform continuously prices everything the session consumes at **public list rates** (the session's **list cost**) and stops issuing new model requests once that total reaches the cap. A session at its budget **pauses and goes `idle` with `stop_reason: budget_reached`** - it is not terminated; history and sandbox are preserved, and changing or removing the budget resumes the paused work automatically.
+**Бюджет сессии** это необязательный жёсткий потолок расхода, задаваемый при создании сессии. Платформа непрерывно оценивает всё, что потребляет сессия, по **публичным list rates** (**list cost** сессии) и перестаёт выдавать новые запросы к модели, как только эта сумма достигает потолка. Сессия на бюджете **ставится на паузу и переходит в `idle` с `stop_reason: budget_reached`**: она не завершается; история и песочница сохраняются, и изменение или снятие бюджета автоматически возобновляет поставленную на паузу работу.
 
 ```python
 session = client.beta.sessions.create(
@@ -203,45 +203,45 @@ session = client.beta.sessions.create(
 )
 ```
 
-- `type` is always `"limit"`. `max_list_cost.amount` is the amount in **minor units of the currency (cents), as an integer string** with no leading zeros, > 0 - `"2500"` is $25.00, `"50"` is fifty cents. A string rather than a number so no float rounding is ever applied; decimal forms such as `"25.00"` are rejected. `max_list_cost.currency` is uppercase ISO-4217; **`USD` is the only supported currency.**
-- **What counts toward list cost:** model tokens at each served model's list price, web searches at $10 per 1,000, and session running time at $0.08/hour. List cost is *not* your contracted price - with negotiated discounts, the session hits the cap when the list-price total does, and billed spend may be lower.
-- **Enforcement is a pre-request gate:** before every model request the platform checks whether consumed list cost has reached the cap and pauses the thread if it has; the request that crosses the cap completes, so the final figure can exceed the cap by at most one model request per running thread. Treat the budget as a bound on new work, not an exact stop.
-- The reported `list_cost` is **rounded to the nearest cent** while enforcement compares exact amounts - rounding can move the reported figure up to half a cent in either direction from the exact amount, so a session whose reported `list_cost` equals its cap may not yet be paused. Treat `stop_reason: budget_reached` (or the 400 on `user.message`), not the reported figure, as the signal that the cap was reached.
-- **Create-only.** Adding a budget to a session created without one is a 400. Updates accept exactly two changes: **change the cap** (the new value can be higher or lower than the old cap, but must be strictly greater than the consumed list cost, else 400: `budget.max_list_cost must be greater than the session's consumed list cost`) or **remove** (`budget: null` - the `session.updated` event carries `budget: null` rather than a separate flag). Because the consumed cost usually sits a fraction past the old cap when the session pauses, base the new value on the session's reported `usage.list_cost`, not the old `max_list_cost`. **Removal is one-way**: a removed budget can never be re-added; to keep a cap, change it instead.
-- **At the cap, only settle events are accepted** - events that resolve work already in progress rather than starting new work: `user.tool_confirmation`, `user.tool_result`, `user.custom_tool_result`, `user.interrupt`. A `user.interrupt` sent while the session is paused at its budget (all threads paused at the cap) is accepted and ignored: it does not appear in the event list and changes nothing. Raise or remove the budget to continue. Anything that starts new work (e.g. `user.message`) is a 400 naming that list. No event resumes the session - only a budget change/removal does.
-- With async tools (`shared/managed-agents-async-tools.md`), scripts and calls still open at the cap can continue, so the cost can go further past it.
-- **Multiagent:** one budget shared across all threads, no per-thread caps. Threads pause independently; each thread's consumption is priced at its own served model. A pending tool ask outranks the cap: a session with one thread at `requires_action` and another at `budget_reached` reports `requires_action` at the session level - answer it as usual (settle events aren't blocked).
-- **Models without a list price can't be budgeted:** a budgeted create whose agent (or any roster agent, including the advisor's model) uses an unpriced model is a 400. If a running budgeted session's usage comes to include one, changing the budget is rejected - remove the budget to resume.
-- Stream behavior at the cap and the `session.usage` event: `shared/managed-agents-events.md` § Reaching a session budget.
-- Scheduled deployments can carry a budget too - copied onto each fired session, with different update semantics (clearable and re-addable): `shared/managed-agents-scheduled-deployments.md` § Deployment budgets.
+- `type` всегда `"limit"`. `max_list_cost.amount` это сумма в **младших единицах валюты (центах), как целочисленная строка** без ведущих нулей, > 0: `"2500"` это $25.00, `"50"` это пятьдесят центов. Строка, а не число, чтобы никогда не применялось округление float; десятичные формы вроде `"25.00"` отвергаются. `max_list_cost.currency` это ISO-4217 в верхнем регистре; **`USD` единственная поддерживаемая валюта.**
+- **Что считается в list cost:** токены модели по list price каждой обслуживаемой модели, web-поиски по $10 за 1 000, и время работы сессии по $0.08/час. List cost *не* ваша договорная цена: при согласованных скидках сессия упирается в потолок, когда его достигает сумма по list price, а выставляемый расход может быть ниже.
+- **Применение это шлюз перед запросом:** перед каждым запросом к модели платформа проверяет, достиг ли потреблённый list cost потолка, и ставит thread на паузу, если достиг; запрос, который пересекает потолок, завершается, поэтому итоговая цифра может превысить потолок не больше чем на один запрос к модели на работающий thread. Считайте бюджет границей новой работы, а не точной остановкой.
+- Сообщаемый `list_cost` **округляется до ближайшего цента**, тогда как применение сравнивает точные суммы: округление может сдвинуть сообщаемую цифру до половины цента в любую сторону от точной суммы, поэтому сессия, у которой сообщаемый `list_cost` равен потолку, может ещё не стоять на паузе. Сигналом достижения потолка считайте `stop_reason: budget_reached` (или 400 на `user.message`), а не сообщаемую цифру.
+- **Только при создании.** Добавление бюджета к сессии, созданной без него, это 400. Updates принимают ровно два изменения: **изменить потолок** (новое значение может быть выше или ниже старого потолка, но должно быть строго больше потреблённого list cost, иначе 400: `budget.max_list_cost must be greater than the session's consumed list cost`) или **снять** (`budget: null`: событие `session.updated` несёт `budget: null`, а не отдельный флаг). Поскольку потреблённая стоимость обычно чуть выше старого потолка, когда сессия ставится на паузу, основывайте новое значение на сообщаемом `usage.list_cost` сессии, а не на старом `max_list_cost`. **Снятие одностороннее**: снятый бюджет никогда нельзя добавить снова; чтобы сохранить потолок, измените его.
+- **На потолке принимаются только settle-события**: события, которые разрешают уже идущую работу, а не начинают новую: `user.tool_confirmation`, `user.tool_result`, `user.custom_tool_result`, `user.interrupt`. `user.interrupt`, отправленный пока сессия на паузе на бюджете (все threads на паузе на потолке), принимается и игнорируется: он не появляется в списке событий и ничего не меняет. Поднимите или снимите бюджет, чтобы продолжить. Всё, что начинает новую работу (например `user.message`), это 400 с названием этого списка. Никакое событие не возобновляет сессию: только изменение/снятие бюджета.
+- С async tools (`shared/managed-agents-async-tools.md`) скрипты и вызовы, всё ещё открытые на потолке, могут продолжаться, поэтому стоимость может уйти дальше за него.
+- **Multiagent:** один бюджет на все threads, без потолков на thread. Threads ставятся на паузу независимо; потребление каждого thread оценивается по его собственной обслуживаемой модели. Ожидающий запрос инструмента важнее потолка: сессия с одним thread на `requires_action` и другим на `budget_reached` сообщает `requires_action` на уровне сессии: ответьте как обычно (settle-события не блокируются).
+- **Модели без list price нельзя бюджетировать:** бюджетированный create, чей агент (или любой агент состава, включая модель advisor) использует модель без цены, это 400. Если использование работающей бюджетированной сессии начинает включать такую, изменение бюджета отвергается: снимите бюджет, чтобы возобновить.
+- Поведение потока на потолке и событие `session.usage`: `shared/managed-agents-events.md` § Reaching a session budget.
+- Scheduled deployments тоже могут нести бюджет: копируется на каждую сработавшую сессию, с другой семантикой update (можно снять и добавить снова): `shared/managed-agents-scheduled-deployments.md` § Deployment budgets.
 
-> **Not the same thing as Messages-API task budgets.** Session budgets are hard, dollar-denominated, platform-enforced caps on one session. `task_budget` on the Messages API is an advisory, token-denominated budget the model uses to pace itself within one agentic loop.
+> **Это не то же самое, что task budgets Messages API.** Бюджеты сессии это жёсткие, долларовые, принудительно применяемые платформой потолки на одну сессию. `task_budget` на Messages API это рекомендательный бюджет в токенах, который модель использует, чтобы темп себе в одном агентном цикле.
 
 ---
 
 ## Agents
 
-**This is where every Managed Agents flow begins.** The agent object is a persisted, versioned configuration - you create it once, then reference it by ID every time you start a session. No agent -> no session.
+**Здесь начинается каждый поток Managed Agents.** Объект агента это сохраняемая, версионируемая конфигурация: вы создаёте его один раз, затем ссылаетесь по ID каждый раз, когда запускаете сессию. Нет агента, нет сессии.
 
-### Agent Object
+### Объект агента
 
-The API is **flat** - `model`, `system`, `tools` etc. are top-level fields, not wrapped in an `agent:{}` sub-object.
+API **плоский**: `model`, `system`, `tools` и т.д. это верхнеуровневые поля, а не обёртка в подобъект `agent:{}`.
 
-| Field              | Type     | Required | Description                                        |
+| Поле | Тип | Обязательно | Описание |
 | ------------------ | -------- | -------- | -------------------------------------------------- |
-| `name`             | string   | Yes      | Human-readable name                                |
-| `model`            | string or object | Yes | Claude model ID - bare string, or `{id, speed?, effort?, inference_geo?}` |
-| `system`           | string   | No       | System prompt                                      |
-| `tools`            | array    | No       | Agent toolset / MCP toolset / custom tools         |
-| `mcp_servers`      | array    | No       | MCP server connections                             |
-| `skills`           | array    | No       | Skill references (max 500)                         |
-| `description`      | string   | No       | Description of the agent                           |
-| `multiagent`       | object   | No       | Subagents, dynamic workflows, advisor - see `shared/managed-agents-multiagent.md` |
-| `metadata`         | object   | No       | Arbitrary key-value pairs                          |
+| `name` | string | Yes | Человекочитаемое имя |
+| `model` | string or object | Yes | ID модели Claude: голая строка или `{id, speed?, effort?, inference_geo?}` |
+| `system` | string | No | System prompt |
+| `tools` | array | No | Agent toolset / MCP toolset / custom tools |
+| `mcp_servers` | array | No | Подключения к MCP-серверам |
+| `skills` | array | No | Ссылки на skill (макс. 500) |
+| `description` | string | No | Описание агента |
+| `multiagent` | object | No | Subagents, dynamic workflows, advisor: см. `shared/managed-agents-multiagent.md` |
+| `metadata` | object | No | Произвольные пары ключ-значение |
 
-### Lifecycle: create once, run many, update in place
+### Жизненный цикл: создать один раз, запускать много, обновлять на месте
 
-The agent is a **persistent resource**, not a per-run parameter. The intended pattern:
+Агент это **постоянный ресурс**, а не параметр на прогон. Задуманный паттерн:
 
 ```
 +- setup (once) ---------+     +- runtime (every invocation) -+
@@ -251,67 +251,67 @@ The agent is a **persistent resource**, not a per-run parameter. The intended pa
 +------------------------+     +------------------------------+
 ```
 
-**Anti-pattern:** calling `agents.create()` at the top of every script run. This accumulates orphaned agent objects, pays create latency on every invocation, and defeats the versioning model. If you see `agents.create()` in a function that's called per-request or per-cron-tick, that's wrong - hoist it to one-time setup and persist the ID.
+**Антипаттерн:** вызов `agents.create()` наверху каждого запуска скрипта. Это копит осиротевшие объекты агентов, платит задержку create на каждом запуске и ломает модель версионирования. Если вы видите `agents.create()` в функции, которая вызывается на запрос или на тик cron, это неправильно: поднимите это в одноразовую настройку и сохраните ID.
 
-> **Recommended - define agents and environments as files and sync them with `ant apply`.** The split is **CLI for the control plane, SDK for the data plane**: agents and environments are relatively static resources you manage with `ant` (version-controlled files, synced by hand or from CI); sessions are dynamic and driven by your application through the SDK. See `shared/anthropic-cli.md` -> *Version-controlled Managed Agents resources* for the file layout, `claude-lock.json`, and the CI flow. The SDK `agents.create()` call shown elsewhere in this doc is the in-code equivalent - use it when you need to provision programmatically, but prefer files + `ant apply` for anything a human maintains.
+> **Рекомендуется: определяйте агентов и environments как файлы и синхронизируйте их через `ant apply`.** Разделение такое: **CLI для control plane, SDK для data plane**: агенты и environments относительно статичные ресурсы, которыми вы управляете через `ant` (файлы под контролем версий, синхронизируемые вручную или из CI); сессии динамичны и управляются вашим приложением через SDK. См. `shared/anthropic-cli.md` -> *Version-controlled Managed Agents resources* для раскладки файлов, `claude-lock.json` и потока CI. Вызов SDK `agents.create()`, показанный в других местах этого документа, это эквивалент в коде: используйте его, когда нужно выделять программно, но предпочитайте файлы + `ant apply` для всего, что поддерживает человек.
 
-### Effort on the agent model
+### Effort на модели агента
 
-Pass `model` as an object to set the effort level: `{"id": "claude-opus-5-6", "effort": "high"}`. `effort` accepts a level string (`low`, `medium`, `high`, `xhigh`, `max`) or an object such as `{"type": "high"}`. The create/update response echoes it in object form and fills in omitted `model` fields with their defaults.
+Передайте `model` как объект, чтобы задать уровень effort: `{"id": "claude-opus-5-6", "effort": "high"}`. `effort` принимает строку уровня (`low`, `medium`, `high`, `xhigh`, `max`) или объект вроде `{"type": "high"}`. Ответ create/update возвращает его в форме объекта и заполняет опущенные поля `model` их значениями по умолчанию.
 
-> Warning: **A per-session `model` override replaces the agent's `model` object in full, so the agent's own `effort` isn't carried over.** To run the session at a specific effort level, set `effort` inside the override's `model` object. A level the model doesn't support returns a 400 error, and a `model` override without `effort` runs at that model's default effort level.
+> Предупреждение: **Переопределение `model` на сессию заменяет объект `model` агента целиком, поэтому собственный `effort` агента не переносится.** Чтобы запустить сессию на конкретном уровне effort, задайте `effort` внутри объекта `model` переопределения. Уровень, который модель не поддерживает, возвращает ошибку 400, а переопределение `model` без `effort` работает на уровне effort этой модели по умолчанию.
 
-The same object form carries `speed` for fast mode, on a model that has it: `{"id": "claude-opus-5-5", "speed": "fast"}`.
+Та же форма объекта несёт `speed` для fast mode, на модели, у которой он есть: `{"id": "claude-opus-5-5", "speed": "fast"}`.
 
-### Pinning inference geography (`inference_geo`)
+### Закрепление географии inference (`inference_geo`)
 
-The `model` object also takes `inference_geo` to pin the geography that serves the agent's model requests: `{"id": "claude-opus-5-6", "inference_geo": "us"}`. Accepts `"us"` or `"global"` - and unlike the Messages API, where `inference_geo` is a top-level request parameter, here it is always nested inside `model`, never top-level. When unset, each model request follows the workspace's default inference geo at the time it's served.
+Объект `model` также принимает `inference_geo`, чтобы закрепить географию, обслуживающую запросы модели агента: `{"id": "claude-opus-5-6", "inference_geo": "us"}`. Принимает `"us"` или `"global"`, и, в отличие от Messages API, где `inference_geo` это верхнеуровневый параметр запроса, здесь он всегда вложен внутрь `model`, никогда не верхнеуровневый. Когда не задан, каждый запрос к модели следует default inference geo workspace на момент обслуживания.
 
-- **Validated at every stage:** the pin is checked against the workspace's `allowed_inference_geos` when the agent is saved, when a session is created from it, and on every turn the session serves. If the workspace allowlist later narrows so the pin is no longer allowed, new sessions can't be created from the agent and **running sessions refuse further turns** - pins are never grandfathered (workspaces rely on them for compliance).
-- Setting `inference_geo` on a model that doesn't support geographic inference pinning returns a 400.
-- **Fixed for a session's lifetime** - the pin can't change mid-session. Set it on the agent, or set/clear it for one session with a `model` override at session create (see § Override agent configuration for a session).
-- **Multiagent rosters must be geo-uniform:** the coordinator's pin and every roster member's must all be the same value or all be unset - see `shared/managed-agents-multiagent.md`.
-- Like `effort`, an `inference_geo` inside a per-session `model` override **is applied** - and because overrides replace the `model` object in full, an override that *omits* `inference_geo` clears the agent's pin for that session.
+- **Валидируется на каждом этапе:** pin проверяется против `allowed_inference_geos` workspace, когда агент сохраняется, когда из него создаётся сессия, и на каждом ходе, который обслуживает сессия. Если allowlist workspace позже сужается так, что pin больше не разрешён, новые сессии нельзя создать из агента, и **работающие сессии отказывают в дальнейших ходах**: pin никогда не grandfathered (workspace полагаются на них для compliance).
+- Задание `inference_geo` на модели, которая не поддерживает geographic inference pinning, возвращает 400.
+- **Фиксировано на время жизни сессии**: pin нельзя менять посередине сессии. Задайте его на агенте или задайте/снимите для одной сессии через переопределение `model` при создании сессии (см. § Override agent configuration for a session).
+- **Состав multiagent должен быть geo-uniform:** pin координатора и pin каждого члена состава должны быть одним и тем же значением или все не заданы: см. `shared/managed-agents-multiagent.md`.
+- Как и `effort`, `inference_geo` внутри переопределения `model` на сессию **применяется**: и поскольку переопределения заменяют объект `model` целиком, переопределение, которое *опускает* `inference_geo`, снимает pin агента для этой сессии.
 
-### Versioning
+### Версионирование
 
-Each `POST /v1/agents/{id}` (update) that changes the agent creates a new immutable version - a sequential integer, starting at 1 and incrementing on each such update; an update that changes nothing returns the current version. The agent's history is append-only - you can't edit a past version.
+Каждый `POST /v1/agents/{id}` (update), который меняет агента, создаёт новую неизменяемую версию: последовательное целое, начиная с 1 и увеличиваясь на каждом таком update; update, который ничего не меняет, возвращает текущую версию. История агента append-only: прошлую версию нельзя отредактировать.
 
-**`version` on update is optional.** Supply it for optimistic concurrency, or omit it to apply the update unconditionally:
+**`version` на update необязателен.** Передайте его для optimistic concurrency или опустите, чтобы применить update безусловно:
 
-| `version` | Behavior | Fits |
+| `version` | Поведение | Подходит |
 |---|---|---|
-| Supplied (must be >= 1) | 409 if it doesn't match the agent's current version - **even when the fields you send already equal the stored values**. Re-read and retry. | Interactive callers; the recommended default |
-| Omitted | Applies unconditionally. The most recent update silently replaces any concurrent one, with no error to either caller. | Hand-rolled sync loops - e.g. a CI script pushing checked-in agent definitions with `agents.update()`, where the loop owns the agent |
+| Передан (должен быть >= 1) | 409, если не совпадает с текущей версией агента, **даже когда поля, которые вы отправляете, уже равны сохранённым значениям**. Перечитайте и повторите. | Интерактивные вызывающие; рекомендуемое значение по умолчанию |
+| Опущен | Применяется безусловно. Самый недавний update тихо заменяет любой параллельный, без ошибки ни для одного вызывающего. | Самописные циклы синхронизации: например CI-скрипт, отправляющий зачекиненные определения агентов через `agents.update()`, где цикл владеет агентом |
 
-**Update semantics.** Omitted fields are preserved. Scalar fields (`model`, `system`, `name`, `description`) are replaced; `system` and `description` can be cleared with `null`, while `model` and `name` cannot. Array fields (`tools`, `mcp_servers`, `skills`) are replaced wholesale - `null` or `[]` clears them. **`effort` is the sole exception inside a `model` object you supply:** if the model `id` is unchanged, omitting `effort` leaves the stored level alone; if you change the `id`, an omitted `effort` resets to the new model's default. Other `model` fields are replaced along with the object - **supplying `model` without `inference_geo` clears the agent's inference geo pin.**
+**Семантика update.** Опущенные поля сохраняются. Скалярные поля (`model`, `system`, `name`, `description`) заменяются; `system` и `description` можно очистить через `null`, а `model` и `name` нельзя. Массивные поля (`tools`, `mcp_servers`, `skills`) заменяются целиком: `null` или `[]` их очищает. **`effort` единственное исключение внутри объекта `model`, который вы передаёте:** если `id` модели не изменился, опущение `effort` оставляет сохранённый уровень как есть; если вы меняете `id`, опущенный `effort` сбрасывается к значению новой модели по умолчанию. Другие поля `model` заменяются вместе с объектом: **передача `model` без `inference_geo` снимает pin географии inference агента.**
 
-**Why version:**
-- **Reproducibility** - pin a session to a known-good config: `{type: "agent", id, version: 3}`
-- **Safe iteration** - update the agent without breaking sessions already running on the old version
-- **Rollback** - if a new system prompt regresses, pin new sessions back to the prior version while you debug
+**Зачем версионировать:**
+- **Воспроизводимость**: закрепить сессию на известной хорошей конфигурации: `{type: "agent", id, version: 3}`
+- **Безопасная итерация**: обновить агента, не ломая сессии, уже работающие на старой версии
+- **Откат**: если новый system prompt регрессировал, закрепить новые сессии на предыдущей версии, пока отлаживаете
 
-**`version` is optional.** Omit it (or use the string shorthand `agent="agent_abc123"`) to get the latest version at session-creation time. Pass it explicitly (`{type: "agent", id, version: N}`) to pin for reproducibility.
+**`version` необязателен.** Опустите его (или используйте строковое сокращение `agent="agent_abc123"`), чтобы получить последнюю версию на момент создания сессии. Передайте явно (`{type: "agent", id, version: N}`), чтобы закрепить для воспроизводимости.
 
-**Getting the version to pin:** `agents.create()` and `agents.update()` both return `version` in the response. Store it alongside `agent_id`. To fetch the current latest for an existing agent: `GET /v1/agents/{id}` -> `.version`.
+**Получение версии для закрепления:** `agents.create()` и `agents.update()` оба возвращают `version` в ответе. Сохраните его рядом с `agent_id`. Чтобы получить текущую последнюю для существующего агента: `GET /v1/agents/{id}` -> `.version`.
 
-**When to update vs create new:** Update (`POST /v1/agents/{id}`) when it's conceptually the same agent with tweaked behavior (better prompt, extra tool). Create a new agent when it's a different persona/purpose. Rule of thumb: if you'd give it the same `name`, update.
+**Когда обновлять, а когда создавать нового:** обновляйте (`POST /v1/agents/{id}`), когда концептуально это тот же агент с подкрученным поведением (лучший промпт, лишний инструмент). Создавайте нового агента, когда это другая персона/цель. Правило большого пальца: если вы дали бы то же `name`, обновляйте.
 
-### Agent Endpoints
+### Endpoints агента
 
-| Operation        | Method   | Path                                  |
+| Операция | Метод | Путь |
 | ---------------- | -------- | ------------------------------------- |
-| Create           | `POST`   | `/v1/agents`                          |
-| List             | `GET`    | `/v1/agents`                          |
-| Get              | `GET`    | `/v1/agents/{id}`                     |
-| Update           | `POST`   | `/v1/agents/{id}`                     |
-| Archive          | `POST`   | `/v1/agents/{id}/archive`             |
+| Create | `POST` | `/v1/agents` |
+| List | `GET` | `/v1/agents` |
+| Get | `GET` | `/v1/agents/{id}` |
+| Update | `POST` | `/v1/agents/{id}` |
+| Archive | `POST` | `/v1/agents/{id}/archive` |
 
-> Warning: **Archive is permanent.** Archiving makes the agent read-only: existing sessions continue to run, but **new sessions cannot reference it**, and there is no unarchive. Since agents have no `delete`, this is the terminal lifecycle state. Never archive a production agent as routine cleanup.
+> Предупреждение: **Archive постоянен.** Архивация делает агента только для чтения: существующие сессии продолжают работать, но **новые сессии не могут на него ссылаться**, и unarchive нет. Поскольку у агентов нет `delete`, это терминальное состояние жизненного цикла. Никогда не архивируйте продакшен-агента как рутинную очистку.
 
-### Using an Agent in a Session
+### Использование агента в сессии
 
-Reference the agent by string ID (latest version) or by object with an explicit version:
+Ссылайтесь на агента строковым ID (последняя версия) или объектом с явной версией:
 
 ```python
 # String shorthand - uses the agent's latest version
@@ -327,9 +327,9 @@ session = client.beta.sessions.create(
 )
 ```
 
-### Override agent configuration for a session
+### Переопределение конфигурации агента для сессии
 
-The third `agent` form, `agent_with_overrides`, replaces parts of the agent's configuration for **a single session** - try a different model or grant an extra tool without versioning the agent. Pass `id` (and optionally `version`; omitted = latest, same default as the other two forms) plus any of `model`, `system`, `tools`, `mcp_servers`, `skills`:
+Третья форма `agent`, `agent_with_overrides`, заменяет части конфигурации агента для **одной сессии**: попробуйте другую модель или дайте лишний инструмент, не версионируя агента. Передайте `id` (и необязательно `version`; опущен = последняя, то же умолчание, что у двух других форм) плюс любое из `model`, `system`, `tools`, `mcp_servers`, `skills`:
 
 ```python
 session = client.beta.sessions.create(
@@ -343,18 +343,18 @@ session = client.beta.sessions.create(
 )
 ```
 
-Each overridable field follows tri-state rules:
-- **Omit** -> the session inherits the value from the referenced agent version.
-- **`null` (or `[]` for list fields)** -> the session runs with that field cleared. Applies in full to `system` and `skills`. Three exceptions: `model` is never clearable (`model: null` -> 400 `agent_model_required`); clearing `tools` returns 400 when the session's effective `skills` is non-empty (skills require the `read` tool); and clearing `mcp_servers` returns 400 when the effective `tools` still contains an `mcp_toolset` referencing one of the agent's servers - override `tools` in the same request to drop those entries, then clear `mcp_servers`.
-- **A value** -> replaces the agent's value **in full**. Overrides never merge - a `tools` override must list every tool the session should have. A `model` override also replaces the agent's `model` object in full: the agent's own `effort` isn't carried over, so set `effort` inside the override's `model` object to run the session at a specific effort level (a level the model doesn't support returns a 400 error, and a `model` override without `effort` runs at that model's default effort level). An `inference_geo` inside a `model` override **is** applied - and because the object is replaced in full, an override that omits it clears the agent's pin, so the session follows the workspace's default inference geo. The overridden value is validated against the workspace's `allowed_inference_geos` at session create.
+Каждое переопределяемое поле следует правилам трёх состояний:
+- **Omit**: сессия наследует значение от указанной версии агента.
+- **`null` (или `[]` для списковых полей)**: сессия работает с этим полем очищенным. Применяется полностью к `system` и `skills`. Три исключения: `model` никогда нельзя очистить (`model: null` -> 400 `agent_model_required`); очистка `tools` возвращает 400, когда эффективный `skills` сессии непустой (skills требуют инструмент `read`); и очистка `mcp_servers` возвращает 400, когда эффективный `tools` всё ещё содержит `mcp_toolset`, ссылающийся на один из серверов агента: переопределите `tools` в том же запросе, чтобы убрать эти записи, затем очистите `mcp_servers`.
+- **Значение**: заменяет значение агента **целиком**. Переопределения никогда не сливаются: переопределение `tools` должно перечислить каждый инструмент, который должна иметь сессия. Переопределение `model` также заменяет объект `model` агента целиком: собственный `effort` агента не переносится, поэтому задайте `effort` внутри объекта `model` переопределения, чтобы запустить сессию на конкретном уровне effort (уровень, который модель не поддерживает, возвращает ошибку 400, а переопределение `model` без `effort` работает на уровне effort этой модели по умолчанию). `inference_geo` внутри переопределения `model` **применяется**, и поскольку объект заменяется целиком, переопределение, которое его опускает, снимает pin агента, поэтому сессия следует default inference geo workspace. Переопределённое значение валидируется против `allowed_inference_geos` workspace при создании сессии.
 
-Overrides are session-local: they do **not** modify the agent resource or create a new agent version. The response's `agent` object reflects the post-override configuration, while its `id` and `version` still identify the base agent - so you can trace a session back to its base. In multiagent sessions, overrides apply to the coordinator and its `{type: "self"}` copies; roster agents referenced by ID always use their own as-created configuration (see `shared/managed-agents-multiagent.md`).
+Переопределения локальны для сессии: они **не** изменяют ресурс агента и не создают новую версию агента. Объект `agent` в ответе отражает конфигурацию после переопределения, тогда как его `id` и `version` всё ещё идентифицируют базового агента, так что можно проследить сессию обратно к базе. В multiagent-сессиях переопределения применяются к координатору и его копиям `{type: "self"}`; агенты состава, на которые ссылаются по ID, всегда используют свою конфигурацию как создана (см. `shared/managed-agents-multiagent.md`).
 
-### Updating the agent configuration mid-session
+### Обновление конфигурации агента посередине сессии
 
-`sessions.update()` can change `agent.tools` and `agent.mcp_servers` (including permission policies and the per-tool web settings - `allowed_domains` / `blocked_domains` etc., see `shared/managed-agents-tools.md` § Web search & web fetch settings) on an **existing** session. Updated domain lists apply to the rest of the session. This is a **session-local override** - it does not create a new agent version and does not propagate back to the agent object. The provided arrays are **full replacements** (keep the toolset's `default_config` and `configs`, and each custom tool's `permission_policy`, or the policy reverts to `always_allow` and the web tools come back on); to append one tool, `GET` the session, modify, and `POST` back. The session must be `idle` - interrupt first if running. (With async tools, `running` can mean that the agent only waits for a call, and an interrupt ends that work: `shared/managed-agents-async-tools.md`.) `vault_ids` is **create-only**: the update param exists in the SDK but is rejected by the API ("Not yet supported") - attach vaults when you create the session.
+`sessions.update()` может изменить `agent.tools` и `agent.mcp_servers` (включая политики разрешений и настройки web на инструмент: `allowed_domains` / `blocked_domains` и т.д., см. `shared/managed-agents-tools.md` § Web search & web fetch settings) на **существующей** сессии. Обновлённые списки доменов применяются к остальной сессии. Это **переопределение, локальное для сессии**: оно не создаёт новую версию агента и не распространяется обратно на объект агента. Переданные массивы это **полные замены** (сохраняйте `default_config` и `configs` toolset и `permission_policy` каждого custom tool, иначе политика вернётся к `always_allow` и web-инструменты снова включатся); чтобы добавить один инструмент, `GET` сессию, измените и `POST` обратно. Сессия должна быть `idle`: сначала прервите, если работает. (С async tools `running` может означать, что агент только ждёт вызов, и interrupt завершает эту работу: `shared/managed-agents-async-tools.md`.) `vault_ids` **только при создании**: параметр update существует в SDK, но отвергается API («Not yet supported»): прикрепляйте vaults при создании сессии.
 
-Among the agent-configuration fields, only `tools` and `mcp_servers` can change after a session is created - to run with a `model`, `system`, or `skills` other than the agent's values, use `agent_with_overrides` at create time (above). (`title`, `metadata`, and `budget` have their own session-update paths - see § Session operations / § Session budgets.) The agent's model configuration - including its `inference_geo` pin - and its configured `system` field are fixed for the session's lifetime; you can still **append system-level context between turns** by sending a `system.message` event (see `shared/managed-agents-events.md` § Adding system context mid-session).
+Среди полей конфигурации агента после создания сессии могут меняться только `tools` и `mcp_servers`: чтобы работать с `model`, `system` или `skills`, отличными от значений агента, используйте `agent_with_overrides` при создании (выше). (`title`, `metadata` и `budget` имеют свои пути update сессии: см. § Session operations / § Session budgets.) Конфигурация модели агента, включая pin `inference_geo`, и его сконфигурированное поле `system` фиксированы на время жизни сессии; вы всё ещё можете **добавлять system-level контекст между ходами**, отправляя событие `system.message` (см. `shared/managed-agents-events.md` § Adding system context mid-session).
 
 ```python
 client.beta.sessions.update(
@@ -375,4 +375,3 @@ client.beta.sessions.update(
     },
 )
 ```
-

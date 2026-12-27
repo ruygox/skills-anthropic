@@ -1,132 +1,132 @@
 ---
 name: mcp-builder
-description: Guide for creating high-quality MCP (Model Context Protocol) servers that enable LLMs to interact with external services through well-designed tools. Use when building MCP servers to integrate external APIs or services, whether in Python (FastMCP) or Node/TypeScript (MCP SDK).
+description: Руководство по созданию качественных серверов MCP (Model Context Protocol), которые позволяют LLM взаимодействовать с внешними сервисами через хорошо спроектированные инструменты. Используйте при сборке серверов MCP для интеграции внешних API или сервисов, будь то на Python (FastMCP) или Node/TypeScript (MCP SDK).
 license: Complete terms in LICENSE.txt
 ---
 
-# MCP Server Development Guide
+# Руководство по разработке серверов MCP
 
-## Overview
+## Обзор
 
-Create MCP (Model Context Protocol) servers that enable LLMs to interact with external services through well-designed tools. The quality of an MCP server is measured by how well it enables LLMs to accomplish real-world tasks.
-
----
-
-# Process
-
-## 🚀 High-Level Workflow
-
-Creating a high-quality MCP server involves four main phases:
-
-### Phase 1: Deep Research and Planning
-
-#### 1.1 Understand Modern MCP Design
-
-**API Coverage vs. Workflow Tools:**
-Balance comprehensive API endpoint coverage with specialized workflow tools. Workflow tools can be more convenient for specific tasks, while comprehensive coverage gives agents flexibility to compose operations. Performance varies by client—some clients benefit from code execution that combines basic tools, while others work better with higher-level workflows. When uncertain, prioritize comprehensive API coverage.
-
-**Tool Naming and Discoverability:**
-Clear, descriptive tool names help agents find the right tools quickly. Use consistent prefixes (e.g., `github_create_issue`, `github_list_repos`) and action-oriented naming.
-
-**Context Management:**
-Agents benefit from concise tool descriptions and the ability to filter/paginate results. Design tools that return focused, relevant data. Some clients support code execution which can help agents filter and process data efficiently.
-
-**Actionable Error Messages:**
-Error messages should guide agents toward solutions with specific suggestions and next steps.
-
-#### 1.2 Study MCP Protocol Documentation
-
-**Navigate the MCP specification:**
-
-Start with the sitemap to find relevant pages: `https://modelcontextprotocol.io/sitemap.xml`
-
-Then fetch specific pages with `.md` suffix for markdown format (e.g., `https://modelcontextprotocol.io/specification/draft.md`).
-
-Key pages to review:
-- Specification overview and architecture
-- Transport mechanisms (streamable HTTP, stdio)
-- Tool, resource, and prompt definitions
-
-#### 1.3 Study Framework Documentation
-
-**Recommended stack:**
-- **Language**: TypeScript (high-quality SDK support and good compatibility in many execution environments e.g. MCPB. Plus AI models are good at generating TypeScript code, benefiting from its broad usage, static typing and good linting tools)
-- **Transport**: Streamable HTTP for remote servers, using stateless JSON (simpler to scale and maintain, as opposed to stateful sessions and streaming responses). stdio for local servers.
-
-**Load framework documentation:**
-
-- **MCP Best Practices**: [📋 View Best Practices](./reference/mcp_best_practices.md) - Core guidelines
-
-**For TypeScript (recommended):**
-
-The TypeScript SDK has two major versions. Pick one before writing code:
-- **v2** (`@modelcontextprotocol/server`): the current stable release. Use it for new servers.
-- **v1** (`@modelcontextprotocol/sdk`): receives bug and security fixes only. Use it only when the project's `package.json` already depends on `@modelcontextprotocol/sdk`, or migrate that project with `npx @modelcontextprotocol/codemod@latest v1-to-v2 .`
-
-If the project already uses v1, tell the user once, in a sentence or two, that v2 (`@modelcontextprotocol/server`) is the current stable release, that v1 receives only bug and security fixes, and that `npx @modelcontextprotocol/codemod@latest v1-to-v2 .` migrates the project. Then continue with v1 unless the user asks to migrate.
-
-Don't mix the two in one project: v1 code samples (imports from `@modelcontextprotocol/sdk/...`) don't apply to v2.
-
-- **TypeScript SDK (v2)**: Use WebFetch to load `https://raw.githubusercontent.com/modelcontextprotocol/typescript-sdk/main/README.md`; the full docs index is `https://ts.sdk.modelcontextprotocol.io/v2/llms.txt`
-- [⚡ TypeScript Guide (v2)](./reference/node_mcp_server_v2.md) - TypeScript patterns and examples
-- For v1 projects only: `https://raw.githubusercontent.com/modelcontextprotocol/typescript-sdk/v1.x/README.md` and the [TypeScript Guide (v1)](./reference/node_mcp_server.md)
-
-**For Python:**
-- **Python SDK**: Use WebFetch to load `https://raw.githubusercontent.com/modelcontextprotocol/python-sdk/main/README.md`
-- [🐍 Python Guide](./reference/python_mcp_server.md) - Python patterns and examples
-
-#### 1.4 Plan Your Implementation
-
-**Understand the API:**
-Review the service's API documentation to identify key endpoints, authentication requirements, and data models. Use web search and WebFetch as needed.
-
-**Tool Selection:**
-Prioritize comprehensive API coverage. List endpoints to implement, starting with the most common operations.
+Создавайте серверы MCP (Model Context Protocol), которые позволяют LLM взаимодействовать с внешними сервисами через хорошо спроектированные инструменты. Качество сервера MCP измеряется тем, насколько хорошо он позволяет LLM выполнять реальные задачи.
 
 ---
 
-### Phase 2: Implementation
+# Процесс
 
-#### 2.1 Set Up Project Structure
+## 🚀 Высокоуровневый процесс
 
-See language-specific guides for project setup:
-- [⚡ TypeScript Guide (v2)](./reference/node_mcp_server_v2.md) - Project structure, package.json, tsconfig.json ([v1](./reference/node_mcp_server.md) for existing v1 projects)
-- [🐍 Python Guide](./reference/python_mcp_server.md) - Module organization, dependencies
+Создание качественного сервера MCP включает четыре основные фазы:
 
-#### 2.2 Implement Core Infrastructure
+### Фаза 1: Глубокое исследование и планирование
 
-Create shared utilities:
-- API client with authentication
-- Error handling helpers
-- Response formatting (JSON/Markdown)
-- Pagination support
+#### 1.1 Поймите современный дизайн MCP
 
-#### 2.3 Implement Tools
+**Покрытие API против инструментов рабочих процессов:**
+Балансируйте полное покрытие эндпоинтов API со специализированными инструментами рабочих процессов. Инструменты рабочих процессов могут быть удобнее для конкретных задач, тогда как полное покрытие даёт агентам гибкость комбинировать операции. Производительность зависит от клиента: некоторые клиенты выигрывают от выполнения кода, которое комбинирует базовые инструменты, другие лучше работают с более высокоуровневыми рабочими процессами. Когда не уверены, отдавайте приоритет полному покрытию API.
 
-For each tool:
+**Именование инструментов и обнаруживаемость:**
+Ясные описательные имена инструментов помогают агентам быстро находить нужные инструменты. Используйте согласованные префиксы (например, `github_create_issue`, `github_list_repos`) и именование, ориентированное на действие.
 
-**Input Schema:**
-- Use Zod (TypeScript) or Pydantic (Python)
-- Include constraints and clear descriptions
-- Add examples in field descriptions
+**Управление контекстом:**
+Агентам помогают краткие описания инструментов и возможность фильтровать и пагинировать результаты. Проектируйте инструменты, которые возвращают сфокусированные релевантные данные. Некоторые клиенты поддерживают выполнение кода, которое помогает агентам эффективно фильтровать и обрабатывать данные.
 
-**Output Schema:**
-- Define `outputSchema` where possible for structured data
-- Use `structuredContent` in tool responses (TypeScript SDK feature)
-- Helps clients understand and process tool outputs
+**Действенные сообщения об ошибках:**
+Сообщения об ошибках должны направлять агентов к решениям с конкретными предложениями и следующими шагами.
 
-**Tool Description:**
-- Concise summary of functionality
-- Parameter descriptions
-- Return type schema
+#### 1.2 Изучите документацию протокола MCP
 
-**Implementation:**
-- Async/await for I/O operations
-- Proper error handling with actionable messages
-- Support pagination where applicable
-- Return both text content and structured data when using modern SDKs
+**Навигация по спецификации MCP:**
 
-**Annotations:**
+Начните с sitemap, чтобы найти релевантные страницы: `https://modelcontextprotocol.io/sitemap.xml`
+
+Затем получайте конкретные страницы с суффиксом `.md` для формата markdown (например, `https://modelcontextprotocol.io/specification/draft.md`).
+
+Ключевые страницы для обзора:
+- Обзор спецификации и архитектура
+- Механизмы транспорта (streamable HTTP, stdio)
+- Определения инструментов, ресурсов и промптов
+
+#### 1.3 Изучите документацию фреймворка
+
+**Рекомендуемый стек:**
+- **Язык**: TypeScript (качественная поддержка SDK и хорошая совместимость во многих средах выполнения, например MCPB. Кроме того, модели ИИ хорошо генерируют код TypeScript, выигрывая от его широкого использования, статической типизации и хороших инструментов линтинга)
+- **Транспорт**: Streamable HTTP для удалённых серверов, с использованием stateless JSON (проще масштабировать и сопровождать, в отличие от stateful-сессий и потоковых ответов). stdio для локальных серверов.
+
+**Загрузите документацию фреймворка:**
+
+- **MCP Best Practices**: [📋 View Best Practices](./reference/mcp_best_practices.md): основные рекомендации
+
+**Для TypeScript (рекомендуется):**
+
+У TypeScript SDK две основные версии. Выберите одну до написания кода:
+- **v2** (`@modelcontextprotocol/server`): текущий стабильный релиз. Используйте его для новых серверов.
+- **v1** (`@modelcontextprotocol/sdk`): получает только исправления ошибок и безопасности. Используйте его только когда `package.json` проекта уже зависит от `@modelcontextprotocol/sdk`, или мигрируйте этот проект командой `npx @modelcontextprotocol/codemod@latest v1-to-v2 .`
+
+Если проект уже использует v1, один раз скажите пользователю в одном-двух предложениях, что v2 (`@modelcontextprotocol/server`) текущий стабильный релиз, что v1 получает только исправления ошибок и безопасности, и что `npx @modelcontextprotocol/codemod@latest v1-to-v2 .` мигрирует проект. Затем продолжайте с v1, если пользователь не попросил мигрировать.
+
+Не смешивайте две версии в одном проекте: примеры кода v1 (импорты из `@modelcontextprotocol/sdk/...`) не применимы к v2.
+
+- **TypeScript SDK (v2)**: используйте WebFetch, чтобы загрузить `https://raw.githubusercontent.com/modelcontextprotocol/typescript-sdk/main/README.md`; полный индекс документации: `https://ts.sdk.modelcontextprotocol.io/v2/llms.txt`
+- [⚡ TypeScript Guide (v2)](./reference/node_mcp_server_v2.md): паттерны и примеры TypeScript
+- Только для проектов v1: `https://raw.githubusercontent.com/modelcontextprotocol/typescript-sdk/v1.x/README.md` и [TypeScript Guide (v1)](./reference/node_mcp_server.md)
+
+**Для Python:**
+- **Python SDK**: используйте WebFetch, чтобы загрузить `https://raw.githubusercontent.com/modelcontextprotocol/python-sdk/main/README.md`
+- [🐍 Python Guide](./reference/python_mcp_server.md): паттерны и примеры Python
+
+#### 1.4 Спланируйте реализацию
+
+**Поймите API:**
+Просмотрите документацию API сервиса, чтобы определить ключевые эндпоинты, требования аутентификации и модели данных. При необходимости используйте веб-поиск и WebFetch.
+
+**Выбор инструментов:**
+Отдавайте приоритет полному покрытию API. Составьте список эндпоинтов для реализации, начиная с самых частых операций.
+
+---
+
+### Фаза 2: Реализация
+
+#### 2.1 Настройте структуру проекта
+
+Настройку проекта см. в языковых руководствах:
+- [⚡ TypeScript Guide (v2)](./reference/node_mcp_server_v2.md): структура проекта, package.json, tsconfig.json ([v1](./reference/node_mcp_server.md) для существующих проектов v1)
+- [🐍 Python Guide](./reference/python_mcp_server.md): организация модулей, зависимости
+
+#### 2.2 Реализуйте базовую инфраструктуру
+
+Создайте общие утилиты:
+- API-клиент с аутентификацией
+- Хелперы обработки ошибок
+- Форматирование ответов (JSON/Markdown)
+- Поддержка пагинации
+
+#### 2.3 Реализуйте инструменты
+
+Для каждого инструмента:
+
+**Входная схема:**
+- Используйте Zod (TypeScript) или Pydantic (Python)
+- Включите ограничения и ясные описания
+- Добавьте примеры в описания полей
+
+**Выходная схема:**
+- Где возможно, определите `outputSchema` для структурированных данных
+- Используйте `structuredContent` в ответах инструментов (возможность TypeScript SDK)
+- Помогает клиентам понимать и обрабатывать выводы инструментов
+
+**Описание инструмента:**
+- Краткое резюме функциональности
+- Описания параметров
+- Схема типа возврата
+
+**Реализация:**
+- Async/await для операций ввода-вывода
+- Корректная обработка ошибок с действенными сообщениями
+- Поддержка пагинации, где применимо
+- Возвращайте и текстовое содержимое, и структурированные данные при использовании современных SDK
+
+**Аннотации:**
 - `readOnlyHint`: true/false
 - `destructiveHint`: true/false
 - `idempotentHint`: true/false
@@ -134,63 +134,63 @@ For each tool:
 
 ---
 
-### Phase 3: Review and Test
+### Фаза 3: Обзор и тестирование
 
-#### 3.1 Code Quality
+#### 3.1 Качество кода
 
-Review for:
-- No duplicated code (DRY principle)
-- Consistent error handling
-- Full type coverage
-- Clear tool descriptions
+Проверьте:
+- Нет дублированного кода (принцип DRY)
+- Согласованная обработка ошибок
+- Полное покрытие типов
+- Ясные описания инструментов
 
-#### 3.2 Build and Test
+#### 3.2 Сборка и тестирование
 
 **TypeScript:**
-- Run `npm run build` to verify compilation
-- v2 projects: run the self-check script from the [v2 guide](./reference/node_mcp_server_v2.md#verify-your-server) against the built server
-- Test with MCP Inspector: `npx @modelcontextprotocol/inspector`
+- Запустите `npm run build`, чтобы проверить компиляцию
+- Проекты v2: запустите скрипт самопроверки из [руководства v2](./reference/node_mcp_server_v2.md#проверьте-свой-сервер) против собранного сервера
+- Тестируйте с MCP Inspector: `npx @modelcontextprotocol/inspector`
 
 **Python:**
-- Verify syntax: `python -m py_compile your_server.py`
-- Test with MCP Inspector
+- Проверьте синтаксис: `python -m py_compile your_server.py`
+- Тестируйте с MCP Inspector
 
-See language-specific guides for detailed testing approaches and quality checklists.
+Подробные подходы к тестированию и чеклисты качества см. в языковых руководствах.
 
 ---
 
-### Phase 4: Create Evaluations
+### Фаза 4: Создание оценок
 
-After implementing your MCP server, create comprehensive evaluations to test its effectiveness.
+После реализации сервера MCP создайте комплексные оценки, чтобы проверить его эффективность.
 
-**Load [✅ Evaluation Guide](./reference/evaluation.md) for complete evaluation guidelines.**
+**Загрузите [✅ Evaluation Guide](./reference/evaluation.md) для полных рекомендаций по оценке.**
 
-#### 4.1 Understand Evaluation Purpose
+#### 4.1 Поймите цель оценки
 
-Use evaluations to test whether LLMs can effectively use your MCP server to answer realistic, complex questions.
+Используйте оценки, чтобы проверить, могут ли LLM эффективно использовать ваш сервер MCP для ответа на реалистичные сложные вопросы.
 
-#### 4.2 Create 10 Evaluation Questions
+#### 4.2 Создайте 10 оценочных вопросов
 
-To create effective evaluations, follow the process outlined in the evaluation guide:
+Чтобы создать эффективные оценки, следуйте процессу из руководства по оценке:
 
-1. **Tool Inspection**: List available tools and understand their capabilities
-2. **Content Exploration**: Use READ-ONLY operations to explore available data
-3. **Question Generation**: Create 10 complex, realistic questions
-4. **Answer Verification**: Solve each question yourself to verify answers
+1. **Инспекция инструментов**: перечислите доступные инструменты и поймите их возможности
+2. **Исследование содержимого**: используйте операции READ-ONLY, чтобы исследовать доступные данные
+3. **Генерация вопросов**: создайте 10 сложных реалистичных вопросов
+4. **Проверка ответов**: решите каждый вопрос сами, чтобы проверить ответы
 
-#### 4.3 Evaluation Requirements
+#### 4.3 Требования к оценке
 
-Ensure each question is:
-- **Independent**: Not dependent on other questions
-- **Read-only**: Only non-destructive operations required
-- **Complex**: Requiring multiple tool calls and deep exploration
-- **Realistic**: Based on real use cases humans would care about
-- **Verifiable**: Single, clear answer that can be verified by string comparison
-- **Stable**: Answer won't change over time
+Убедитесь, что каждый вопрос:
+- **Независимый**: не зависит от других вопросов
+- **Только чтение**: требуются только неразрушающие операции
+- **Сложный**: требует нескольких вызовов инструментов и глубокого исследования
+- **Реалистичный**: основан на реальных сценариях, которые важны людям
+- **Проверяемый**: один ясный ответ, который можно проверить сравнением строк
+- **Стабильный**: ответ не изменится со временем
 
-#### 4.4 Output Format
+#### 4.4 Формат вывода
 
-Create an XML file with this structure:
+Создайте XML-файл с такой структурой:
 
 ```xml
 <evaluation>
@@ -204,49 +204,49 @@ Create an XML file with this structure:
 
 ---
 
-# Reference Files
+# Справочные файлы
 
-## 📚 Documentation Library
+## 📚 Библиотека документации
 
-Load these resources as needed during development:
+Загружайте эти ресурсы по мере необходимости во время разработки:
 
-### Core MCP Documentation (Load First)
-- **MCP Protocol**: Start with sitemap at `https://modelcontextprotocol.io/sitemap.xml`, then fetch specific pages with `.md` suffix
-- [📋 MCP Best Practices](./reference/mcp_best_practices.md) - Universal MCP guidelines including:
-  - Server and tool naming conventions
-  - Response format guidelines (JSON vs Markdown)
-  - Pagination best practices
-  - Transport selection (streamable HTTP vs stdio)
-  - Security and error handling standards
+### Основная документация MCP (загрузить первой)
+- **Протокол MCP**: начните с sitemap по адресу `https://modelcontextprotocol.io/sitemap.xml`, затем получайте конкретные страницы с суффиксом `.md`
+- [📋 MCP Best Practices](./reference/mcp_best_practices.md): универсальные рекомендации MCP, включая:
+  - Соглашения об именовании серверов и инструментов
+  - Рекомендации по формату ответа (JSON vs Markdown)
+  - Лучшие практики пагинации
+  - Выбор транспорта (streamable HTTP vs stdio)
+  - Стандарты безопасности и обработки ошибок
 
-### SDK Documentation (Load During Phase 1/2)
-- **Python SDK**: Fetch from `https://raw.githubusercontent.com/modelcontextprotocol/python-sdk/main/README.md`
-- **TypeScript SDK (v2)**: Fetch from `https://raw.githubusercontent.com/modelcontextprotocol/typescript-sdk/main/README.md`; full docs index at `https://ts.sdk.modelcontextprotocol.io/v2/llms.txt`
-- **TypeScript SDK (v1, existing v1 projects only)**: Fetch from `https://raw.githubusercontent.com/modelcontextprotocol/typescript-sdk/v1.x/README.md`
+### Документация SDK (загрузить на фазе 1/2)
+- **Python SDK**: получите с `https://raw.githubusercontent.com/modelcontextprotocol/python-sdk/main/README.md`
+- **TypeScript SDK (v2)**: получите с `https://raw.githubusercontent.com/modelcontextprotocol/typescript-sdk/main/README.md`; полный индекс документации: `https://ts.sdk.modelcontextprotocol.io/v2/llms.txt`
+- **TypeScript SDK (v1, только существующие проекты v1)**: получите с `https://raw.githubusercontent.com/modelcontextprotocol/typescript-sdk/v1.x/README.md`
 
-### Language-Specific Implementation Guides (Load During Phase 2)
-- [🐍 Python Implementation Guide](./reference/python_mcp_server.md) - Complete Python/FastMCP guide with:
-  - Server initialization patterns
-  - Pydantic model examples
-  - Tool registration with `@mcp.tool`
-  - Complete working examples
-  - Quality checklist
+### Языковые руководства по реализации (загрузить на фазе 2)
+- [🐍 Python Implementation Guide](./reference/python_mcp_server.md): полное руководство Python/FastMCP с:
+  - Паттернами инициализации сервера
+  - Примерами моделей Pydantic
+  - Регистрацией инструментов через `@mcp.tool`
+  - Полными рабочими примерами
+  - Чеклистом качества
 
-- [⚡ TypeScript Implementation Guide (SDK v2)](./reference/node_mcp_server_v2.md) - Complete TypeScript guide for `@modelcontextprotocol/server` with:
-  - Project setup and the server factory
-  - Tool design: Zod 4 schemas, output formats, pagination, errors
-  - A complete example serving stdio and Streamable HTTP, plus bearer auth
-  - Resources, prompts, and notifications
-  - A self-check script to verify the built server
-  - Links to SDK examples for advanced features
-  - A v1 → v2 translation table, migration steps, and a quality checklist
+- [⚡ TypeScript Implementation Guide (SDK v2)](./reference/node_mcp_server_v2.md): полное руководство TypeScript для `@modelcontextprotocol/server` с:
+  - Настройкой проекта и фабрикой сервера
+  - Дизайном инструментов: схемы Zod 4, форматы вывода, пагинация, ошибки
+  - Полным примером, обслуживающим stdio и Streamable HTTP, плюс bearer auth
+  - Ресурсами, промптами и уведомлениями
+  - Скриптом самопроверки собранного сервера
+  - Ссылками на примеры SDK для расширенных возможностей
+  - Таблицей перевода v1 → v2, шагами миграции и чеклистом качества
 
-- [⚡ TypeScript Implementation Guide (SDK v1)](./reference/node_mcp_server.md) - The equivalent guide for existing `@modelcontextprotocol/sdk` projects
+- [⚡ TypeScript Implementation Guide (SDK v1)](./reference/node_mcp_server.md): эквивалентное руководство для существующих проектов `@modelcontextprotocol/sdk`
 
-### Evaluation Guide (Load During Phase 4)
-- [✅ Evaluation Guide](./reference/evaluation.md) - Complete evaluation creation guide with:
-  - Question creation guidelines
-  - Answer verification strategies
-  - XML format specifications
-  - Example questions and answers
-  - Running an evaluation with the provided scripts
+### Руководство по оценке (загрузить на фазе 4)
+- [✅ Evaluation Guide](./reference/evaluation.md): полное руководство по созданию оценок с:
+  - Рекомендациями по созданию вопросов
+  - Стратегиями проверки ответов
+  - Спецификациями формата XML
+  - Примерами вопросов и ответов
+  - Запуском оценки предоставленными скриптами

@@ -2,7 +2,7 @@
 
 ## Files API
 
-> **Out of beta.** Use `$client->files` with no beta header. This needs SDK 0.43.0 or later. `shared/beta-header-migration.md` says how to move older code off `files-api-2025-04-14`.
+> **Вне beta.** Используйте `$client->files` без beta-заголовка. Нужен SDK 0.43.0 или новее. В `shared/beta-header-migration.md` сказано, как перевести старый код с `files-api-2025-04-14`.
 
 ```php
 use Anthropic\Core\FileParam;
@@ -21,11 +21,11 @@ $message = $client->messages->create(
 );
 ```
 
-`file:` takes a `FileParam` or a string: a raw `fopen()` handle is a `TypeError`, and a plain string is uploaded as the file's contents, not opened as a path. For content already in memory, use `FileParam::fromString($content, 'name.txt', contentType: 'text/plain')`.
+`file:` принимает `FileParam` или строку: сырой дескриптор `fopen()` даёт `TypeError`, а обычная строка загружается как содержимое файла, а не открывается как путь. Для содержимого, которое уже в памяти, используйте `FileParam::fromString($content, 'name.txt', contentType: 'text/plain')`.
 
-### Set an expiry
+### Задать срок действия
 
-`expiresInSeconds` sets when a file expires: a whole number of seconds from 3,600 (1 hour) to 7,776,000 (90 days), counted from the upload. It can't be changed later.
+`expiresInSeconds` задаёт, когда файл истекает: целое число секунд от 3 600 (1 час) до 7 776 000 (90 дней), считая с загрузки. Позже изменить нельзя.
 
 ```php
 $temporary = $client->files->upload(
@@ -35,4 +35,4 @@ $temporary = $client->files->upload(
 echo $temporary->expiresAt?->format(DATE_ATOM), "\n";
 ```
 
-`expiresAt` is `null` for a file with no expiry. Use `$client->files` with no beta header, as here: requests that send `files-api-2025-04-14` get it back only when set. A message that references an expired file fails. Expiry isn't a guaranteed-deletion control: before relying on it for data handling, read File expiration in `https://platform.claude.com/docs/en/build-with-claude/files.md`.
+`expiresAt` равен `null` у файла без срока. Используйте `$client->files` без beta-заголовка, как здесь: запросы, которые отправляют `files-api-2025-04-14`, получают это значение обратно только если оно задано. Сообщение, которое ссылается на истёкший файл, завершается ошибкой. Срок действия не является гарантированным удалением: прежде чем опираться на него при обработке данных, прочитайте File expiration в `https://platform.claude.com/docs/en/build-with-claude/files.md`.

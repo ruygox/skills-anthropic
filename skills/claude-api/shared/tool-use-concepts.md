@@ -1,14 +1,14 @@
-# Tool Use Concepts
+# Понятия Tool Use
 
-This file covers the conceptual foundations of tool use with the Claude API. For language-specific code examples, see the `python/`, `typescript/`, or other language folders. For decision heuristics on which tools to expose, how to manage context in long-running agents, and caching strategy, see `agent-design.md`.
+Этот файл покрывает концептуальные основы tool use с Claude API. Для примеров кода на конкретных языках см. папки `python/`, `typescript/` или другие языковые папки. Для эвристик, какие tools открывать, как управлять контекстом в долгоживущих агентах и какая стратегия кэширования, см. `agent-design.md`.
 
-## User-Defined Tools
+## Tools, определённые пользователем
 
-### Tool Definition Structure
+### Структура определения инструмента
 
-> **Note:** When using the Tool Runner (beta), tool schemas are generated automatically from your function signatures (Python), Zod schemas (TypeScript), annotated classes (Java), `jsonschema` struct tags (Go), or `BaseTool` subclasses (Ruby). The raw JSON schema format below is for the manual approach - including PHP's `BetaRunnableTool`, which wraps a run closure around a hand-written schema - or SDKs without tool runner support.
+> **Заметка:** При использовании Tool Runner (beta) схемы tools генерируются автоматически из сигнатур ваших функций (Python), Zod-схем (TypeScript), аннотированных классов (Java), тегов struct `jsonschema` (Go) или подклассов `BaseTool` (Ruby). Сырой формат JSON Schema ниже для ручного подхода, включая PHP `BetaRunnableTool`, который оборачивает run-closure вокруг схемы, написанной вручную, или SDK без поддержки tool runner.
 
-Each tool requires a name, description, and JSON Schema for its inputs:
+Каждому инструменту нужны имя, описание и JSON Schema его входов:
 
 ```json
 {
@@ -32,21 +32,21 @@ Each tool requires a name, description, and JSON Schema for its inputs:
 }
 ```
 
-**Best practices for tool definitions:**
+**Лучшие практики для определений tools:**
 
-- Use clear, descriptive names (e.g., `get_weather`, `search_database`, `send_email`)
-- Write detailed descriptions - Claude uses these to decide when to use the tool. Be **prescriptive about *when* to call it**, not just what it does (e.g. "Call this when the user asks about current prices or recent events"). On recent Opus models, which reach for tools more conservatively, trigger conditions in the description give measurable lift in should-call rate.
-- Include descriptions for each property
-- Use `enum` for parameters with a fixed set of values
-- Mark truly required parameters in `required`; make others optional with defaults
+- Используйте ясные, описательные имена (например, `get_weather`, `search_database`, `send_email`)
+- Пишите подробные описания: Claude использует их, чтобы решить, когда использовать инструмент. Будьте **предписывающими насчёт *когда* его вызывать**, не только что он делает (например, "Call this when the user asks about current prices or recent events"). На недавних моделях Opus, которые тянутся к tools более консервативно, условия срабатывания в описании дают измеримый подъём should-call rate.
+- Включите описания для каждого свойства
+- Используйте `enum` для параметров с фиксированным набором значений
+- Пометьте действительно обязательные параметры в `required`; сделайте остальные необязательными с defaults
 
 ---
 
-### Eager input streaming (default for streaming requests with client tools)
+### Eager input streaming (default для потоковых запросов с клиентскими tools)
 
-By default the API **buffers and validates each tool-input parameter** before it emits any `input_json_delta` for it. For a small `{"location": "Paris"}` that is invisible; for a tool that takes a file body, a code block, or a document, nothing arrives until the whole parameter is generated (a 20K-token parameter is a multi-minute silent gap on the stream). Setting `eager_input_streaming: true` on the tool turns off that buffering for that tool: fragments stream as they are generated, the first fragment arrives immediately, and the fragments are longer. The events are the same (`content_block_start` -> `input_json_delta` × N -> `content_block_stop`) - only the timing and the validation guarantee change. On Claude Opus 5.6 and Claude Sonnet 5.6, a tool that also sets `strict: true` is still checked, and its input can arrive all at once at the end.
+По умолчанию API **буферизует и валидирует каждый параметр tool-input**, прежде чем испустить для него любой `input_json_delta`. Для маленького `{"location": "Paris"}` это невидимо; для инструмента, который принимает тело файла, блок кода или документ, ничего не приходит, пока весь параметр не сгенерирован (параметр на 20K токенов это многоминутный молчаливый разрыв на потоке). Установка `eager_input_streaming: true` на инструменте выключает ту буферизацию для того инструмента: фрагменты стримятся по мере генерации, первый фрагмент прибывает сразу, и фрагменты длиннее. События те же (`content_block_start` -> `input_json_delta` × N -> `content_block_stop`): меняются только тайминг и гарантия валидации. На Claude Opus 5.6 и Claude Sonnet 5.6 инструмент, который также задаёт `strict: true`, всё ещё проверяется, и его input может прийти целиком в конце.
 
-**Default rule:** when a request is streamed (`client.messages.stream(...)`, `stream=True`, tool runner with streaming on) and defines user-defined tools, set `eager_input_streaming: true` on each of those tools. Do not set it on non-streaming requests (it is ignored), on server tools (`web_search`, `code_execution`, `mcp_toolset`, etc. - it is not a valid field there), or when the client has no way to handle invalid JSON.
+**Правило по умолчанию:** когда запрос стримится (`client.messages.stream(...)`, `stream=True`, tool runner со стримингом включённым) и определяет tools пользователя, задайте `eager_input_streaming: true` на каждом из тех tools. Не задавайте его на непотоковых запросах (он игнорируется), на серверных tools (`web_search`, `code_execution`, `mcp_toolset` и т.д.: это не валидное поле там) или когда у клиента нет способа обработать невалидный JSON.
 
 ```json
 {
@@ -64,14 +64,14 @@ By default the API **buffers and validates each tool-input parameter** before it
 }
 ```
 
-Tool runner: Python `@beta_tool(eager_input_streaming=True)` passes it through. TypeScript `betaZodTool()` and `betaTool()` take it as an option in `@anthropic-ai/sdk` 0.136.0 and later; on older versions use `const tool = { ...betaZodTool({...}), eager_input_streaming: true }`. Go/Java/Ruby/C#/PHP: the field is on the tool param type (`EagerInputStreaming`, `.eagerInputStreaming(true)`, `'eagerInputStreaming' => true`, `eager_input_streaming:`; in a Ruby `BaseTool`, `tool_options eager_input_streaming: true`).
+Tool runner: Python `@beta_tool(eager_input_streaming=True)` прокидывает его. TypeScript `betaZodTool()` и `betaTool()` принимают его как опцию в `@anthropic-ai/sdk` 0.136.0 и новее; на более старых версиях используйте `const tool = { ...betaZodTool({...}), eager_input_streaming: true }`. Go/Java/Ruby/C#/PHP: поле на типе параметра инструмента (`EagerInputStreaming`, `.eagerInputStreaming(true)`, `'eagerInputStreaming' => true`, `eager_input_streaming:`; в Ruby `BaseTool`, `tool_options eager_input_streaming: true`).
 
-**What you give up, and how to handle it.** Without buffering the API does not validate or coerce the parameter, so the accumulated `partial_json` can be (a) cut off at `max_tokens` mid-parameter or (b) invalid JSON the model emitted. Both SDKs accumulate it with a *tolerant* partial-JSON parser, so malformed input often comes back as a silently truncated object (an unescaped inner quote ends the string early; trailing garbage is dropped) rather than an exception. Do not rely on an exception. Always:
+**Что вы отдаёте, и как это обработать.** Без буферизации API не валидирует и не приводит параметр, поэтому накопленный `partial_json` может быть (a) обрезан на `max_tokens` посреди параметра или (b) невалидным JSON, который выдала модель. Оба SDK накапливают его *толерантным* парсером partial-JSON, поэтому malformed input часто возвращается как тихо обрезанный объект (неэкранированная внутренняя кавычка обрывает строку рано; хвостовой мусор отбрасывается), а не как исключение. Не полагайтесь на исключение. Всегда:
 
-1. **Validate the parsed input against the tool's schema before running the tool.** TS `betaZodTool` (Zod) and Python `@beta_tool` on a function with typed parameters do this for you and never call `run` on input that fails. Java's annotated classes, Go's struct tags and Ruby's `BaseTool` let a missing required field through, and TS `betaTool()` and PHP's `BetaRunnableTool` hand `run` whatever was parsed - so with those, validate inside `run` (or leave `eager_input_streaming` off for that tool). In a manual loop, validate yourself (`schema.safeParse(block.input)` in TS, a pydantic model or explicit type checks in Python) and treat a failure exactly like invalid JSON. A raw SSE / cURL client should `JSON.parse` the accumulated fragments strictly and then validate.
-2. Run tools only when `stop_reason == "tool_use"`. Any other stop can cut a `tool_use` off mid-input, and a truncated input usually parses as a valid partial object, so this is what catches it. On `max_tokens`, retry with a higher `max_tokens`; on `model_context_window_exceeded`, shorten the conversation; on `refusal`, stop. The same goes for `schema_enforcement_failed` (When output doesn't match the schema, below). On `pause_turn`, continue the turn without running any tools.
-3. Still guard the exceptions the SDKs do raise for JSON they cannot parse at all: **Python** raises `ValueError` from the stream iterator (wrap the `with client.messages.stream(...)` block); **TypeScript** materializes the input at `content_block_stop`, so the error rejects whatever you are awaiting at that moment - the `for await (const event of stream)` loop if you iterate events, otherwise `await stream.finalMessage()` - so wrap the whole consumption of the stream (iteration and final read together), as the Python guidance wraps the whole `with` block; the **tool runners** surface the same error from their iteration (wrap the loop). Catch only that error - rethrow the SDK's typed API errors (`RateLimitError`, `AuthenticationError`, ...) so an auth or rate-limit failure is not mistaken for bad JSON - and cap retries.
-4. When validation fails and you still hold the `tool_use` block (manual loop after `finalMessage()` / `get_final_message()`, raw SSE), do not run the tool; return the raw text to Claude as an error result so it can retry:
+1. **Валидируйте разобранный input против схемы инструмента до запуска инструмента.** TS `betaZodTool` (Zod) и Python `@beta_tool` на функции с типизированными параметрами делают это за вас и никогда не вызывают `run` на input, который падает. Аннотированные классы Java, теги struct Go и `BaseTool` Ruby пропускают отсутствующее обязательное поле, а TS `betaTool()` и PHP `BetaRunnableTool` отдают `run` всё, что было разобрано, поэтому с ними валидируйте внутри `run` (или оставьте `eager_input_streaming` выключенным для того инструмента). В ручном цикле валидируйте сами (`schema.safeParse(block.input)` в TS, pydantic-модель или явные проверки типов в Python) и считайте неудачу точно как невалидный JSON. Сырой клиент SSE / cURL должен строго `JSON.parse` накопленные фрагменты, затем валидировать.
+2. Запускайте tools только когда `stop_reason == "tool_use"`. Любая другая остановка может обрезать `tool_use` посреди input, и обрезанный input обычно разбирается как валидный частичный объект, поэтому именно это его ловит. На `max_tokens` повторите с более высоким `max_tokens`; на `model_context_window_exceeded` укоротите разговор; на `refusal` остановитесь. То же для `schema_enforcement_failed` (Когда output не совпадает со схемой, ниже). На `pause_turn` продолжите ход, не запуская никаких tools.
+3. Всё же охраняйте исключения, которые SDK всё-таки поднимают для JSON, который они вообще не могут разобрать: **Python** поднимает `ValueError` из итератора потока (оберните блок `with client.messages.stream(...)`); **TypeScript** материализует input на `content_block_stop`, поэтому ошибка отвергает то, чего вы в тот момент ждёте: цикл `for await (const event of stream)`, если итерируете события, иначе `await stream.finalMessage()`, поэтому оберните всё потребление потока (итерацию и финальное чтение вместе), как Python-руководство оборачивает весь блок `with`; **tool runners** поднимают ту же ошибку из своей итерации (оберните цикл). Ловите только ту ошибку: перебрасывайте типизированные API-ошибки SDK (`RateLimitError`, `AuthenticationError`, ...), чтобы неудачу auth или rate-limit не приняли за плохой JSON, и ограничьте retries.
+4. Когда валидация падает и у вас всё ещё есть блок `tool_use` (ручной цикл после `finalMessage()` / `get_final_message()`, сырой SSE), не запускайте инструмент; верните сырой текст Claude как ошибочный результат, чтобы он мог повторить:
 
 ```json
 {
@@ -82,67 +82,67 @@ Tool runner: Python `@beta_tool(eager_input_streaming=True)` passes it through. 
 }
 ```
 
-When the SDK raised before the block completed (Python stream, either tool runner), there is no `tool_use_id` to answer, so re-issue the request instead.
+Когда SDK поднял до того, как блок завершился (Python stream, любой tool runner), нет `tool_use_id`, на который отвечать, поэтому переиздайте запрос вместо этого.
 
-Build that wrapper with the JSON library (not string concatenation) so quotes in the bad input are escaped. With the buffered default the server would have delivered the same broken parameter as a single string value instead; eager mode moves that failure to the client, it does not create it.
+Соберите ту обёртку библиотекой JSON (не конкатенацией строк), чтобы кавычки в плохом input экранировались. С буферизованным default сервер доставил бы тот же сломанный параметр как одно строковое значение вместо этого; eager mode переносит ту неудачу на клиента, не создаёт её.
 
-**Availability:** Claude API, Claude Platform on AWS, Claude Models on Google Cloud (Anthropic managed), Amazon Bedrock, Vertex AI, and Microsoft Foundry for all models (`shared/platform-availability.md`). Older Amazon Bedrock deployments (Opus 4.5 / 4.6, Sonnet 4.0 / 4.5, Haiku 4.5) have returned 400 on the field - drop it there if they do. Any proxy or gateway in front of the API may likewise reject it; if the user's code points at a custom `base_url`, leave it off unless they confirm the upstream is the real API.
+**Доступность:** Claude API, Claude Platform on AWS, Claude Models on Google Cloud (Anthropic managed), Amazon Bedrock, Vertex AI и Microsoft Foundry для всех моделей (`shared/platform-availability.md`). Более старые развёртывания Amazon Bedrock (Opus 4.5 / 4.6, Sonnet 4.0 / 4.5, Haiku 4.5) возвращали 400 на поле: снимите его там, если так. Любой прокси или шлюз перед API может так же его отвергнуть; если код пользователя указывает на кастомный `base_url`, оставьте его выключенным, пока они не подтвердят, что upstream это настоящий API.
 
 ---
 
-### Tool Choice Options
+### Варианты Tool Choice
 
-Control when Claude uses tools:
+Управляйте, когда Claude использует tools:
 
 | Value                             | Behavior                                      |
 | --------------------------------- | --------------------------------------------- |
-| `{"type": "auto"}`                | Claude decides whether to use tools (default) |
-| `{"type": "any"}`                 | Claude must use at least one tool             |
-| `{"type": "tool", "name": "..."}` | Claude must use the specified tool            |
-| `{"type": "none"}`                | Claude cannot use tools                       |
+| `{"type": "auto"}`                | Claude решает, использовать ли tools (default) |
+| `{"type": "any"}`                 | Claude должен использовать хотя бы один инструмент             |
+| `{"type": "tool", "name": "..."}` | Claude должен использовать указанный инструмент            |
+| `{"type": "none"}`                | Claude не может использовать tools                       |
 
-Any `tool_choice` value can also include `"disable_parallel_tool_use": true` to force Claude to use at most one tool per response. By default, Claude may request multiple tool calls in a single response.
+Любое значение `tool_choice` также может включать `"disable_parallel_tool_use": true`, чтобы заставить Claude использовать не больше одного инструмента на ответ. По умолчанию Claude может запросить несколько вызовов tools в одном ответе.
 
-**Claude Fable 5.2, Claude Mythos 5.2, Claude Fable 5.1, Claude Mythos 5.1, Claude Opus 5.6, Claude Opus 5.5, Claude Sonnet 5.6, and Claude Sonnet 5.5 reject forced tool use:** `{"type": "any"}` and `{"type": "tool", "name": ...}` return a 400 there (`tool_choice: type "tool" and "any" are not supported for this model.` - on `count_tokens` and Batches too). It is a model-specific restriction (Claude Fable 5 and Claude Opus 5 accept them). Because `auto` does not guarantee a call, check that one was made and retry if it wasn't. Use `{"type": "auto"}` and state the expectation in the prompt ("Use the get_weather tool to answer") - `strict: true` on the tool keeps the arguments schema-valid when `stop_reason` is `tool_use` - or structured outputs (`output_config.format`) when the forced call only existed to extract JSON. `auto` and `none` are unaffected; `disable_parallel_tool_use` with `auto` still means at most one call (the "exactly one" combination with `any`/`tool` is gone). Combining `tool_choice` `any` with `strict: true` applies only on models that support forced tool use. See `shared/model-migration.md` -> Migrating to Claude Fable 5.1 from Claude Fable 5.
+**Claude Fable 5.2, Claude Mythos 5.2, Claude Fable 5.1, Claude Mythos 5.1, Claude Opus 5.6, Claude Opus 5.5, Claude Sonnet 5.6 и Claude Sonnet 5.5 отвергают принудительное использование tools:** `{"type": "any"}` и `{"type": "tool", "name": ...}` возвращают 400 там (`tool_choice: type "tool" and "any" are not supported for this model.`: на `count_tokens` и Batches тоже). Это ограничение на модель (Claude Fable 5 и Claude Opus 5 их принимают). Поскольку `auto` не гарантирует вызов, проверьте, что он был сделан, и повторите, если нет. Используйте `{"type": "auto"}` и заявите ожидание в промпте ("Use the get_weather tool to answer"): `strict: true` на инструменте держит аргументы валидными по схеме, когда `stop_reason` это `tool_use`, или structured outputs (`output_config.format`), когда принудительный вызов существовал только чтобы извлечь JSON. `auto` и `none` не затронуты; `disable_parallel_tool_use` с `auto` всё ещё значит не больше одного вызова (комбинация "exactly one" с `any`/`tool` ушла). Комбинирование `tool_choice` `any` с `strict: true` применяется только на моделях, которые поддерживают принудительное использование tools. См. `shared/model-migration.md` -> Migrating to Claude Fable 5.1 from Claude Fable 5.
 
 ---
 
 ### Tool Runner vs Manual Loop
 
-**Tool Runner (Recommended over the manual loop):** The SDK's tool runner handles the agentic loop automatically - it calls the API, detects tool use requests, executes your tool functions, feeds results back to Claude, and repeats until Claude stops calling tools. Available in Python, TypeScript, Java, Go, Ruby, PHP, and C# SDKs (beta); in Rust, use the manual loop. Those seven SDKs also turn an MCP server's tools into runner tools, so don't write that bridge - see `{lang}/claude-api/tool-use.md`. **Default to the tool runner** for any custom-tool agent on the Messages API, unless it needs human-in-the-loop approval, custom logging or conditional execution (Manual Agentic Loop, below). Async tools (a slow tool call answered right away with `status: "running"`) are another exception: the tool runner doesn't support them, so write the loop yourself from `shared/async-tools.md`.
+**Tool Runner (рекомендуется вместо ручного цикла):** tool runner SDK обрабатывает агентный цикл автоматически: он вызывает API, детектирует запросы tool use, исполняет ваши функции tools, подаёт результаты обратно Claude и повторяет, пока Claude не перестанет вызывать tools. Доступен в SDK Python, TypeScript, Java, Go, Ruby, PHP и C# (beta); в Rust используйте ручной цикл. Те семь SDK также превращают tools MCP-сервера в runner tools, поэтому не пишите тот мост: см. `{lang}/claude-api/tool-use.md`. **По умолчанию используйте tool runner** для любого агента с кастомными tools на Messages API, если ему не нужны human-in-the-loop одобрение, кастомное логирование или условное исполнение (Manual Agentic Loop, ниже). Async tools (медленный вызов инструмента, отвеченный сразу с `status: "running"`) это ещё одно исключение: tool runner их не поддерживает, поэтому напишите цикл сами по `shared/async-tools.md`.
 
-**The tool runner is not a black box.** Each iteration yields the assistant message *before* the tools run and lets you intervene, so many control needs are covered without hand-writing the loop:
+**Tool runner не чёрный ящик.** Каждая итерация выдаёт сообщение assistant *до* того, как tools запускаются, и позволяет вам вмешаться, поэтому многие потребности управления покрыты без ручного написания цикла:
 
-- **Error interception** - inspect the tool result before it returns to Claude (`generate_tool_call_response()` / `generateToolResponse()`); stop early or handle it yourself.
-- **Result modification** - mutate the tool result before it goes back (e.g. add `cache_control` for prompt caching, or transform the output).
-- **Per-turn retries / param changes** - e.g. bump `max_tokens` and re-run a truncated turn; bound the whole loop with `max_iterations`.
-- **Streaming and compaction** are both supported. For compaction, use server-side compaction (beta `compact-2026-01-12`, a `compact_20260112` edit in `context_management`), or compact when you choose with `compact_before_next_turn()` (`anthropic` 1.7.0 and later) / `compactBeforeNextTurn()` (`@anthropic-ai/sdk` 0.127.0 and later); these two need the beta `compact-2026-09-04` instead, and the Availability section of `https://platform.claude.com/docs/en/build-with-claude/compaction-on-demand` names its models and platforms. The runner's old client-side compaction option is gone from Python 1.0.0 and from the TypeScript and Ruby releases that send API version `2026-10-21`.
-- **Human-in-the-loop approval / gating** - the exception: use the manual loop (below). If you stay on the runner, gate inside the tool's run function (return a "user declined" result instead of executing), which works in every SDK. In some SDKs you can also deny a call from the loop (a take-over): inspect the tool call in the yielded message, then send the assistant message and a `tool_result` for every call yourself. Limit the number of turns. **In Python and C# the function still runs after a take-over, and Go has no take-over**, so gate inside the function there (table below).
+- **Перехват ошибок**: осмотрите результат инструмента до того, как он вернётся Claude (`generate_tool_call_response()` / `generateToolResponse()`); остановитесь рано или обработайте его сами.
+- **Модификация результата**: мутируйте результат инструмента до того, как он уйдёт обратно (например, добавьте `cache_control` для prompt caching, или трансформируйте output).
+- **Retry на ход / смена params**: например, поднимите `max_tokens` и снова гоните обрезанный ход; ограничьте весь цикл через `max_iterations`.
+- **Стриминг и compaction** оба поддерживаются. Для compaction используйте серверную compaction (бета `compact-2026-01-12`, правка `compact_20260112` в `context_management`), или компактируйте когда выберете через `compact_before_next_turn()` (`anthropic` 1.7.0 и новее) / `compactBeforeNextTurn()` (`@anthropic-ai/sdk` 0.127.0 и новее); эти два нуждаются в бете `compact-2026-09-04` вместо этого, и раздел Availability `https://platform.claude.com/docs/en/build-with-claude/compaction-on-demand` называет её модели и платформы. Старая клиентская опция compaction runner ушла из Python 1.0.0 и из релизов TypeScript и Ruby, которые шлют версию API `2026-10-21`.
+- **Human-in-the-loop одобрение / gating**: исключение: используйте ручной цикл (ниже). Если остаётесь на runner, гейтьте внутри run-функции инструмента (верните результат "user declined" вместо исполнения), что работает в каждом SDK. В некоторых SDK вы также можете отвергнуть вызов из цикла (take-over): осмотрите вызов инструмента в выданном сообщении, затем сами пошлите сообщение assistant и `tool_result` для каждого вызова. Ограничьте число ходов. **В Python и C# функция всё ещё выполняется после take-over, и у Go нет take-over**, поэтому гейтьте внутри функции там (таблица ниже).
 
-These hooks are SDK helper features, not separate API parameters. Each `{lang}/claude-api/tool-use.md` shows that SDK's approval gate; other helper names are in the per-language SDK repo listed in `shared/live-sources.md` -> *Anthropic SDK Repositories*.
+Эти хуки это функции SDK helper, не отдельные параметры API. Каждый `{lang}/claude-api/tool-use.md` показывает approval gate того SDK; другие имена helper в репозитории SDK на язык, перечисленном в `shared/live-sources.md` -> *Anthropic SDK Repositories*.
 
 | SDK | Take over from the loop | Does that stop the function? |
 |---|---|---|
-| TypeScript | `runner.pushMessages({ role: "assistant", content: message.content }, { role: "user", content: toolResults })` | Yes, if you push a `tool_result` for every call. If you push only the assistant turn, the tools still run |
-| Java | `runner.setNextParams(...)` | Yes |
-| PHP | `$runner->pushMessages(['role' => 'assistant', 'content' => $message->content], ['role' => 'user', 'content' => $toolResults])` | Yes, if you push a `tool_result` for every call. If you push only the assistant turn, the tools still run |
-| Ruby | `runner.feed_messages({ role: "assistant", content: message.content }, { role: "user", content: tool_results })` inside `each_message` | Yes, but `max_iterations` doesn't count those turns, so count them yourself |
-| Python | `runner.append_messages(message, tool_results)` | No: the function runs; leaving the loop (`break`) stops it, but the call stays pending, so call `runner.close()` before you leave |
-| C# | `runner.PushMessages(...)` | No: gate in `Run` and return a "user declined" result |
-| Go | None: `AppendMessages` doesn't take over | No: gate in the tool's handler |
+| TypeScript | `runner.pushMessages({ role: "assistant", content: message.content }, { role: "user", content: toolResults })` | Да, если вы push'ите `tool_result` для каждого вызова. Если push'ите только ход assistant, tools всё ещё выполняются |
+| Java | `runner.setNextParams(...)` | Да |
+| PHP | `$runner->pushMessages(['role' => 'assistant', 'content' => $message->content], ['role' => 'user', 'content' => $toolResults])` | Да, если вы push'ите `tool_result` для каждого вызова. Если push'ите только ход assistant, tools всё ещё выполняются |
+| Ruby | `runner.feed_messages({ role: "assistant", content: message.content }, { role: "user", content: tool_results })` внутри `each_message` | Да, но `max_iterations` не считает те ходы, поэтому считайте их сами |
+| Python | `runner.append_messages(message, tool_results)` | Нет: функция выполняется; выход из цикла (`break`) её останавливает, но вызов остаётся pending, поэтому вызовите `runner.close()` до выхода |
+| C# | `runner.PushMessages(...)` | Нет: гейтьте в `Run` и верните результат "user declined" |
+| Go | Нет: `AppendMessages` не делает take-over | Нет: гейтьте в handler инструмента |
 
-**Don't drop to a manual loop because of these misconceptions:**
+**Не падайте до ручного цикла из-за этих заблуждений:**
 
-- The tool runner does not require Zod/Pydantic - `betaTool()` (TS) and `@beta_tool` (Python) accept raw JSON Schema; other SDKs use plain structs/maps/classes.
-- The runner makes detecting the final turn *easier*, not harder - iteration ends when Claude stops calling tools, and the last yielded message is the final response. Most SDKs also offer a one-shot variant (`runner.until_done()` / `runner.runUntilDone()` / `RunToCompletion()`).
+- Tool runner не требует Zod/Pydantic: `betaTool()` (TS) и `@beta_tool` (Python) принимают сырой JSON Schema; другие SDK используют простые struct/maps/классы.
+- Runner делает детектирование финального хода *проще*, не сложнее: итерация заканчивается, когда Claude перестаёт вызывать tools, и последнее выданное сообщение это финальный ответ. Большинство SDK также предлагают one-shot вариант (`runner.until_done()` / `runner.runUntilDone()` / `RunToCompletion()`).
 
-**Manual Agentic Loop:** Use this for human-in-the-loop approval, custom logging, or conditional execution, as the tool runner page recommends (`https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-runner.md`). Also reach for it when you want to own the *entire* loop - you need control the runner does not expose (e.g., a custom transport, request shapes the SDK cannot build, per-token streaming on SDKs whose runner does not support it), you'd rather not take the beta dependency, or your control flow doesn't fit the runner's per-turn hooks (e.g. interleaving unrelated work mid-loop). Error interception and result modification don't require it - the tool runner covers those (above). Loop while `stop_reason` is `tool_use` or `pause_turn` (or `compaction`, if you set `pause_after_compaction`), run tools only at `tool_use`, append those turns' full `response.content` to preserve tool_use blocks, and ensure each `tool_result` includes the matching `tool_use_id`.
+**Manual Agentic Loop:** Используйте это для human-in-the-loop одобрения, кастомного логирования или условного исполнения, как рекомендует страница tool runner (`https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-runner.md`). Также тянитесь к нему, когда хотите владеть *всем* циклом: вам нужен контроль, который runner не открывает (например, кастомный transport, формы запросов, которые SDK не может собрать, per-token стриминг на SDK, чей runner его не поддерживает), вы предпочитаете не брать beta-зависимость, или ваш control flow не влезает в per-turn хуки runner (например, переплетение несвязанной работы посреди цикла). Перехват ошибок и модификация результата его не требуют: tool runner их покрывает (выше). Цикл, пока `stop_reason` это `tool_use` или `pause_turn` (или `compaction`, если задали `pause_after_compaction`), запускайте tools только на `tool_use`, добавляйте полный `response.content` тех ходов, чтобы сохранить блоки tool_use, и следите, чтобы каждый `tool_result` включал совпадающий `tool_use_id`.
 
-**Async tools need the manual loop**, and their loop doesn't stop at `end_turn` while a call is running, so that it can send the call's result. See `shared/async-tools.md`.
+**Async tools нуждаются в ручном цикле**, и их цикл не останавливается на `end_turn`, пока вызов работает, чтобы он мог послать результат вызова. См. `shared/async-tools.md`.
 
-**Async tools and preserved thinking:** Running results and late results pass the prefix check. Some edits can fail it, such as these: adding the wait tool entry or editing it; editing a result that comes before a response with a thinking block; after a compaction summary, dropping or editing a call that was still running at that point or the call's latest result before it. The outcome of a failed prefix check depends on the model (`shared/preserved-thinking-migration.md`).
+**Async tools и preserved thinking:** Running results и late results проходят проверку префикса. Некоторые правки могут её уронить, такие как эти: добавление записи wait-инструмента или её правка; правка результата, который идёт перед ответом с блоком thinking; после суммаризации compaction, сброс или правка вызова, который ещё работал в тот момент, или последнего результата вызова перед ним. Исход упавшей проверки префикса зависит от модели (`shared/preserved-thinking-migration.md`).
 
-**Stop reasons for server-side tools:** When using server-side tools (code execution, web search, etc.), the API runs a server-side sampling loop. If this loop reaches its iteration limit, the response will have `stop_reason: "pause_turn"`. To continue, append the response to `messages` as a new assistant message, unchanged, and make another API request - the server will resume where it left off. Keep every paused response: a later response can open with the result of a tool call from an earlier one, and the API returns a 400 if that tool call is missing. Do NOT add an extra user message like "Continue." - the API detects the trailing `server_tool_use` block and knows to resume automatically.
+**Stop reasons для серверных tools:** При использовании серверных tools (code execution, web search и т.д.) API гоняет серверный sampling loop. Если этот цикл достигает своего лимита итераций, ответ будет иметь `stop_reason: "pause_turn"`. Чтобы продолжить, добавьте ответ к `messages` как новое сообщение assistant, без изменений, и сделайте ещё один API-запрос: сервер продолжит с места, где остановился. Держите каждый паузивший ответ: более поздний ответ может открыться результатом вызова инструмента из более раннего, и API возвращает 400, если того вызова инструмента нет. НЕ добавляйте лишнее сообщение пользователя вроде "Continue.": API детектирует хвостовой блок `server_tool_use` и знает, что нужно продолжить автоматически.
 
 ```python
 # Put this block right after every request, before other stop_reason checks
@@ -159,43 +159,43 @@ if response.stop_reason == "pause_turn":
     raise RuntimeError("giving up: turn still paused after 5 resumes")
 ```
 
-**Note:** the Python and TypeScript tool runners resume `pause_turn` by themselves from `anthropic` 1.1.0 and `@anthropic-ai/sdk` 0.121.0, and each resume counts toward `max_iterations`. Earlier releases end the runner on a paused turn and return it as the final message, with no error; handle `pause_turn` in a manual loop there. See each language's `tool-use.md`.
+**Заметка:** tool runners Python и TypeScript сами продолжают `pause_turn` с `anthropic` 1.1.0 и `@anthropic-ai/sdk` 0.121.0, и каждое продолжение засчитывается в `max_iterations`. Более ранние релизы заканчивают runner на паузившем ходе и возвращают его как финальное сообщение, без ошибки; обрабатывайте `pause_turn` в ручном цикле там. См. `tool-use.md` каждого языка.
 
-If your loop already handles `pause_turn` by appending the response and sending the request again, as the Python, TypeScript, C#, Go and PHP loops in `{lang}/claude-api/tool-use.md` do, you don't need the block above, but still cap its resumes. In a manual loop, once a response has a `container` (code execution, including the web tools' dynamic filtering), send the last `container.id` you received as `container` on every later request. A later response may have no `container`: keep the ID you have. Without it, the resumed turn runs in a new container and files written before the pause are gone. With Skills, send `container={"id": <id>, "skills": [...]}`. For the full guide, see: `https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons`
+Если ваш цикл уже обрабатывает `pause_turn`, добавляя ответ и снова отправляя запрос, как делают циклы Python, TypeScript, C#, Go и PHP в `{lang}/claude-api/tool-use.md`, вам не нужен блок выше, но всё же ограничьте его продолжения. В ручном цикле, когда ответ имеет `container` (code execution, включая динамическую фильтрацию web-инструментов), шлите последний полученный `container.id` как `container` на каждом более позднем запросе. Более поздний ответ может не иметь `container`: держите ID, который у вас есть. Без него продолженный ход работает в новом контейнере, и файлы, записанные до паузы, пропали. Со Skills шлите `container={"id": <id>, "skills": [...]}`. Для полного руководства см.: `https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons`
 
-> **Security:** The tool runner executes your tool functions automatically whenever Claude requests them. For tools with side effects (sending emails, modifying databases, financial transactions), validate inputs and gate destructive operations behind human approval. Use the manual loop for this, and gate inline before calling the function. If you already use the tool runner, gate as described under Tool Runner vs Manual Loop.
-
----
-
-### Handling Tool Results
-
-When Claude uses a tool, the response contains a `tool_use` block. You must:
-
-1. Execute the tool with the provided input
-2. Send the result back in a `tool_result` message
-3. Continue the conversation
-
-**Error handling in tool results:** When a tool execution fails, set `"is_error": true` and provide an informative error message. Claude will typically acknowledge the error and either try a different approach or ask for clarification.
-
-**Multiple tool calls:** Claude can request multiple tools in a single response. Handle them all before continuing - send all results back in a single `user` message. With async tools, a slow call's result in that message is a running result, and its outcome follows in a later message (`shared/async-tools.md`).
+> **Безопасность:** Tool runner исполняет ваши функции tools автоматически всякий раз, когда Claude их запрашивает. Для tools с побочными эффектами (отправка писем, изменение баз, финансовые транзакции) валидируйте входы и гейтьте деструктивные операции за человеческим одобрением. Используйте для этого ручной цикл и гейтьте inline до вызова функции. Если уже используете tool runner, гейтьте как описано в Tool Runner vs Manual Loop.
 
 ---
 
-## Server-Side Tools: Code Execution
+### Обработка результатов tools
 
-The code execution tool lets Claude run code in a secure, sandboxed container. Unlike user-defined tools, server-side tools run on Anthropic's infrastructure - you don't execute anything client-side. Just include the tool definition and Claude handles the rest.
+Когда Claude использует инструмент, ответ содержит блок `tool_use`. Вы должны:
 
-### Key Facts
+1. Исполнить инструмент с данным input
+2. Послать результат обратно в сообщении `tool_result`
+3. Продолжить разговор
 
-- Runs in an isolated container (1 CPU, 5 GiB RAM, 5 GiB disk)
-- No internet access (fully sandboxed)
-- Python 3.11 with data science libraries pre-installed
-- Containers persist for 30 days and can be reused across requests
-- Free when used with web search/web fetch tools; otherwise $0.05/hour after 1,550 free hours/month per organization
+**Обработка ошибок в результатах tools:** Когда исполнение инструмента падает, поставьте `"is_error": true` и дайте информативное сообщение об ошибке. Claude обычно признает ошибку и либо попробует другой подход, либо спросит уточнения.
 
-### Tool Definition
+**Несколько вызовов tools:** Claude может запросить несколько tools в одном ответе. Обработайте их все до продолжения: пошлите все результаты обратно в одном сообщении `user`. С async tools результат медленного вызова в том сообщении это running result, и его исход следует в более позднем сообщении (`shared/async-tools.md`).
 
-The tool requires no schema - just declare it in the `tools` array:
+---
+
+## Серверные tools: Code Execution
+
+Инструмент code execution позволяет Claude запускать код в защищённом, изолированном контейнере. В отличие от tools, определённых пользователем, серверные tools работают на инфраструктуре Anthropic: вы ничего не исполняете на клиенте. Просто включите определение инструмента, и Claude обработает остальное.
+
+### Ключевые факты
+
+- Работает в изолированном контейнере (1 CPU, 5 GiB RAM, 5 GiB disk)
+- Нет доступа в интернет (полностью в sandbox)
+- Python 3.11 с предустановленными библиотеками data science
+- Контейнеры сохраняются 30 дней и могут переиспользоваться между запросами
+- Бесплатно при использовании с tools web search/web fetch; иначе $0.05/час после 1,550 бесплатных часов/месяц на организацию
+
+### Определение инструмента
+
+Инструменту не нужна схема: просто объявите его в массиве `tools`:
 
 ```json
 {
@@ -204,19 +204,19 @@ The tool requires no schema - just declare it in the `tools` array:
 }
 ```
 
-Claude automatically gains access to `bash_code_execution` (run shell commands) and `text_editor_code_execution` (create/view/edit files).
+Claude автоматически получает доступ к `bash_code_execution` (запуск shell-команд) и `text_editor_code_execution` (создание/просмотр/правка файлов).
 
-### Pre-installed Python Libraries
+### Предустановленные библиотеки Python
 
 - **Data science**: pandas, numpy, scipy, scikit-learn, statsmodels
-- **Visualization**: matplotlib, seaborn
-- **File processing**: openpyxl, xlsxwriter, pillow, pypdf, pdfplumber, python-docx, python-pptx
-- **Math**: sympy, mpmath
-- **Utilities**: tqdm, python-dateutil, pytz, sqlite3
+- **Визуализация**: matplotlib, seaborn
+- **Обработка файлов**: openpyxl, xlsxwriter, pillow, pypdf, pdfplumber, python-docx, python-pptx
+- **Математика**: sympy, mpmath
+- **Утилиты**: tqdm, python-dateutil, pytz, sqlite3
 
-No other packages can be installed at runtime: the container has no internet access.
+Никакие другие пакеты нельзя установить во время исполнения: у контейнера нет доступа в интернет.
 
-### Supported File Types for Upload
+### Поддерживаемые типы файлов для загрузки
 
 | Type   | Extensions                         |
 | ------ | ---------------------------------- |
@@ -224,29 +224,29 @@ No other packages can be installed at runtime: the container has no internet acc
 | Images | JPEG, PNG, GIF, WebP               |
 | Text   | .txt, .md, .py, .js, etc.          |
 
-### Container Reuse
+### Переиспользование контейнера
 
-Reuse containers across requests to maintain state (files, and Python variables with programmatic tool calling). Extract `container.id` from a response and pass it to subsequent requests.
+Переиспользуйте контейнеры между запросами, чтобы держать состояние (файлы, и переменные Python при programmatic tool calling). Извлеките `container.id` из ответа и передайте его последующим запросам.
 
-### Response Structure
+### Структура ответа
 
-The response contains interleaved text and tool result blocks:
+Ответ содержит чередующиеся текстовые блоки и блоки результатов tools:
 
-- `text` - Claude's explanation
-- `server_tool_use` - What Claude is doing
-- `bash_code_execution_tool_result` - Code execution output (check `return_code` for success/failure)
-- `code_execution_tool_result` - Code execution output, possible when another tool in the request lists code execution in its `allowed_callers` (as `web_search_20260209` and later do by default). An `encrypted_code_execution_result` inside it has `encrypted_stdout` instead of `stdout`
-- `text_editor_code_execution_tool_result` - File operation results
+- `text`: объяснение Claude
+- `server_tool_use`: что делает Claude
+- `bash_code_execution_tool_result`: вывод code execution (проверьте `return_code` на успех/неудачу)
+- `code_execution_tool_result`: вывод code execution, возможен, когда другой инструмент в запросе перечисляет code execution в своём `allowed_callers` (как это делают `web_search_20260209` и новее по умолчанию). `encrypted_code_execution_result` внутри него имеет `encrypted_stdout` вместо `stdout`
+- `text_editor_code_execution_tool_result`: результаты файловых операций
 
-> **Security:** Always sanitize filenames with `os.path.basename()` / `path.basename()` before writing downloaded files to disk to prevent path traversal attacks. Write files to a dedicated output directory.
+> **Безопасность:** Всегда санитизируйте имена файлов через `os.path.basename()` / `path.basename()` до записи скачанных файлов на диск, чтобы предотвратить атаки path traversal. Пишите файлы в выделенный каталог вывода.
 
 ---
 
-## Server-Side Tools: Web Search and Web Fetch
+## Серверные tools: Web Search и Web Fetch
 
-Web search and web fetch let Claude search the web and retrieve page content. They run server-side - just include the tool definitions and Claude handles queries, fetching, and result processing automatically.
+Web search и web fetch позволяют Claude искать в вебе и получать содержимое страницы. Они работают на стороне сервера: просто включите определения tools, и Claude сам обрабатывает запросы, fetch и обработку результатов.
 
-### Tool Definitions
+### Определения tools
 
 ```json
 [
@@ -255,9 +255,9 @@ Web search and web fetch let Claude search the web and retrieve page content. Th
 ]
 ```
 
-### Dynamic Filtering (Claude 4.6 and later models, Fable and Mythos included)
+### Dynamic Filtering (модели Claude 4.6 и новее, включая Fable и Mythos)
 
-`web_search_20260209`, `web_fetch_20260209` and later versions support **dynamic filtering** - Claude writes and executes code to filter search results before they reach the context window, improving accuracy and token efficiency. Dynamic filtering is built into these tool versions and activates automatically; you do not need to separately declare the `code_execution` tool or pass any beta header. `web_fetch_20260309` and later also accept `use_cache: false` to bypass the fetch cache - use it only when the user asks for fresh content or the page changes quickly.
+`web_search_20260209`, `web_fetch_20260209` и более поздние версии поддерживают **dynamic filtering**: Claude пишет и исполняет код, чтобы отфильтровать результаты поиска до того, как они достигнут окна контекста, улучшая точность и эффективность токенов. Dynamic filtering встроен в эти версии tools и активируется автоматически; вам не нужно отдельно объявлять инструмент `code_execution` или передавать какой-либо beta header. `web_fetch_20260309` и новее также принимают `use_cache: false`, чтобы обойти кэш fetch: используйте его только когда пользователь просит свежее содержимое или страница быстро меняется.
 
 ```json
 {
@@ -268,39 +268,39 @@ Web search and web fetch let Claude search the web and retrieve page content. Th
 }
 ```
 
-Without dynamic filtering, the previous `web_search_20250305` version is also available.
+Без dynamic filtering также доступна предыдущая версия `web_search_20250305`.
 
-> **Note:** When your application also needs code execution for its own purposes (data analysis, file processing, visualization), include `code_execution_20260120` or later alongside web tools dated `_20260209` or later; the API rejects older code execution versions alongside them.
+> **Заметка:** Когда вашему приложению также нужен code execution для собственных целей (анализ данных, обработка файлов, визуализация), включите `code_execution_20260120` или новее рядом с web-инструментами с датой `_20260209` или новее; API отвергает более старые версии code execution рядом с ними.
 
 ---
 
-## Server-Side Tools: Programmatic Tool Calling
+## Серверные tools: Programmatic Tool Calling
 
-With standard tool use, each tool call is a round trip: Claude calls, the result enters Claude's context, Claude reasons, then calls the next tool. Chained calls accumulate latency and tokens - most of that intermediate data is never needed again.
+При стандартном tool use каждый вызов инструмента это round trip: Claude вызывает, результат входит в контекст Claude, Claude рассуждает, затем вызывает следующий инструмент. Цепочки вызовов накапливают задержку и токены: большая часть тех промежуточных данных больше никогда не нужна.
 
-Programmatic tool calling lets Claude compose those calls into a script. The script runs in the code execution container; when it invokes a tool, the container pauses, the call executes, and the result returns to the running code (not to Claude's context). The script processes it with normal control flow. Only the final output returns to Claude. Use it when chaining many tool calls or when intermediate results are large and should be filtered before reaching the context window.
+Programmatic tool calling позволяет Claude составить те вызовы в скрипт. Скрипт работает в контейнере code execution; когда он вызывает инструмент, контейнер паузит, вызов исполняется, и результат возвращается работающему коду (не в контекст Claude). Скрипт обрабатывает его обычным control flow. Только финальный output возвращается Claude. Используйте, когда цепочка многих вызовов tools или когда промежуточные результаты большие и должны быть отфильтрованы до того, как достичь окна контекста.
 
-For full documentation, fetch:
+Для полной документации загрузите:
 
 - URL: `https://platform.claude.com/docs/en/agents-and-tools/tool-use/programmatic-tool-calling`
 
 ---
 
-## Server-Side Tools: Tool Search
+## Серверные tools: Tool Search
 
-The tool search tool lets Claude dynamically discover tools from large libraries without loading all definitions into the context window. Use it when you have many tools but only a few are relevant to any given request. Discovered tool schemas are appended to the request, not swapped in - this preserves the prompt cache (see `agent-design.md` §Caching for Agents).
+Инструмент поиска tools позволяет Claude динамически обнаруживать tools из больших библиотек, не загружая все определения в окно контекста. Используйте, когда у вас много tools, но только несколько релевантны любому данному запросу. Обнаруженные схемы tools добавляются к запросу, не подменяются: это сохраняет prompt cache (см. `agent-design.md` §Caching for Agents).
 
-For full documentation, fetch:
+Для полной документации загрузите:
 
 - URL: `https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool`
 
 ---
 
-## Mid-conversation tool changes (Beta)
+## Смены tools посреди разговора (Beta)
 
-**Beta header `inline-tools-2026-09-15` (by value or by reference) or `mid-conversation-tool-changes-2026-07-01` (by reference; the only one on Bedrock Mantle and Vertex); Claude Opus 5, Claude Opus 5.6, Claude Opus 5.5, Claude Opus 4.8, Claude Fable 5, Claude Fable 5.1, Claude Fable 5.2, Claude Mythos 5, Claude Mythos 5.1, Claude Mythos 5.2, Claude Sonnet 5.6, Claude Sonnet 5.5, and Claude Haiku 5.5 - not Claude Sonnet 5; availability: `shared/platform-availability.md`.** Normally `tools` is fixed for a conversation's lifetime - editing it changes the very front of the prompt prefix and invalidates the entire cache (see `prompt-caching.md` § Invalidation hierarchy). This feature lets you add and remove tools between turns while the cached prefix survives.
+**Beta header `inline-tools-2026-09-15` (по значению или по ссылке) или `mid-conversation-tool-changes-2026-07-01` (по ссылке; единственный на Bedrock Mantle и Vertex); Claude Opus 5, Claude Opus 5.6, Claude Opus 5.5, Claude Opus 4.8, Claude Fable 5, Claude Fable 5.1, Claude Fable 5.2, Claude Mythos 5, Claude Mythos 5.1, Claude Mythos 5.2, Claude Sonnet 5.6, Claude Sonnet 5.5 и Claude Haiku 5.5, не Claude Sonnet 5; доступность: `shared/platform-availability.md`.** Обычно `tools` фиксирован на жизнь разговора: его правка меняет самый перед префикса промпта и инвалидирует весь кэш (см. `prompt-caching.md` § Invalidation hierarchy). Эта функция позволяет добавлять и снимать tools между ходами, пока кэшированный префикс выживает.
 
-Both operations are content blocks on a `{"role": "system", ...}` message appended to `messages[]`. On the Claude API, Claude Platform on AWS, Claude Models on Google Cloud (Anthropic managed) and Microsoft Foundry, `inline-tools-2026-09-15` covers these changes too, and a `tool_addition` can carry a full definition instead (below). These examples name a tool with a `tool_reference`:
+Обе операции это content blocks на сообщении `{"role": "system", ...}`, добавленном к `messages[]`. На Claude API, Claude Platform on AWS, Claude Models on Google Cloud (Anthropic managed) и Microsoft Foundry `inline-tools-2026-09-15` покрывает эти смены тоже, и `tool_addition` может нести полное определение вместо этого (ниже). Эти примеры называют инструмент через `tool_reference`:
 
 ```python
 # Removal - must sit immediately before an assistant message, or last in messages.
@@ -314,7 +314,7 @@ Both operations are content blocks on a `{"role": "system", ...}` message append
 ]}
 ```
 
-**A tool you add by reference must already be declared in `tools[]`, with `"defer_loading": True` if it starts hidden.** Deferred tools are known to the request but not loaded into the model's context until a `tool_addition` surfaces them:
+**Инструмент, который вы добавляете по ссылке, должен уже быть объявлен в `tools[]`, с `"defer_loading": True`, если он стартует скрытым.** Deferred tools известны запросу, но не загружены в контекст модели, пока `tool_addition` их не покажет:
 
 ```python
 tools = [
@@ -326,25 +326,25 @@ tools = [
 ]
 ```
 
-**To change a tool's definition**, under `inline-tools-2026-09-15` (Claude API, Claude Platform on AWS, Claude Models on Google Cloud (Anthropic managed), Microsoft Foundry) send a `tool_addition` whose `tool` is `{"type": "tool_definition", "definition": {...}}`: it replaces the earlier definition of that name from there on, and `tools[]` stays as first sent (`shared/preserved-thinking-migration/causes.md`). During the beta, the computer use and browser use tools can't be defined this way: declare those in `tools` and add them by reference. Without that beta, no block can change a tool under the same name: keep each tool's text frozen for the conversation and roll new text out in a new conversation. Editing the entry in `tools[]` restarts the cache and invalidates earlier thinking blocks: sending them back returns a 400 on every account on Claude Opus 5.6, Claude Sonnet 5.6, Claude Fable 5.2 and Claude Mythos 5.2, and possibly on other models that run the check (`shared/error-codes.md`).
+**Чтобы сменить определение инструмента**, под `inline-tools-2026-09-15` (Claude API, Claude Platform on AWS, Claude Models on Google Cloud (Anthropic managed), Microsoft Foundry) пошлите `tool_addition`, чей `tool` это `{"type": "tool_definition", "definition": {...}}`: он заменяет более раннее определение того имени с того места, и `tools[]` остаётся как впервые отправлен (`shared/preserved-thinking-migration/causes.md`). Во время беты tools computer use и browser use нельзя так определить: объявите их в `tools` и добавьте по ссылке. Без той беты никакой блок не может сменить инструмент под тем же именем: держите текст каждого инструмента замороженным на разговор и выкатывайте новый текст в новом разговоре. Правка записи в `tools[]` перезапускает кэш и инвалидирует более ранние блоки thinking: отправка их обратно возвращает 400 на каждом аккаунте на Claude Opus 5.6, Claude Sonnet 5.6, Claude Fable 5.2 и Claude Mythos 5.2, и возможно на других моделях, которые гоняют проверку (`shared/error-codes.md`).
 
-> Warning: Earlier previews used a different beta header and different block shapes; both are deprecated. Use `inline-tools-2026-09-15` or `mid-conversation-tool-changes-2026-07-01` with `tool_addition` / `tool_removal`.
+> Предупреждение: Более ранние превью использовали другой beta header и другие формы блоков; оба deprecated. Используйте `inline-tools-2026-09-15` или `mid-conversation-tool-changes-2026-07-01` с `tool_addition` / `tool_removal`.
 
-The SDKs type these blocks on `client.beta.messages`.
+SDK типизируют эти блоки на `client.beta.messages`.
 
-**Choosing between this and tool search:** tool search is for *discovery* - Claude finds what it needs from a large library on its own. Mid-conversation tool changes are for *control* - your application decides the tool set has changed (a mode switch, a resource that became available, a capability you want to revoke) and says so explicitly.
+**Выбор между этим и tool search:** tool search для *обнаружения*: Claude сам находит, что ему нужно, из большой библиотеки. Смены tools посреди разговора для *контроля*: ваше приложение решает, что набор tools изменился (смена режима, ресурс, который стал доступен, способность, которую вы хотите отозвать) и говорит это явно.
 
 ---
 
 ## Agent Skills (Messages API)
 
-Agent Skills package task-specific instructions and files that Claude loads when relevant (e.g., the Anthropic pre-built `pptx`, `xlsx`, `pdf`, `docx` skills). On the **Messages API**, skills are enabled via the `container` parameter alongside the code-execution tool - this is **not** the Managed Agents surface and does **not** use `client.beta.agents` / `sessions` / `environments`. Availability: see `shared/platform-availability.md`.
+Agent Skills упаковывают задаче-специфичные инструкции и файлы, которые Claude загружает, когда релевантно (например, препостроенные Anthropic skills `pptx`, `xlsx`, `pdf`, `docx`). На **Messages API** skills включаются через параметр `container` рядом с инструментом code-execution: это **не** поверхность Managed Agents и **не** использует `client.beta.agents` / `sessions` / `environments`. Доступность: см. `shared/platform-availability.md`.
 
-Required on each request:
+Обязательно на каждом запросе:
 
-1. `client.messages.create(...)` - no beta header.
-2. `container={"skills": [{"type": "anthropic", "skill_id": "<id>", "version": "latest"}]}` - the skills list selects which skills are available inside the execution container.
-3. `tools=[{"type": "code_execution_20260521", "name": "code_execution"}]` - skills execute via code execution in the container.
+1. `client.messages.create(...)`: нет beta header.
+2. `container={"skills": [{"type": "anthropic", "skill_id": "<id>", "version": "latest"}]}`: список skills выбирает, какие skills доступны внутри контейнера исполнения.
+3. `tools=[{"type": "code_execution_20260521", "name": "code_execution"}]`: skills исполняются через code execution в контейнере.
 
 ```python
 response = client.messages.create(
@@ -355,22 +355,22 @@ response = client.messages.create(
 )
 ```
 
-Generated files (`.pptx`, `.xlsx`, ...) are written inside the container; the response carries a file ID for each. Download by passing that ID to the Files API (`client.files.download(file_id)` / `GET /v1/files/{id}/content`).
+Сгенерированные файлы (`.pptx`, `.xlsx`, ...) пишутся внутри контейнера; ответ несёт file ID для каждого. Скачайте, передав тот ID Files API (`client.files.download(file_id)` / `GET /v1/files/{id}/content`).
 
-List available skills via `GET /v1/skills` (no beta header).
+Список доступных skills через `GET /v1/skills` (нет beta header).
 
 ---
 
 ## MCP Connector (Beta)
 
-The MCP connector lets Claude call tools hosted on a remote MCP server directly from the Messages API - Anthropic makes the MCP connection server-side. Requires beta flag `mcp-client-2025-11-20` on `client.beta.messages.create(...)`. Availability: see `shared/platform-availability.md`.
+MCP connector позволяет Claude вызывать tools, хостящиеся на удалённом MCP-сервере, напрямую из Messages API: Anthropic делает MCP-соединение на стороне сервера. Требует beta-флаг `mcp-client-2025-11-20` на `client.beta.messages.create(...)`. Доступность: см. `shared/platform-availability.md`.
 
-**Two parameters are required together:**
+**Два параметра обязательны вместе:**
 
-- `mcp_servers` - array of server connection definitions: `[{"type": "url", "url": "<server URL>", "name": "<server-name>", "authorization_token": "<optional>"}]`
-- `tools` - must include an `mcp_toolset` entry that references the server by name: `[{"type": "mcp_toolset", "mcp_server_name": "<server-name>"}]`
+- `mcp_servers`: массив определений соединений с серверами: `[{"type": "url", "url": "<server URL>", "name": "<server-name>", "authorization_token": "<optional>"}]`
+- `tools`: должен включать запись `mcp_toolset`, которая ссылается на сервер по имени: `[{"type": "mcp_toolset", "mcp_server_name": "<server-name>"}]`
 
-The `mcp_server_name` in the toolset must match a `name` in `mcp_servers`. Keep names short, with only ASCII letters, digits, hyphens and underscores: others can return a 400 on Claude Opus 5.6 and Claude Sonnet 5.6. Omitting the `mcp_toolset` entry is rejected as a validation error - every server in `mcp_servers` must be referenced by exactly one toolset.
+`mcp_server_name` в toolset должен совпадать с `name` в `mcp_servers`. Держите имена короткими, только ASCII-буквы, цифры, дефисы и подчёркивания: другие могут вернуть 400 на Claude Opus 5.6 и Claude Sonnet 5.6. Опущение записи `mcp_toolset` отвергается как ошибка валидации: каждый сервер в `mcp_servers` должен быть сослан ровно одним toolset.
 
 ```python
 client.beta.messages.create(
@@ -382,17 +382,17 @@ client.beta.messages.create(
 )
 ```
 
-**In multi-turn code, pin the tool list.** On Claude Opus 5.6, Claude Sonnet 5.6, Claude Fable 5.2 and Claude Mythos 5.2, a change to a server's tools counts as a history edit, so the next request can return a 400. Send beta `mcp-client-2026-09-15` instead, on every request, and pass each assistant message back unchanged, its `mcp_tool_listing` blocks included; code that reads `content[0]` must skip them. That beta is on the Claude API and Claude Models on Google Cloud (Anthropic managed). Elsewhere, set `thinking.block_binding.prefix_mismatch_behavior: "drop_block"` (beta `thinking-binding-controls-2026-08-01`, where the platform offers it), which drops the affected thinking blocks.
+**В многоходовом коде закрепите список tools.** На Claude Opus 5.6, Claude Sonnet 5.6, Claude Fable 5.2 и Claude Mythos 5.2 смена tools сервера считается правкой истории, поэтому следующий запрос может вернуть 400. Шлите бету `mcp-client-2026-09-15` вместо этого, на каждом запросе, и передавайте каждое сообщение assistant обратно без изменений, включая его блоки `mcp_tool_listing`; код, который читает `content[0]`, должен их пропускать. Та бета на Claude API и Claude Models on Google Cloud (Anthropic managed). Везде ещё задайте `thinking.block_binding.prefix_mismatch_behavior: "drop_block"` (бета `thinking-binding-controls-2026-08-01`, где платформа её предлагает), которая отбрасывает затронутые блоки thinking.
 
-Go uses the typed constant `anthropic.AnthropicBetaMCPClient2025_11_20`; the older `...2025_04_04` constant is deprecated.
+Go использует типизированную константу `anthropic.AnthropicBetaMCPClient2025_11_20`; более старая константа `...2025_04_04` deprecated.
 
-Optional toolset fields: `default_config` (defaults for all tools, e.g. `{"enabled": false}` for allowlist mode) and `configs` (per-tool overrides keyed by tool name).
+Необязательные поля toolset: `default_config` (defaults для всех tools, например `{"enabled": false}` для режима allowlist) и `configs` (override на инструмент, ключуемые по имени инструмента).
 
 ---
 
-## Tool Use Examples
+## Примеры Tool Use
 
-Add `input_examples` to a tool definition to show Claude how to call it: when to include optional parameters, which formats to use, how to structure nested inputs. It is a plain field on the normal `tools` entry, so it needs no beta header and no beta namespace.
+Добавьте `input_examples` к определению инструмента, чтобы показать Claude, как его вызывать: когда включать необязательные параметры, какие форматы использовать, как структурировать вложенные входы. Это обычное поле на обычной записи `tools`, поэтому ему не нужен beta header и не нужно beta-пространство имён.
 
 ```json
 {
@@ -407,39 +407,39 @@ Add `input_examples` to a tool definition to show Claude how to call it: when to
 }
 ```
 
-Validate each example against `input_schema` yourself: the API usually returns a 400 for an invalid one, but not always (for example, it may not check when the schema uses `pattern`). Examples work on user-defined tools and Anthropic-defined client tools, but not on server tools or the computer use and browser use toolsets. They add to prompt tokens: about 100 for an example with a few flat values, about 200 for one with nested objects.
+Валидируйте каждый пример против `input_schema` сами: API обычно возвращает 400 для невалидного, но не всегда (например, может не проверить, когда схема использует `pattern`). Примеры работают на tools, определённых пользователем, и клиентских tools, определённых Anthropic, но не на серверных tools или toolset computer use и browser use. Они добавляют к токенам промпта: около 100 для примера с несколькими плоскими значениями, около 200 для одного с вложенными объектами.
 
-For full documentation, fetch:
+Для полной документации загрузите:
 
 - URL: `https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools.md`
 
 ---
 
-## Client-Side Tools: Computer Use
+## Клиентские tools: Computer Use
 
-Computer use lets Claude interact with a desktop environment (screenshots, mouse, keyboard). It is a client-side tool - your application provides the environment and executes the actions Claude requests; Anthropic processes the screenshots and action requests in real time but does not host the environment or retain the data.
+Computer use позволяет Claude взаимодействовать с desktop-окружением (скриншоты, мышь, клавиатура). Это клиентский инструмент: ваше приложение предоставляет окружение и исполняет действия, которые Claude запрашивает; Anthropic обрабатывает скриншоты и запросы действий в реальном времени, но не хостит окружение и не хранит данные.
 
-Computer use requires a sandboxed computing environment, such as a dedicated virtual machine or container with minimal privileges (`https://platform.claude.com/docs/en/agents-and-tools/tool-use/computer-use-tool#security-considerations`).
+Computer use требует изолированного вычислительного окружения, такого как выделенная виртуальная машина или контейнер с минимальными привилегиями (`https://platform.claude.com/docs/en/agents-and-tools/tool-use/computer-use-tool#security-considerations`).
 
-In Python and TypeScript, start with the SDK's computer toolset class (beta), which parses each action and builds its result: `https://platform.claude.com/docs/en/agents-and-tools/tool-use/browser-use-sdk.md`.
+В Python и TypeScript начните с класса computer toolset SDK (beta), который разбирает каждое действие и собирает его результат: `https://platform.claude.com/docs/en/agents-and-tools/tool-use/browser-use-sdk.md`.
 
-**Two request shapes.** The current one is the **computer toolset** - GA, no beta header (models and platforms: the Computer Use row in `shared/live-sources.md`): one `tools` entry `{"type": "computer_toolset_20260801"}` with **no `name`** and no display dimensions, plus an optional `configs` map to turn member tools off (`{"zoom": {"enabled": false}}`; all 17 members, `zoom` included, are on by default). Claude's calls are `tool_use` blocks whose `name` is the member (`screenshot`, `left_click`, `type`, `zoom`, ...) carrying `"toolset_name": "computer"`, often several per turn; return one `tool_result` per call in the next `user` message, **each echoing `"toolset_name": "computer"`** (only `screenshot` / `zoom` need an image; `OK` suffices for the rest). Coordinates are in the pixel space of the full screenshots you return, also after a `zoom`, and screenshots must already fit the model's image limits. The earlier `computer_20251124` tool (beta `computer-use-2025-11-24`, a `name: "computer"` entry with `display_width_px` / `display_height_px`, actions in `input.action`) keeps working on the models and platforms that offer it, and the two forms can't share a request. **Claude Opus 5.5 accepts only the toolset on the Claude API and Google Cloud**: `computer_20251124` returns a 400 there, and Amazon Bedrock still accepts it (`shared/model-migration.md` -> Migrating to Claude Opus 5.5 -> Breaking change 4 has the request and agent-loop changes; test them on Claude Opus 5, which accepts both). **Claude Sonnet 5.5 accepts only the toolset on the Claude API and Google Cloud** (`computer_20251124` returns a 400 there; Amazon Bedrock still accepts it, and no platform accepts `computer_20250124`) - see `shared/model-migration.md` -> Migrating to Claude Sonnet 5.5 -> Breaking change 4. **Use the toolset on Claude Opus 5.6 and Claude Sonnet 5.6 too**: the earlier tools return a 400, on Amazon Bedrock as well.
+**Две формы запроса.** Текущая это **computer toolset**: GA, нет beta header (модели и платформы: строка Computer Use в `shared/live-sources.md`): одна запись `tools` `{"type": "computer_toolset_20260801"}` **без `name`** и без размеров дисплея, плюс необязательная карта `configs`, чтобы выключать member tools (`{"zoom": {"enabled": false}}`; все 17 членов, включая `zoom`, включены по умолчанию). Вызовы Claude это блоки `tool_use`, чей `name` это член (`screenshot`, `left_click`, `type`, `zoom`, ...), несущие `"toolset_name": "computer"`, часто несколько за ход; верните один `tool_result` на вызов в следующем сообщении `user`, **каждый эхом возвращая `"toolset_name": "computer"`** (только `screenshot` / `zoom` нуждаются в изображении; `OK` достаточно для остальных). Координаты в пиксельном пространстве полных скриншотов, которые вы возвращаете, в том числе после `zoom`, и скриншоты уже должны влезать в лимиты изображений модели. Более ранний инструмент `computer_20251124` (бета `computer-use-2025-11-24`, запись `name: "computer"` с `display_width_px` / `display_height_px`, действия в `input.action`) продолжает работать на моделях и платформах, которые его предлагают, и две формы не могут делить запрос. **Claude Opus 5.5 принимает только toolset на Claude API и Google Cloud**: `computer_20251124` возвращает 400 там, и Amazon Bedrock его всё ещё принимает (`shared/model-migration.md` -> Migrating to Claude Opus 5.5 -> Breaking change 4 имеет изменения запроса и цикла агента; тестируйте их на Claude Opus 5, который принимает оба). **Claude Sonnet 5.5 принимает только toolset на Claude API и Google Cloud** (`computer_20251124` возвращает 400 там; Amazon Bedrock его всё ещё принимает, и никакая платформа не принимает `computer_20250124`): см. `shared/model-migration.md` -> Migrating to Claude Sonnet 5.5 -> Breaking change 4. **Используйте toolset также на Claude Opus 5.6 и Claude Sonnet 5.6**: более ранние tools возвращают 400, на Amazon Bedrock тоже.
 
-**Claude Fable 5.2 and Claude Mythos 5.2 reject `computer_20251124` everywhere except Amazon Bedrock, and `computer_20250124` everywhere.** Wherever computer use is offered, including Claude Platform on AWS for Claude Fable 5.2, they take the toolset.
+**Claude Fable 5.2 и Claude Mythos 5.2 отвергают `computer_20251124` везде кроме Amazon Bedrock, и `computer_20250124` везде.** Везде, где предлагается computer use, включая Claude Platform on AWS для Claude Fable 5.2, они принимают toolset.
 
-For full documentation (member reference, batch actions, scaling, the `computer_20251124` migration steps), fetch:
+Для полной документации (справочник членов, пакетные действия, масштабирование, шаги миграции `computer_20251124`) загрузите:
 
 - URL: `https://platform.claude.com/docs/en/agents-and-tools/tool-use/computer-use-tool.md`
 
 ---
 
-## Client-Side Tools: Browser Use
+## Клиентские tools: Browser Use
 
-The browser use tool lets Claude drive a browser your application runs. In Python and TypeScript, start with the SDK's browser toolset class (beta), which the tool runner can drive: `https://platform.claude.com/docs/en/agents-and-tools/tool-use/browser-use-sdk.md`. The rest of this section is for handling the calls yourself. The tool runs on Claude Opus 4.8 and later, Sonnet 5 and later, Haiku 5.5, and Fable and Mythos models, and isn't available in Managed Agents. It is one `tools` entry, `{"type": "browser_toolset_20260801"}`, with **no `name`** and no beta header. Claude calls the toolset's member tools (`navigate`, `read_page`, `left_click`, `type`, `screenshot`, ...), often several per turn. Each call is a `tool_use` block whose `name` is the member tool, with `"toolset_name": "browser"` and only that tool's parameters in `input`. Run them in order and return one `tool_result` per call in the next `user` message, **each echoing `"toolset_name": "browser"`**; answer every call, or the next request is rejected. If a call fails, return `is_error: true` with a description for that block, stop there, and answer every later call in the turn with `is_error: true` and the exact text `Not executed: an earlier action in this turn failed.`
+Инструмент browser use позволяет Claude управлять браузером, который запускает ваше приложение. В Python и TypeScript начните с класса browser toolset SDK (beta), которым может управлять tool runner: `https://platform.claude.com/docs/en/agents-and-tools/tool-use/browser-use-sdk.md`. Остальная часть этого раздела для обработки вызовов самими собой. Инструмент работает на Claude Opus 4.8 и новее, Sonnet 5 и новее, Haiku 5.5 и моделях Fable и Mythos, и недоступен в Managed Agents. Это одна запись `tools`, `{"type": "browser_toolset_20260801"}`, **без `name`** и без beta header. Claude вызывает member tools toolset (`navigate`, `read_page`, `left_click`, `type`, `screenshot`, ...), часто несколько за ход. Каждый вызов это блок `tool_use`, чей `name` это member-инструмент, с `"toolset_name": "browser"` и только параметрами того инструмента в `input`. Запускайте их по порядку и верните один `tool_result` на вызов в следующем сообщении `user`, **каждый эхом возвращая `"toolset_name": "browser"`**; ответьте на каждый вызов, иначе следующий запрос отвергается. Если вызов падает, верните `is_error: true` с описанием для того блока, остановитесь там и ответьте на каждый более поздний вызов хода через `is_error: true` и точный текст `Not executed: an earlier action in this turn failed.`
 
-`javascript_exec`, `file_upload`, `read_console` and `read_network` are off by default. Turn one on with `configs`, as in `{"type": "browser_toolset_20260801", "configs": {"javascript_exec": {"enabled": true}}}`, only when your executor implements it and the task needs it. `javascript_exec` runs with the page's full privileges, so use it only in sessions that hold no credentials.
+`javascript_exec`, `file_upload`, `read_console` и `read_network` выключены по умолчанию. Включите один через `configs`, как в `{"type": "browser_toolset_20260801", "configs": {"javascript_exec": {"enabled": true}}}`, только когда ваш executor его реализует и задача в нём нуждается. `javascript_exec` работает с полными привилегиями страницы, поэтому используйте его только в сессиях, которые не держат учётных данных.
 
-For full documentation (member reference, batch actions, targets and coordinates, tab state), fetch:
+Для полной документации (справочник членов, пакетные действия, цели и координаты, состояние вкладок) загрузите:
 
 - URL: `https://platform.claude.com/docs/en/agents-and-tools/tool-use/browser-use-tool.md`
 
@@ -447,21 +447,21 @@ For full documentation (member reference, batch actions, targets and coordinates
 
 ## Context Editing
 
-Context editing clears stale tool results and thinking blocks from the transcript as a long-running agent accumulates turns. Unlike compaction (which summarizes), context editing prunes - the cleared content is removed, not replaced. Use it when old tool outputs are no longer relevant and you want to keep the transcript lean without losing the conversation structure.
+Context editing очищает устаревшие результаты tools и блоки thinking из транскрипта по мере того, как долгоживущий агент накапливает ходы. В отличие от compaction (которая суммаризирует), context editing обрезает: очищенное содержимое снимается, не заменяется. Используйте, когда старые выводы tools больше не релевантны и вы хотите держать транскрипт стройным, не теряя структуру разговора.
 
-**Beta.** Use `client.beta.messages.*` with beta `context-management-2025-06-27`. Configure via `context_management.edits` with a strategy type of `clear_tool_uses_20250919` (clear old tool results; optional `clear_tool_inputs: true` also clears the tool_use params) or `clear_thinking_20251015` (clear thinking blocks). Claude Opus 5.6 and Claude Sonnet 5.6 get no warning before tool results are cleared, so test that they save what they need to memory in time, or list the tool in `exclude_tools`. The two strategies are **not** the compaction types - `compact_20260112` with beta `compact-2026-01-12` is the separate compaction feature.
+**Beta.** Используйте `client.beta.messages.*` с бетой `context-management-2025-06-27`. Конфигурируйте через `context_management.edits` со стратегией типа `clear_tool_uses_20250919` (очистить старые результаты tools; необязательный `clear_tool_inputs: true` также очищает параметры tool_use) или `clear_thinking_20251015` (очистить блоки thinking). Claude Opus 5.6 и Claude Sonnet 5.6 не получают предупреждения до очистки результатов tools, поэтому проверьте, что они сохраняют то, что им нужно, в память вовремя, или перечислите инструмент в `exclude_tools`. Две стратегии **не** типы compaction: `compact_20260112` с бетой `compact-2026-01-12` это отдельная функция compaction.
 
-For full documentation, fetch:
+Для полной документации загрузите:
 
 - URL: `https://platform.claude.com/docs/en/build-with-claude/context-editing`
 
 ---
 
-## Server-Side Tools: Advisor (Beta)
+## Серверные tools: Advisor (Beta)
 
-The advisor tool pairs a faster, lower-cost **executor** model (the top-level `model` on the request) with a higher-intelligence **advisor** model (the `model` field inside the tool definition) that provides strategic guidance mid-generation. The executor does most of the token generation; the advisor is consulted for planning. Availability: see `shared/platform-availability.md`.
+Инструмент advisor спаривает более быструю, более дешёвую модель **executor** (верхнеуровневый `model` на запросе) с более умной моделью **advisor** (поле `model` внутри определения инструмента), которая даёт стратегическое руководство посреди генерации. Executor делает большую часть генерации токенов; advisor консультируется для планирования. Доступность: см. `shared/platform-availability.md`.
 
-### Tool Definition
+### Определение инструмента
 
 ```json
 {
@@ -471,69 +471,69 @@ The advisor tool pairs a faster, lower-cost **executor** model (the top-level `m
 }
 ```
 
-Optional fields on the tool definition:
+Необязательные поля на определении инструмента:
 
-- `max_uses` - cap on advisor consultations per request. Exceeding it makes the `advisor_tool_result` block's `content` the error object `{"type": "advisor_tool_result_error", "error_code": "max_uses_exceeded"}` - the third member of the content union in the payload-shape table below.
-- `max_tokens` - bounds the advisor's total output (thinking + text) per call. At the cap the result block carries `stop_reason: "max_tokens"` and a truncation note is appended to the advice the executor sees; the server also emits a remaining-tokens budget block in the advisor's prompt so it self-shapes toward the cap.
-- `caching` - cache-control for the advisor's own prompt, same shape as a cache breakpoint: `"caching": {"type": "ephemeral", "ttl": "5m"}` (`ttl` is `"5m"` or `"1h"`, default `"5m"`). Each call writes a cache entry at that TTL so later calls in the conversation read the stable prefix. Omitted = advisor prompt not cached.
+- `max_uses`: потолок консультаций advisor на запрос. Его превышение делает `content` блока `advisor_tool_result` объектом ошибки `{"type": "advisor_tool_result_error", "error_code": "max_uses_exceeded"}`: третий член union содержимого в таблице форм payload ниже.
+- `max_tokens`: ограничивает полный output advisor (thinking + text) на вызов. На потолке блок результата несёт `stop_reason: "max_tokens"`, и заметка об обрезке добавляется к совету, который видит executor; сервер также испускает блок бюджета оставшихся токенов в промпте advisor, чтобы он сам подстраивался к потолку.
+- `caching`: cache-control собственного промпта advisor, той же формы, что cache breakpoint: `"caching": {"type": "ephemeral", "ttl": "5m"}` (`ttl` это `"5m"` или `"1h"`, по умолчанию `"5m"`). Каждый вызов пишет запись кэша с тем TTL, чтобы более поздние вызовы в разговоре читали стабильный префикс. Опущено = промпт advisor не кэшируется.
 
-**The advisor model must be at least as capable as the executor.** An invalid pairing returns `400 invalid_request_error`. So does an advisor that requires data retention, such as Claude Opus 5.6, when the organization doesn't meet that requirement: use `claude-opus-5-5` there. Valid pairs:
+**Модель advisor должна быть не менее способной, чем executor.** Невалидная пара возвращает `400 invalid_request_error`. Так же advisor, который требует хранения данных, такой как Claude Opus 5.6, когда организация не выполняет то требование: используйте там `claude-opus-5-5`. Валидные пары:
 
 | Executor (request `model`) | Valid advisor (tool `model`) |
 |---|---|
-| `claude-haiku-4-5` / `claude-sonnet-4-6` | `claude-mythos-5-2`, `claude-fable-5-2`, `claude-mythos-5-1`, `claude-fable-5-1`, `claude-mythos-5`, `claude-fable-5`, `claude-opus-5-6`, `claude-sonnet-5-6`, `claude-opus-5-5`, `claude-opus-5`, `claude-opus-4-8`, `claude-opus-4-7`, `claude-opus-4-6`, `claude-sonnet-5-5`, `claude-sonnet-5`, `claude-haiku-5-5`, or `claude-sonnet-4-6` |
-| `claude-sonnet-5` / `claude-haiku-5-5` | `claude-mythos-5-2`, `claude-fable-5-2`, `claude-mythos-5-1`, `claude-fable-5-1`, `claude-mythos-5`, `claude-fable-5`, `claude-opus-5-6`, `claude-sonnet-5-6`, `claude-opus-5-5`, `claude-opus-5`, `claude-opus-4-8`, `claude-opus-4-7`, `claude-sonnet-5-5`, `claude-sonnet-5`, or `claude-haiku-5-5` |
-| `claude-opus-4-6` | `claude-mythos-5-2`, `claude-fable-5-2`, `claude-mythos-5-1`, `claude-fable-5-1`, `claude-mythos-5`, `claude-fable-5`, `claude-opus-5-6`, `claude-sonnet-5-6`, `claude-opus-5-5`, `claude-opus-5`, `claude-opus-4-8`, `claude-opus-4-7`, `claude-opus-4-6`, `claude-sonnet-5-5`, `claude-sonnet-5`, or `claude-haiku-5-5` |
-| `claude-opus-4-7` / `claude-opus-4-8` | `claude-mythos-5-2`, `claude-fable-5-2`, `claude-mythos-5-1`, `claude-fable-5-1`, `claude-mythos-5`, `claude-fable-5`, `claude-opus-5-6`, `claude-sonnet-5-6`, `claude-opus-5-5`, `claude-opus-5`, `claude-opus-4-8`, `claude-opus-4-7`, or `claude-sonnet-5-5` |
-| `claude-opus-5-6` / `claude-sonnet-5-6` / `claude-opus-5-5` / `claude-opus-5` / `claude-fable-5` / `claude-mythos-5` | `claude-mythos-5-2`, `claude-fable-5-2`, `claude-mythos-5-1`, `claude-fable-5-1`, `claude-mythos-5`, `claude-fable-5`, `claude-opus-5-6`, `claude-opus-5-5`, or `claude-opus-5`; a `claude-sonnet-5-6` executor also accepts itself |
-| `claude-fable-5-1` / `claude-mythos-5-1` | `claude-mythos-5-2`, `claude-fable-5-2`, `claude-mythos-5-1`, or `claude-fable-5-1` - and these executors (like `claude-opus-5-6`, `claude-sonnet-5-6` and `claude-opus-5-5`) reject forced `tool_choice`, so nudge the advisor call from the prompt |
-| `claude-fable-5-2` / `claude-mythos-5-2` | `claude-mythos-5-2` or `claude-fable-5-2` only - any other advisor, `claude-fable-5-1` and `claude-mythos-5-1` included, returns a 400; these executors reject forced `tool_choice` too |
-| `claude-sonnet-5-5` | `claude-mythos-5-2`, `claude-fable-5-2`, `claude-mythos-5-1`, `claude-fable-5-1`, `claude-mythos-5`, `claude-fable-5`, `claude-opus-5-6`, `claude-sonnet-5-6`, `claude-opus-5-5`, `claude-opus-5`, or `claude-sonnet-5-5` - Claude Opus 4.8 / 4.7 / 4.6, Claude Sonnet 5, and Sonnet 4.6 advisors return a 400; every accepted advisor returns the encrypted `advisor_redacted_result`, and this executor rejects forced `tool_choice`, so nudge the advisor call from the prompt |
+| `claude-haiku-4-5` / `claude-sonnet-4-6` | `claude-mythos-5-2`, `claude-fable-5-2`, `claude-mythos-5-1`, `claude-fable-5-1`, `claude-mythos-5`, `claude-fable-5`, `claude-opus-5-6`, `claude-sonnet-5-6`, `claude-opus-5-5`, `claude-opus-5`, `claude-opus-4-8`, `claude-opus-4-7`, `claude-opus-4-6`, `claude-sonnet-5-5`, `claude-sonnet-5`, `claude-haiku-5-5` или `claude-sonnet-4-6` |
+| `claude-sonnet-5` / `claude-haiku-5-5` | `claude-mythos-5-2`, `claude-fable-5-2`, `claude-mythos-5-1`, `claude-fable-5-1`, `claude-mythos-5`, `claude-fable-5`, `claude-opus-5-6`, `claude-sonnet-5-6`, `claude-opus-5-5`, `claude-opus-5`, `claude-opus-4-8`, `claude-opus-4-7`, `claude-sonnet-5-5`, `claude-sonnet-5` или `claude-haiku-5-5` |
+| `claude-opus-4-6` | `claude-mythos-5-2`, `claude-fable-5-2`, `claude-mythos-5-1`, `claude-fable-5-1`, `claude-mythos-5`, `claude-fable-5`, `claude-opus-5-6`, `claude-sonnet-5-6`, `claude-opus-5-5`, `claude-opus-5`, `claude-opus-4-8`, `claude-opus-4-7`, `claude-opus-4-6`, `claude-sonnet-5-5`, `claude-sonnet-5` или `claude-haiku-5-5` |
+| `claude-opus-4-7` / `claude-opus-4-8` | `claude-mythos-5-2`, `claude-fable-5-2`, `claude-mythos-5-1`, `claude-fable-5-1`, `claude-mythos-5`, `claude-fable-5`, `claude-opus-5-6`, `claude-sonnet-5-6`, `claude-opus-5-5`, `claude-opus-5`, `claude-opus-4-8`, `claude-opus-4-7` или `claude-sonnet-5-5` |
+| `claude-opus-5-6` / `claude-sonnet-5-6` / `claude-opus-5-5` / `claude-opus-5` / `claude-fable-5` / `claude-mythos-5` | `claude-mythos-5-2`, `claude-fable-5-2`, `claude-mythos-5-1`, `claude-fable-5-1`, `claude-mythos-5`, `claude-fable-5`, `claude-opus-5-6`, `claude-opus-5-5` или `claude-opus-5`; executor `claude-sonnet-5-6` также принимает себя |
+| `claude-fable-5-1` / `claude-mythos-5-1` | `claude-mythos-5-2`, `claude-fable-5-2`, `claude-mythos-5-1` или `claude-fable-5-1`, и эти executor (как `claude-opus-5-6`, `claude-sonnet-5-6` и `claude-opus-5-5`) отвергают принудительный `tool_choice`, поэтому подтолкните вызов advisor из промпта |
+| `claude-fable-5-2` / `claude-mythos-5-2` | только `claude-mythos-5-2` или `claude-fable-5-2`: любой другой advisor, включая `claude-fable-5-1` и `claude-mythos-5-1`, возвращает 400; эти executor тоже отвергают принудительный `tool_choice` |
+| `claude-sonnet-5-5` | `claude-mythos-5-2`, `claude-fable-5-2`, `claude-mythos-5-1`, `claude-fable-5-1`, `claude-mythos-5`, `claude-fable-5`, `claude-opus-5-6`, `claude-sonnet-5-6`, `claude-opus-5-5`, `claude-opus-5` или `claude-sonnet-5-5`: advisors Claude Opus 4.8 / 4.7 / 4.6, Claude Sonnet 5 и Sonnet 4.6 возвращают 400; каждый принятый advisor возвращает зашифрованный `advisor_redacted_result`, и этот executor отвергает принудительный `tool_choice`, поэтому подтолкните вызов advisor из промпта |
 
-> Warning: **The advisor's payload shape differs by advisor model.** The response block is always `advisor_tool_result`; what varies is its **`content`**, a discriminated union:
+> Предупреждение: **Форма payload advisor различается по модели advisor.** Блок ответа всегда `advisor_tool_result`; что меняется, так это его **`content`**, discriminated union:
 >
 > | `content` type | Fields | When |
 > |---|---|---|
-> | `advisor_result` | `text`, `stop_reason` | Advisor returns plaintext (e.g. Opus 4.8) |
-> | `advisor_redacted_result` | `encrypted_content`, `stop_reason` | Advisor returns encrypted output - Claude Opus 5.6, Claude Opus 5.5, Claude Opus 5, Claude Fable 5.2, Claude Mythos 5.2, Claude Fable 5.1, Claude Mythos 5.1, Claude Fable 5, Claude Mythos 5, Claude Sonnet 5.6, Claude Sonnet 5.5, Claude Haiku 5.5 |
-> | `advisor_tool_result_error` | `error_code` | Consultation failed - `max_uses_exceeded`, `prompt_too_long`, `too_many_requests`, `overloaded`, `unavailable`, `execution_time_exceeded`, or `model_not_found` |
+> | `advisor_result` | `text`, `stop_reason` | Advisor возвращает plaintext (например, Opus 4.8) |
+> | `advisor_redacted_result` | `encrypted_content`, `stop_reason` | Advisor возвращает зашифрованный output: Claude Opus 5.6, Claude Opus 5.5, Claude Opus 5, Claude Fable 5.2, Claude Mythos 5.2, Claude Fable 5.1, Claude Mythos 5.1, Claude Fable 5, Claude Mythos 5, Claude Sonnet 5.6, Claude Sonnet 5.5, Claude Haiku 5.5 |
+> | `advisor_tool_result_error` | `error_code` | Консультация не удалась: `max_uses_exceeded`, `prompt_too_long`, `too_many_requests`, `overloaded`, `unavailable`, `execution_time_exceeded` или `model_not_found` |
 >
-> So switch on `advisor_tool_result.content` type, not on the block type. Code that reads `.text` unconditionally gets nothing back from an advisor such as Claude Opus 5.6, because the payload is under `encrypted_content` instead - and you cannot read it, only replay it.
+> Поэтому ветвитесь по типу `advisor_tool_result.content`, не по типу блока. Код, который без условий читает `.text`, ничего не получает от advisor вроде Claude Opus 5.6, потому что payload лежит под `encrypted_content` вместо этого, и вы не можете его прочитать, только реплеить.
 
-Call via `client.beta.messages.create(...)` with `betas=["advisor-tool-2026-03-01"]` (or the `anthropic-beta: advisor-tool-2026-03-01` header). In multi-turn conversations, append the full `response.content` - including any `advisor_tool_result` blocks - back to `messages` on the next turn. You can remove the advisor tool from `tools` on a later turn while the history still contains `advisor_tool_result` blocks: those blocks cause no error (keep sending the `advisor-tool-2026-03-01` beta header so they are accepted), and the model cannot call the advisor on that turn. Two things can still return a 400. While an advisor call is pending (after `pause_turn`, or `tool_use` in the same turn), a request without the tool returns a 400. And removing the tool, or changing its `model` or `caching`, is an edit to `tools` that invalidates the thinking blocks already in the history: where the history-editing check is enforced (on Claude Opus 5.6, Claude Sonnet 5.6, Claude Fable 5.2 and Claude Mythos 5.2, every account), that request returns a 400 unless `thinking.block_binding.prefix_mismatch_behavior` is `"drop_block"` (beta `thinking-binding-controls-2026-08-01`) on it and on every later request. So set `caching` once, and change or remove the advisor only in new conversations.
+Вызывайте через `client.beta.messages.create(...)` с `betas=["advisor-tool-2026-03-01"]` (или заголовок `anthropic-beta: advisor-tool-2026-03-01`). В многоходовых разговорах добавляйте полный `response.content`, включая любые блоки `advisor_tool_result`, обратно в `messages` на следующем ходе. Вы можете снять инструмент advisor из `tools` на более позднем ходе, пока история всё ещё содержит блоки `advisor_tool_result`: те блоки не вызывают ошибку (продолжайте слать beta header `advisor-tool-2026-03-01`, чтобы они принимались), и модель не может вызвать advisor на том ходе. Две вещи всё ещё могут вернуть 400. Пока вызов advisor pending (после `pause_turn`, или `tool_use` в том же ходе), запрос без инструмента возвращает 400. И снятие инструмента, или смена его `model` или `caching`, это правка `tools`, которая инвалидирует блоки thinking, уже в истории: где проверка правок истории enforce'ится (на Claude Opus 5.6, Claude Sonnet 5.6, Claude Fable 5.2 и Claude Mythos 5.2, каждый аккаунт), тот запрос возвращает 400, если `thinking.block_binding.prefix_mismatch_behavior` не `"drop_block"` (бета `thinking-binding-controls-2026-08-01`) на нём и на каждом более позднем запросе. Поэтому задайте `caching` один раз, и меняйте или снимайте advisor только в новых разговорах.
 
-> **Advisor on Managed Agents:** CMA sessions support an advisor too, configured as the `advisor` member of the agent's `multiagent` block (`{"type": "enabled", "model": ...}`) rather than as a tool definition - no `max_uses`/`max_tokens`/`caching` options, and advice is delivered as thread events on the session's event stream rather than `advisor_tool_result` blocks. See `shared/managed-agents-multiagent.md` -> Advisor.
+> **Advisor на Managed Agents:** сессии CMA тоже поддерживают advisor, настроенный как член `advisor` блока `multiagent` агента (`{"type": "enabled", "model": ...}`), а не как определение инструмента: нет опций `max_uses`/`max_tokens`/`caching`, и совет доставляется как события потока на потоке событий сессии, а не как блоки `advisor_tool_result`. См. `shared/managed-agents-multiagent.md` -> Advisor.
 
 ---
 
-## Client-Side Tools: Memory
+## Клиентские tools: Memory
 
-The memory tool enables Claude to store and retrieve information across conversations through a memory file directory. Claude can create, read, update, and delete files that persist between sessions.
+Инструмент memory позволяет Claude хранить и извлекать информацию между разговорами через каталог файлов памяти. Claude может создавать, читать, обновлять и удалять файлы, которые сохраняются между сессиями.
 
-### Key Facts
+### Ключевые факты
 
-- Client-side tool - you control storage via your implementation
-- Supports commands: `view`, `create`, `str_replace`, `insert`, `delete`, `rename`
-- Operates on files in a `/memories` directory
-- The Python, TypeScript, Java, and C# SDKs provide helper classes/functions for implementing the memory backend
+- Клиентский инструмент: вы контролируете хранилище через свою реализацию
+- Поддерживает команды: `view`, `create`, `str_replace`, `insert`, `delete`, `rename`
+- Работает с файлами в каталоге `/memories`
+- SDK Python, TypeScript, Java и C# предоставляют helper-классы/функции для реализации бэкенда памяти
 
-> **Security:** Never store API keys, passwords, tokens, or other secrets in memory files. Be cautious with personally identifiable information (PII) - check data privacy regulations (GDPR, CCPA) before persisting user data. The reference implementations have no built-in access control; in multi-user systems, implement per-user memory directories and authentication in your tool handlers.
+> **Безопасность:** Никогда не храните API-ключи, пароли, токены или другие секреты в файлах памяти. Будьте осторожны с персонально идентифицируемой информацией (PII): проверьте регуляции конфиденциальности данных (GDPR, CCPA) до сохранения пользовательских данных. Эталонные реализации не имеют встроенного контроля доступа; в многопользовательских системах реализуйте per-user каталоги памяти и аутентификацию в ваших handler tools.
 
-For full implementation examples, fetch:
+Для полных примеров реализации загрузите:
 
 - Docs: `https://platform.claude.com/docs/en/agents-and-tools/tool-use/memory-tool.md`
 
 ---
 
-## Client-Side Tools: Bash and Text Editor
+## Клиентские tools: Bash и Text Editor
 
-The bash and text editor tools are **Anthropic-defined, schema-less** tools. Declare them by `type` and `name` only - the input schema is built into the model and cannot be modified. **Do not pass an `input_schema`**, and do not define a custom tool that happens to be named `"bash"` - that creates a user-defined tool without the built-in behavior.
+Tools bash и text editor это **определённые Anthropic, без схемы** tools. Объявляйте их только по `type` и `name`: схема входа встроена в модель и не может быть изменена. **Не передавайте `input_schema`**, и не определяйте кастомный инструмент, который случайно называется `"bash"`: это создаёт пользовательский инструмент без встроенного поведения.
 
-Both are **client-executed**: Claude returns a `tool_use` block, your code performs the action locally, and you send back a `tool_result`. The API is stateless; your application maintains the shell session or filesystem between turns.
+Оба **исполняются на клиенте**: Claude возвращает блок `tool_use`, ваш код выполняет действие локально, и вы посылаете обратно `tool_result`. API stateless; ваше приложение поддерживает shell-сессию или файловую систему между ходами.
 
-Anthropic hosts no sandbox for client-side tools. Any sandbox is yours to host, such as a container or a virtual machine for the bash tool (`https://platform.claude.com/docs/en/agents-and-tools/tool-use/bash-tool#security`).
+Anthropic не хостит sandbox для клиентских tools. Любой sandbox ваш, чтобы хостить, такой как контейнер или виртуальная машина для инструмента bash (`https://platform.claude.com/docs/en/agents-and-tools/tool-use/bash-tool#security`).
 
-### Bash tool declaration
+### Объявление инструмента Bash
 
 ```json
 {"type": "bash_20250124", "name": "bash"}
@@ -541,103 +541,103 @@ Anthropic hosts no sandbox for client-side tools. Any sandbox is yours to host, 
 
 | Language | Declaration |
 |---|---|
-| Python / TypeScript / Ruby / cURL | plain object `{"type": "bash_20250124", "name": "bash"}` |
+| Python / TypeScript / Ruby / cURL | простой объект `{"type": "bash_20250124", "name": "bash"}` |
 | Go | `anthropic.ToolUnionParam{OfBashTool20250124: &anthropic.ToolBash20250124Param{}}` |
-| Java | `.addTool(ToolBash20250124.builder().build())` from `com.anthropic.models.messages` |
-| C# | `Tools = [new ToolBash20250124()]` from `Anthropic.Models.Messages` |
+| Java | `.addTool(ToolBash20250124.builder().build())` из `com.anthropic.models.messages` |
+| C# | `Tools = [new ToolBash20250124()]` из `Anthropic.Models.Messages` |
 | PHP | `tools: [new \Anthropic\Messages\ToolBash20250124()]` |
 
-Claude's `tool_use.input` contains either `{"command": "<string>"}` or `{"restart": true}`. Check for `restart` first (reset the session, return a confirmation string); otherwise run `command` and return combined stdout + stderr.
+`tool_use.input` Claude содержит либо `{"command": "<string>"}`, либо `{"restart": true}`. Сначала проверьте `restart` (сбросьте сессию, верните строку подтверждения); иначе запустите `command` и верните объединённые stdout + stderr.
 
-> **Security - commands are untrusted model output.** Run in an isolated environment (container, VM, or restricted user); apply an **allowlist** of permitted executables and reject shell operators (`&&`, `|`, `;`, `` ` ``, `$()`); set timeouts and resource limits; log every command. A blocklist is not sufficient.
+> **Безопасность: команды это недоверенный output модели.** Запускайте в изолированном окружении (контейнер, VM или ограниченный пользователь); применяйте **allowlist** разрешённых исполняемых файлов и отвергайте shell-операторы (`&&`, `|`, `;`, `` ` ``, `$()`); задайте таймауты и лимиты ресурсов; логируйте каждую команду. Blocklist недостаточен.
 
-### Text editor tool declaration
+### Объявление инструмента Text Editor
 
 ```json
 {"type": "text_editor_20250728", "name": "str_replace_based_edit_tool"}
 ```
 
-Optional field: `max_characters` to cap `view` output. Java exposes a typed `ToolTextEditor20250728` builder (`com.anthropic.models.messages`); other statically-typed SDKs follow the same naming pattern - see the Anthropic-Defined Tools section in `{lang}/claude-api/tool-use.md` for the exact class.
+Необязательное поле: `max_characters`, чтобы ограничить вывод `view`. Java предоставляет типизированный builder `ToolTextEditor20250728` (`com.anthropic.models.messages`); другие статически типизированные SDK следуют тому же паттерну имён: см. раздел Anthropic-Defined Tools в `{lang}/claude-api/tool-use.md` для точного класса.
 
-> **Security - `path` is untrusted model output. Confine every file operation to a fixed project root.** Before executing any command, resolve the model-supplied `path` to its canonical form and verify it remains within your project root; reject the request if it escapes (`..`, symlinks, absolute paths outside the root, URL-encoded traversal like `%2e%2e%2f`). Use your language's built-in path utilities (e.g., Python `pathlib.Path.resolve()` then check `.is_relative_to(root)`). Never call `open()` / `writeFile` / `unlink` directly on the raw `path` value.
+> **Безопасность: `path` это недоверенный output модели. Ограничьте каждую файловую операцию фиксированным корнем проекта.** До исполнения любой команды разрешите поставленный моделью `path` в его каноническую форму и проверьте, что он остаётся внутри корня проекта; отвергните запрос, если он выходит (`..`, символические ссылки, абсолютные пути вне корня, URL-кодированный traversal вроде `%2e%2e%2f`). Используйте встроенные утилиты путей вашего языка (например, Python `pathlib.Path.resolve()`, затем проверьте `.is_relative_to(root)`). Никогда не вызывайте `open()` / `writeFile` / `unlink` напрямую на сыром значении `path`.
 
-`tool_use.input.command` is one of:
+`tool_use.input.command` это одно из:
 
 | `command` | Other inputs | Action |
 |---|---|---|
-| `view` | `path`, optional `view_range` | Return file contents or directory listing |
-| `create` | `path`, `file_text` | Create/overwrite file with `file_text`. Create a backup if the file already exists. |
-| `str_replace` | `path`, `old_str`, `new_str` | Replace exactly one occurrence; error if 0 or >1 matches |
-| `insert` | `path`, `insert_line`, `insert_text` | Insert `insert_text` after line `insert_line` (0 = beginning of file) |
+| `view` | `path`, необязательный `view_range` | Вернуть содержимое файла или список каталога |
+| `create` | `path`, `file_text` | Создать/перезаписать файл через `file_text`. Создайте бэкап, если файл уже существует. |
+| `str_replace` | `path`, `old_str`, `new_str` | Заменить ровно одно вхождение; ошибка, если 0 или >1 совпадений |
+| `insert` | `path`, `insert_line`, `insert_text` | Вставить `insert_text` после строки `insert_line` (0 = начало файла) |
 
-For both tools, on error return `{"type": "tool_result", "tool_use_id": "...", "content": "<error text>", "is_error": true}` so Claude can recover.
+Для обоих tools, на ошибке верните `{"type": "tool_result", "tool_use_id": "...", "content": "<error text>", "is_error": true}`, чтобы Claude мог восстановиться.
 
 ---
 
 ## Structured Outputs
 
-Structured outputs hold Claude's responses to a specific JSON schema, so a response that finishes normally is valid and parseable. This is not a separate tool - it enhances the Messages API response format and/or tool parameter validation.
+Structured outputs держат ответы Claude на конкретной JSON-схеме, поэтому ответ, который заканчивается нормально, валиден и разбираем. Это не отдельный инструмент: это улучшает формат ответа Messages API и/или валидацию параметров tools.
 
-Two features are available:
+Доступны две функции:
 
-- **JSON outputs** (`output_config.format`): Control Claude's response format
-- **Strict tool use** (`strict: true`): Hold tool inputs to their schemas
+- **JSON outputs** (`output_config.format`): контроль формата ответа Claude
+- **Strict tool use** (`strict: true`): держать входы tools на их схемах
 
-**Supported models:** Claude Fable 5, Claude Mythos 5, Claude Fable 5.1, Claude Mythos 5.1, Claude Fable 5.2, Claude Mythos 5.2, Claude Opus 5.6, Claude Opus 5.5, Claude Opus 5, Claude Opus 4.8, Claude Sonnet 5.6, Claude Sonnet 5.5, Claude Sonnet 5, Claude Haiku 5.5, and Claude Haiku 4.5. Earlier models (Claude Opus 4.7, Claude Opus 4.6, Claude Sonnet 4.6, and Claude Opus 4.5) also support structured outputs. In a CMEK organization, structured outputs (strict tool use and JSON outputs) are not available for Claude Fable or Claude Mythos models: leave out `strict` and `output_config.format` there and validate the output in code.
+**Поддерживаемые модели:** Claude Fable 5, Claude Mythos 5, Claude Fable 5.1, Claude Mythos 5.1, Claude Fable 5.2, Claude Mythos 5.2, Claude Opus 5.6, Claude Opus 5.5, Claude Opus 5, Claude Opus 4.8, Claude Sonnet 5.6, Claude Sonnet 5.5, Claude Sonnet 5, Claude Haiku 5.5 и Claude Haiku 4.5. Более ранние модели (Claude Opus 4.7, Claude Opus 4.6, Claude Sonnet 4.6 и Claude Opus 4.5) тоже поддерживают structured outputs. В организации CMEK structured outputs (strict tool use и JSON outputs) недоступны для моделей Claude Fable или Claude Mythos: опустите там `strict` и `output_config.format` и валидируйте output в коде.
 
-> **Recommended:** Use `client.messages.parse()` which automatically validates responses against your schema. When using `messages.create()` directly, use `output_config: {format: {...}}`. The `output_format` convenience parameter is also accepted by some SDK methods (e.g., `.parse()`), but `output_config.format` is the canonical API-level parameter.
+> **Рекомендуется:** Используйте `client.messages.parse()`, который автоматически валидирует ответы против вашей схемы. При прямом использовании `messages.create()` используйте `output_config: {format: {...}}`. Удобный параметр `output_format` тоже принимается некоторыми методами SDK (например, `.parse()`), но `output_config.format` это канонический параметр уровня API.
 
-### JSON Schema Limitations
+### Ограничения JSON Schema
 
-**Supported:**
+**Поддерживается:**
 
-- Basic types: object, array, string, integer, number, boolean, null
+- Базовые типы: object, array, string, integer, number, boolean, null
 - `enum`, `const`, `anyOf`, `allOf`, `$ref`/`$defs`
-- String formats: `date-time`, `time`, `date`, `duration`, `email`, `hostname`, `uri`, `ipv4`, `ipv6`, `uuid`
-- `additionalProperties: false` (required for all objects)
+- Строковые форматы: `date-time`, `time`, `date`, `duration`, `email`, `hostname`, `uri`, `ipv4`, `ipv6`, `uuid`
+- `additionalProperties: false` (обязателен для всех объектов)
 
-**Not supported:**
+**Не поддерживается:**
 
-- Recursive schemas
-- Numerical constraints (`minimum`, `maximum`, `multipleOf`)
-- String constraints (`minLength`, `maxLength`)
-- Complex array constraints
-- `additionalProperties` set to anything other than `false`
+- Рекурсивные схемы
+- Числовые ограничения (`minimum`, `maximum`, `multipleOf`)
+- Строковые ограничения (`minLength`, `maxLength`)
+- Сложные ограничения массивов
+- `additionalProperties`, заданный чем угодно кроме `false`
 
-The Python and TypeScript SDKs automatically handle unsupported constraints by removing them from the schema sent to the API and validating them client-side. This applies to Pydantic models and Zod schemas; a raw schema in `output_config` is sent unchanged. The SDKs send a dictionary field (`dict[str, float]`, `z.record()`) as an object with no keys, so it **comes back as `{}` with no error**. List its keys, or use an array of `{key, value}` items.
+SDK Python и TypeScript автоматически обрабатывают неподдерживаемые ограничения, снимая их из схемы, посланной в API, и валидируя их на клиенте. Это применяется к моделям Pydantic и схемам Zod; сырая схема в `output_config` шлётся без изменений. SDK шлют поле словаря (`dict[str, float]`, `z.record()`) как объект без ключей, поэтому оно **возвращается как `{}` без ошибки**. Перечислите его ключи, или используйте массив элементов `{key, value}`.
 
-On Claude Opus 5.6 and Claude Sonnet 5.6, a keyword that isn't part of JSON Schema, such as OpenAPI's `nullable` or a custom `x-order`, returns a 400. Write `"type": ["string", "null"]` in place of `nullable` (`anyOf` with `{"type": "null"}` next to `enum`, `const` or `allOf`). Such keywords can also come from Pydantic's `json_schema_extra`, Zod's `.meta()` or an MCP server's schema, and the SDKs leave them in strict tools and raw schemas. A request to these models can have up to 256 strict tools.
+На Claude Opus 5.6 и Claude Sonnet 5.6 ключевое слово, которое не часть JSON Schema, такое как `nullable` OpenAPI или кастомный `x-order`, возвращает 400. Пишите `"type": ["string", "null"]` вместо `nullable` (`anyOf` с `{"type": "null"}` рядом с `enum`, `const` или `allOf`). Такие ключевые слова также могут прийти из `json_schema_extra` Pydantic, `.meta()` Zod или схемы MCP-сервера, и SDK оставляют их в strict tools и сырых схемах. Запрос к этим моделям может иметь до 256 strict tools.
 
-### Important Notes
+### Важные заметки
 
-- **First request latency**: New schemas incur a one-time compilation cost. Subsequent requests with the same schema use a 24-hour cache. Claude Opus 5.6 and Claude Sonnet 5.6 can compile the same JSON output schema again on a later request, and compiling often can return a 429 or 529 (`shared/error-codes.md`).
-- **Refusals**: If Claude refuses for safety reasons (`stop_reason: "refusal"`), the output may not match your schema.
-- **Token limits**: If `stop_reason: "max_tokens"`, output may be incomplete. Increase `max_tokens`.
-- **Incompatible with**: Citations (returns 400 error), message prefilling. On Claude Opus 5.6 and Claude Sonnet 5.6, web search works, but the JSON carries no citations.
-- **Works with**: Batches API, streaming, token counting, extended thinking.
+- **Задержка первого запроса**: Новые схемы несут разовую стоимость компиляции. Последующие запросы с той же схемой используют 24-часовой кэш. Claude Opus 5.6 и Claude Sonnet 5.6 могут снова скомпилировать ту же схему JSON output на более позднем запросе, и частая компиляция может вернуть 429 или 529 (`shared/error-codes.md`).
+- **Отказы**: Если Claude отказывается по соображениям безопасности (`stop_reason: "refusal"`), output может не совпадать с вашей схемой.
+- **Лимиты токенов**: Если `stop_reason: "max_tokens"`, output может быть неполным. Увеличьте `max_tokens`.
+- **Несовместимо с**: Citations (возвращает ошибку 400), message prefilling. На Claude Opus 5.6 и Claude Sonnet 5.6 web search работает, но JSON не несёт citations.
+- **Работает с**: Batches API, стримингом, подсчётом токенов, extended thinking.
 
-### When output doesn't match the schema
+### Когда output не совпадает со схемой
 
-On Claude Opus 5.6 and Claude Sonnet 5.6, if the output never matches the schema, the response is a billed **200 with `stop_reason: "schema_enforcement_failed"`** (`succeeded` in a batch), and the SDKs don't retry it or raise an API error.
+На Claude Opus 5.6 и Claude Sonnet 5.6, если output так и не совпадает со схемой, ответ это тарифицированный **200 с `stop_reason: "schema_enforcement_failed"`** (`succeeded` в batch), и SDK не повторяют его и не поднимают API-ошибку.
 
-- **Discard that response.** `content` can be empty, the JSON can be cut short, and tool calls in it must not run. Sending the request again (on a message thread, as a new thread) can succeed, though server tools can then run again. If it fails again, check that the prompt and the schema ask for the same keys and values.
-- **On Amazon Bedrock it is a 400 instead,** or an `error` event on a stream. On a message thread, a stream that has already sent part of the tool call also ends with that event. The request is valid, so discard the output and treat it like the stop reason.
-- **Check `stop_reason` before parsing.** At `end_turn`, read the JSON from the **last** `text` block, and read values by key, since their order can vary. In Python and TypeScript, `messages.parse()` raises an error on cut-short JSON, and `parsed_output` is null when `content` is empty. It reads the first `text` block, so with server tools call `messages.create()` instead.
-- **Run tools only when `stop_reason` is `tool_use`,** and on a stream only after `message_stop`. A stream helper's final message can end with a `tool_use` block whose input is incomplete. Older SDK tool runners can run that call, so update the SDK; `generate_tool_call_response()` / `generateToolResponse()` runs it in current releases too, as does adding the turn with `pushMessages()` or `setMessagesParams()`. With `run_tools_eagerly` / `runToolsEagerly`, a complete call can run before the stop. A successful response can also hold fewer calls than Claude made.
-- **Leave room in `max_tokens` and idle timeouts.** Output that isn't returned can count toward the limit, so allow about twice the expected output. Structured outputs stream in larger pieces, and during a long pause pings can be 30 seconds apart.
-- **Give every reply a place in the schema.** Allow `null` wherever the prompt allows a missing value. Resending rarely helps when the input lacks a required value or is a case the schema can't express, so log such a request or pass it to a person.
+- **Отбросьте тот ответ.** `content` может быть пустым, JSON может быть обрезан, и вызовы tools в нём не должны запускаться. Повторная отправка запроса (на message thread, как новый thread) может увенчаться успехом, хотя серверные tools тогда могут снова запуститься. Если снова падает, проверьте, что промпт и схема просят те же ключи и значения.
+- **На Amazon Bedrock это вместо этого 400,** или событие `error` на потоке. На message thread поток, который уже послал часть вызова инструмента, тоже заканчивается тем событием. Запрос валиден, поэтому отбросьте output и считайте его как stop reason.
+- **Проверяйте `stop_reason` до разбора.** На `end_turn` читайте JSON из **последнего** блока `text`, и читайте значения по ключу, поскольку их порядок может меняться. В Python и TypeScript `messages.parse()` поднимает ошибку на обрезанном JSON, и `parsed_output` это null, когда `content` пуст. Он читает первый блок `text`, поэтому с серверными tools вызывайте `messages.create()` вместо этого.
+- **Запускайте tools только когда `stop_reason` это `tool_use`,** и на потоке только после `message_stop`. Финальное сообщение stream helper может закончиться блоком `tool_use`, чей input неполон. Более старые tool runners SDK могут запустить тот вызов, поэтому обновите SDK; `generate_tool_call_response()` / `generateToolResponse()` запускает его и в текущих релизах, как и добавление хода через `pushMessages()` или `setMessagesParams()`. С `run_tools_eagerly` / `runToolsEagerly` полный вызов может запуститься до остановки. Успешный ответ также может держать меньше вызовов, чем Claude сделал.
+- **Оставьте место в `max_tokens` и idle timeouts.** Output, который не возвращён, может засчитываться в лимит, поэтому закладывайте примерно вдвое ожидаемого output. Structured outputs стримятся более крупными кусками, и во время долгой паузы pings могут идти с интервалом 30 секунд.
+- **Дайте каждому ответу место в схеме.** Разрешите `null` везде, где промпт допускает отсутствующее значение. Повторная отправка редко помогает, когда во входе нет обязательного значения или это случай, который схема не может выразить, поэтому логируйте такой запрос или передайте его человеку.
 
 ---
 
-## Tips for Effective Tool Use
+## Советы для эффективного Tool Use
 
-1. **Provide detailed descriptions**: Claude relies heavily on descriptions to understand when and how to use tools
-2. **Use specific tool names**: `get_current_weather` is better than `weather`
-3. **Validate inputs**: Always validate tool inputs before execution
-4. **Handle errors gracefully**: Return informative error messages so Claude can adapt
-5. **Limit tool count**: Too many tools can confuse the model - keep the set focused
-6. **Test tool interactions**: Verify Claude uses tools correctly in various scenarios
+1. **Давайте подробные описания**: Claude сильно опирается на описания, чтобы понять, когда и как использовать tools
+2. **Используйте конкретные имена tools**: `get_current_weather` лучше, чем `weather`
+3. **Валидируйте входы**: Всегда валидируйте входы tools до исполнения
+4. **Обрабатывайте ошибки грациозно**: Возвращайте информативные сообщения об ошибках, чтобы Claude мог адаптироваться
+5. **Ограничьте число tools**: Слишком много tools может запутать модель, держите набор сфокусированным
+6. **Тестируйте взаимодействия tools**: Проверьте, что Claude использует tools правильно в различных сценариях
 
-For detailed tool use documentation, fetch:
+Для подробной документации tool use загрузите:
 
 - URL: `https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview`

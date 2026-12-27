@@ -1,16 +1,16 @@
 # Managed Agents - Go
 
-> **Bindings not shown here:** This README covers the most common managed-agents flows for Go. If you need a class, method, namespace, field, or behavior that isn't shown, fetch the Go SDK repo **or the relevant docs page** from `shared/live-sources.md` rather than guess. Do not extrapolate from cURL shapes or another language's SDK.
+> **Биндинги, которых нет здесь:** этот README покрывает самые частые потоки managed-agents для Go. Если нужен класс, метод, пространство имён, поле или поведение, которого здесь нет, загрузите репозиторий Go SDK **или нужную страницу документации** из `shared/live-sources.md`, а не угадывайте. Не экстраполируйте из форм cURL или SDK другого языка.
 
-> **Agents are persistent - create once, reference by ID.** Store the agent ID returned by `agents.New` and pass it to every subsequent `sessions.New`; do not call `agents.New` in the request path. **Recommended:** define agents and environments as version-controlled files synced with `ant apply` - see `shared/anthropic-cli.md` (its live-docs URL is in `shared/live-sources.md`). The CLI owns the control plane (create/update); your code owns the data plane (sessions with the stored ID). The examples below show in-code creation for when you must provision programmatically; in production the create call belongs in setup, not in the request path.
+> **Агенты постоянные: создайте один раз, ссылайтесь по ID.** Сохраните ID агента, который вернул `agents.New`, и передавайте его в каждый последующий `sessions.New`; не вызывайте `agents.New` на пути запроса. **Рекомендуется:** определяйте агентов и окружения как файлы под контролем версий, синхронизируемые через `ant apply`: см. `shared/anthropic-cli.md` (URL живой документации в `shared/live-sources.md`). CLI владеет control plane (create/update); ваш код владеет data plane (сессии с сохранённым ID). Примеры ниже показывают создание в коде на случай, когда нужно программно провижинить; в продакшене вызов create принадлежит setup, а не пути запроса.
 
-## Installation
+## Установка
 
 ```bash
 go get github.com/anthropics/anthropic-sdk-go/v2
 ```
 
-## Client Initialization
+## Инициализация клиента
 
 ```go
 import (
@@ -35,7 +35,7 @@ ctx := context.Background()
 
 ---
 
-## Create an Environment
+## Создать Environment
 
 ```go
 environment, err := client.Beta.Environments.New(ctx, anthropic.BetaEnvironmentNewParams{
@@ -59,13 +59,13 @@ fmt.Println(environment.ID) // env_...
 
 ---
 
-## Create an Agent (required first step)
+## Создать Agent (обязательный первый шаг)
 
-> Warning: **A session needs an agent that already exists.** `Model`/`System`/`Tools` are set on the agent object; a session can override them for that session only, with the `agent_with_overrides` form of `agent` (`shared/managed-agents-core.md` § Override agent configuration for a session). Always start with `Beta.Agents.New()` - the session takes `Agent: anthropic.BetaSessionNewParamsAgentUnion{OfString: anthropic.String(agent.ID)}` (or the typed `OfBetaManagedAgentsAgent` variant when you need a specific version; Go SDK 2.16.0 and earlier name that field `OfBetaManagedAgentsAgents`).
+> Предупреждение: **сессии нужен уже существующий агент.** `Model`/`System`/`Tools` задаются на объекте агента; сессия может переопределить их только для этой сессии формой `agent_with_overrides` у `agent` (`shared/managed-agents-core.md` § Override agent configuration for a session). Всегда начинайте с `Beta.Agents.New()`: сессия принимает `Agent: anthropic.BetaSessionNewParamsAgentUnion{OfString: anthropic.String(agent.ID)}` (или типизированный вариант `OfBetaManagedAgentsAgent`, когда нужна конкретная версия; Go SDK 2.16.0 и ранее называют это поле `OfBetaManagedAgentsAgents`).
 
-### Minimal
+### Минимальный
 
-The examples on this page turn both web tools off. Set `enabled` to true on `web_fetch` / `web_search` only when the job as described needs the web (a general-purpose or open-ended job stays off; tell the user how to switch it on) - see `shared/managed-agents-tools.md` § Agent Toolset. They also set the `auto` permission policy (Go SDK 1.72.0+), under which a call can pause for your approval - the event loop under Stream Events answers it. When nobody is watching the run, answer `deny`; never answer `allow` to every paused call.
+Примеры на этой странице выключают оба web-инструмента. Задайте `enabled` в true на `web_fetch` / `web_search` только когда задача в том виде, как описана, нуждается в вебе (универсальная или открытая задача остаётся выключенной; скажите пользователю, как включить): см. `shared/managed-agents-tools.md` § Agent Toolset. Они также задают политику разрешений `auto` (Go SDK 1.72.0+), при которой вызов может приостановиться для вашего одобрения: на это отвечает цикл событий в разделе Stream Events. Когда никто не смотрит за запуском, отвечайте `deny`; никогда не отвечайте `allow` на каждый приостановленный вызов.
 
 ```go
 // 1. Create the agent (reusable, versioned)
@@ -114,9 +114,9 @@ fmt.Printf("Session ID: %s, status: %s\n", session.ID, session.Status)
 fmt.Printf("Trace: https://platform.claude.com/workspaces/default/agents/sessions/%s\n", session.ID) // swap 'default' for your workspace ID if the API key is not in the Default workspace
 ```
 
-### Updating an Agent
+### Обновление Agent
 
-An update that changes the agent creates a new version; the agent object is immutable per version.
+Обновление, которое меняет агента, создаёт новую версию; объект агента неизменяем в пределах версии.
 
 ```go
 updatedAgent, err := client.Beta.Agents.Update(ctx, agent.ID, anthropic.BetaAgentUpdateParams{
@@ -147,7 +147,7 @@ if err != nil {
 
 ---
 
-## Send a User Message
+## Отправить User Message
 
 ```go
 _, err = client.Beta.Sessions.Events.Send(ctx, session.ID, anthropic.BetaSessionEventSendParams{
@@ -166,7 +166,7 @@ if err != nil {
 }
 ```
 
-> Tip: **Stream-first:** Open the stream *before* sending the message. The stream only delivers events that occur after it opens. See [Steering Patterns](../../shared/managed-agents-events.md#steering-patterns).
+> Совет: **Stream-first:** открывайте поток *до* отправки сообщения. Поток доставляет только события, которые происходят после его открытия. См. [Steering Patterns](../../shared/managed-agents-events.md#steering-patterns).
 
 ---
 
@@ -234,9 +234,9 @@ if err := stream.Err(); err != nil {
 }
 ```
 
-### Reconnecting and Tailing
+### Переподключение и tailing
 
-When reconnecting mid-session, list past events first to dedupe, then tail live events. Answer paused calls as in the loop above, including an `ask` in the history that has no confirmation and no result.
+При переподключении посередине сессии сначала перечислите прошлые события, чтобы дедуплицировать, затем читайте живые события. Отвечайте на приостановленные вызовы как в цикле выше, включая `ask` в истории без подтверждения и без результата.
 
 ```go
 stream := client.Beta.Sessions.Events.StreamEvents(ctx, session.ID, anthropic.BetaSessionEventStreamParams{})
@@ -278,11 +278,11 @@ if err := stream.Err(); err != nil {
 
 ---
 
-## Run Custom Tools with the Session Tool Runner
+## Запуск пользовательских инструментов через Session Tool Runner
 
-The SDK runs allowed custom tool calls for you, sends their results and reconnects. It doesn't send confirmations or show you the agent's messages, so run it beside your event loop. Here that is `followSession`, which you write from Stream Events above. It sends the `user.message` and must reconnect until the turn is over (`shared/managed-agents-client-patterns.md` Pattern 1), because the runner stops when it returns. Keep its `ask` branch, and leave running the tool to the runner.
+SDK сам запускает разрешённые вызовы пользовательских инструментов, отправляет их результаты и переподключается. Он не отправляет подтверждения и не показывает сообщения агента, поэтому запускайте его рядом со своим циклом событий. Здесь это `followSession`, который вы пишете по Stream Events выше. Он отправляет `user.message` и должен переподключаться, пока ход не закончится (`shared/managed-agents-client-patterns.md` Pattern 1), потому что runner останавливается, когда он возвращается. Сохраните его ветку `ask`, а запуск инструмента оставьте runner.
 
-Use the latest SDK: an older runner can run a denied call. For its limits, and when to write the loop yourself, see `shared/managed-agents-tools.md` -> Custom Tools.
+Используйте последний SDK: более старый runner может запустить отклонённый вызов. Ограничения и когда писать цикл самим: см. `shared/managed-agents-tools.md` -> Custom Tools.
 
 ```go
 runCtx, stop := context.WithCancel(ctx)
@@ -305,9 +305,9 @@ for _, err := range runner.All() {
 
 ---
 
-## Provide Custom Tool Result
+## Передать результат пользовательского инструмента
 
-Check the event's `evaluated_permission` first: confirm an `ask` before running the tool, and never run or answer a `deny` (`shared/managed-agents-tools.md` -> Custom Tools).
+Сначала проверьте `evaluated_permission` события: подтвердите `ask` до запуска инструмента и никогда не запускайте и не отвечайте на `deny` (`shared/managed-agents-tools.md` -> Custom Tools).
 
 ```go
 _, err = client.Beta.Sessions.Events.Send(ctx, session.ID, anthropic.BetaSessionEventSendParams{
@@ -327,7 +327,7 @@ if err != nil {
 
 ---
 
-## Poll Events
+## Опрашивать Events
 
 ```go
 // Auto-paginating iterator
@@ -343,14 +343,14 @@ if err := iter.Err(); err != nil {
 
 ---
 
-## Live Previews and Webhooks
+## Live Previews и Webhooks
 
-- **Live previews** (`shared/managed-agents-events.md`): the SDK assembles the deltas. Open the stream with `EventDeltas: []anthropic.BetaManagedAgentsDeltaType{"agent.message"}`, declare `var acc anthropic.BetaManagedAgentsEventAccumulator` and call `acc.Accumulate(event)` on every event. On an `event_delta`, `acc.AgentMessageText(event.EventID)` is the text so far.
-- **Webhooks** (`shared/managed-agents-webhooks.md`): `event, err := client.Beta.Webhooks.Unwrap(rawBody, r.Header)` verifies the signature with `ANTHROPIC_WEBHOOK_SIGNING_KEY` and parses the event. Switch on `event.Data.Type`.
+- **Live previews** (`shared/managed-agents-events.md`): SDK собирает дельты. Откройте поток с `EventDeltas: []anthropic.BetaManagedAgentsDeltaType{"agent.message"}`, объявите `var acc anthropic.BetaManagedAgentsEventAccumulator` и вызывайте `acc.Accumulate(event)` на каждом событии. На `event_delta` значение `acc.AgentMessageText(event.EventID)` это текст на текущий момент.
+- **Webhooks** (`shared/managed-agents-webhooks.md`): `event, err := client.Beta.Webhooks.Unwrap(rawBody, r.Header)` проверяет подпись с `ANTHROPIC_WEBHOOK_SIGNING_KEY` и разбирает событие. Делайте switch по `event.Data.Type`.
 
 ---
 
-## Upload a File
+## Загрузить файл
 
 ```go
 csvFile, err := os.Open("data.csv")
@@ -388,7 +388,7 @@ if err != nil {
 }
 ```
 
-### Add and Manage Resources on an Existing Session
+### Добавить и управлять ресурсами на существующей сессии
 
 ```go
 // Attach an additional file to an open session
@@ -421,7 +421,7 @@ if _, err := client.Beta.Sessions.Resources.Delete(ctx, resource.ID, anthropic.B
 
 ---
 
-## List and Download Session Files
+## Список и скачивание файлов сессии
 
 ```go
 // The agent or the uploader chose each filename, so save by file ID.
@@ -457,11 +457,11 @@ if err := files.Err(); err != nil {
 }
 ```
 
-Output files can take a few seconds to be listed after the session goes idle, so retry if one is missing (`shared/managed-agents-environments.md` -> Session outputs).
+Выходные файлы могут появиться в списке через несколько секунд после того, как сессия перешла в idle, поэтому повторите, если файла нет (`shared/managed-agents-environments.md` -> Session outputs).
 
 ---
 
-## Session Management
+## Управление сессией
 
 ```go
 // List environments
@@ -497,7 +497,7 @@ if err != nil {
 
 ---
 
-## MCP Server Integration
+## Интеграция MCP Server
 
 ```go
 // Agent declares MCP server (no auth here - auth goes in a vault)
@@ -554,7 +554,7 @@ if err != nil {
 }
 ```
 
-See `shared/managed-agents-tools.md` §Vaults for creating vaults and adding credentials.
+Создание vault и добавление учётных данных: см. `shared/managed-agents-tools.md` §Vaults.
 
 ---
 
@@ -622,9 +622,9 @@ if err != nil {
 
 ---
 
-## GitHub Repository Integration
+## Интеграция репозитория GitHub
 
-Mount a GitHub repository as a session resource (a vault holds the GitHub MCP credential):
+Смонтируйте репозиторий GitHub как ресурс сессии (vault держит учётные данные GitHub MCP):
 
 ```go
 session, err := client.Beta.Sessions.New(ctx, anthropic.BetaSessionNewParams{
@@ -649,7 +649,7 @@ if err != nil {
 }
 ```
 
-Multiple repositories on the same session:
+Несколько репозиториев на одной сессии:
 
 ```go
 resources := []anthropic.BetaSessionNewParamsResourceUnion{
@@ -670,7 +670,7 @@ resources := []anthropic.BetaSessionNewParamsResourceUnion{
 }
 ```
 
-Rotating a repository's authorization token:
+Ротация токена авторизации репозитория:
 
 ```go
 listed, err := client.Beta.Sessions.Resources.List(ctx, session.ID, anthropic.BetaSessionResourceListParams{})

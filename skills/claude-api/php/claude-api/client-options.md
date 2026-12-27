@@ -1,8 +1,8 @@
 # Client Options - PHP
 
-## Timeouts and retries
+## Таймауты и повторы
 
-`new Client()` has no `timeout:` or `maxRetries:` argument: both are options in `requestOptions:`. The SDK doesn't enforce `'timeout'`, so that option alone has no effect. A real timeout is set on the HTTP client:
+У `new Client()` нет аргументов `timeout:` или `maxRetries:`: оба задаются в `requestOptions:`. SDK не применяет `'timeout'`, поэтому эта опция сама по себе ничего не меняет. Настоящий таймаут задаётся на HTTP-клиенте:
 
 ```php
 use Anthropic\Client;
@@ -14,11 +14,11 @@ $client = new Client(requestOptions: [
 ]);
 ```
 
-`requestOptions:` also works per request, on `create()` and the other methods. A timed-out attempt is retried, so wall-clock time can reach the timeout times (`maxRetries` + 1), plus backoff. The call then throws `Anthropic\Core\Exceptions\APIConnectionException`. On `createStream()` the timeout limits only the wait for the response to start. To set it per request there, use `'streamingTransporter' => new GuzzleClient(['timeout' => 5.0, 'stream' => true])`: `'transporter'` is ignored, and without `'stream' => true` nothing arrives until the whole response has, and the timeout limits the whole stream. To limit a stall mid-stream, also set `'read_timeout'` on the Guzzle client; that error comes from the HTTP client, not the SDK.
+`requestOptions:` также работает на отдельный запрос, на `create()` и других методах. Попытка с истёкшим таймаутом повторяется, поэтому реальное время может достичь таймаута, умноженного на (`maxRetries` + 1), плюс backoff. Затем вызов бросает `Anthropic\Core\Exceptions\APIConnectionException`. На `createStream()` таймаут ограничивает только ожидание начала ответа. Чтобы задать его там на отдельный запрос, используйте `'streamingTransporter' => new GuzzleClient(['timeout' => 5.0, 'stream' => true])`: `'transporter'` игнорируется, а без `'stream' => true` ничего не приходит, пока не придёт весь ответ, и таймаут ограничивает весь поток. Чтобы ограничить зависание посередине потока, также задайте `'read_timeout'` на клиенте Guzzle; эта ошибка приходит от HTTP-клиента, а не от SDK.
 
-## Request headers
+## Заголовки запросов
 
-For a key that isn't scoped to one workspace, pass `workspaceID:` on each `create()` call, or set the header for the whole client with a middleware. The middleware's header also reaches the tool runner and the Managed Agents methods, and a `workspaceID:` on a call still wins over it. Don't use the client's `extraHeaders` for this: the tool runner and the Managed Agents methods send their own `extraHeaders`, which replace the client's.
+Для ключа, который не привязан к одному workspace, передавайте `workspaceID:` на каждом вызове `create()`, или задайте заголовок для всего клиента через middleware. Заголовок middleware также доходит до tool runner и методов Managed Agents, а `workspaceID:` на вызове всё равно побеждает его. Не используйте для этого `extraHeaders` клиента: tool runner и методы Managed Agents отправляют свои `extraHeaders`, которые заменяют клиентские.
 
 ```php
 use Psr\Http\Message\RequestInterface;
@@ -35,9 +35,9 @@ $workspaceMiddleware = function (RequestInterface $request, callable $next): Res
 $client = new Client(requestOptions: ['middleware' => [$workspaceMiddleware]]);
 ```
 
-## Raw responses and headers
+## Сырые ответы и заголовки
 
-`->raw` returns the HTTP response. Its methods take one array of the usual camelCase keys, not named arguments, and `parse()` gives the normal result:
+`->raw` возвращает HTTP-ответ. Его методы принимают один массив обычных camelCase-ключей, а не именованные аргументы, и `parse()` даёт обычный результат:
 
 ```php
 $response = $client->messages->raw->create([
@@ -51,11 +51,11 @@ echo $response->getHeaderLine('anthropic-ratelimit-tokens-reset'), "\n";
 $message = $response->parse();
 ```
 
-`$client->beta->messages->raw` works the same way, with `'betas'` as a key. There is no `withRawResponse()`. On an error, read the headers from the exception's `$e->response`.
+`$client->beta->messages->raw` работает так же, с ключом `'betas'`. Метода `withRawResponse()` нет. При ошибке читайте заголовки из `$e->response` исключения.
 
-## List paging
+## Постраничный список
 
-A list call returns a page, and `foreach` over a page yields pages, not items. Use `pagingEachItem()` to fetch every item, or `getItems()` for the current page only:
+Вызов списка возвращает страницу, и `foreach` по странице выдаёт страницы, а не элементы. Используйте `pagingEachItem()`, чтобы получить все элементы, или `getItems()` только для текущей страницы:
 
 ```php
 foreach ($client->models->list()->pagingEachItem() as $model) {
@@ -63,4 +63,4 @@ foreach ($client->models->list()->pagingEachItem() as $model) {
 }
 ```
 
-`$client->models->retrieve($id)` fetches one model; its `maxInputTokens` is the context window.
+`$client->models->retrieve($id)` получает одну модель; её `maxInputTokens` это окно контекста.

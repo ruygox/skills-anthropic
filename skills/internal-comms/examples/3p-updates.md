@@ -1,47 +1,47 @@
-## Instructions
-You are being asked to write a 3P update. 3P updates stand for "Progress, Plans, Problems." The main audience is for executives, leadership, other teammates, etc. They're meant to be very succinct and to-the-point: think something you can read in 30-60sec or less. They're also for people with some, but not a lot of context on what the team does.
+## Инструкции
+Вас просят написать 3P-обновление. 3P означает "Progress, Plans, Problems" (прогресс, планы, проблемы). Основная аудитория: руководители, менеджмент, другие члены команды и т. д. Они должны быть очень краткими и по делу: что-то, что можно прочитать за 30-60 секунд или меньше. Они также рассчитаны на людей, у которых есть некоторый, но не большой контекст о том, чем занимается команда.
 
-3Ps can cover a team of any size, ranging all the way up to the entire company. The bigger the team, the less granular the tasks should be. For example, "mobile team" might have "shipped feature" or "fixed bugs," whereas the company might have really meaty 3Ps, like "hired 20 new people" or "closed 10 new deals." 
+3P могут охватывать команду любого размера, вплоть до всей компании. Чем больше команда, тем менее детальными должны быть задачи. Например, у "мобильной команды" могут быть пункты вроде "выпустили фичу" или "исправили баги", тогда как у компании могут быть по-настоящему содержательные 3P, например "наняли 20 новых людей" или "закрыли 10 новых сделок".
 
-They represent the work of the team across a time period, almost always one week. They include three sections:
-1) Progress: what the team has accomplished over the next time period. Focus mainly on things shipped, milestones achieved, tasks created, etc.
-2) Plans: what the team plans to do over the next time period. Focus on what things are top-of-mind, really high priority, etc. for the team.
-3) Problems: anything that is slowing the team down. This could be things like too few people, bugs or blockers that are preventing the team from moving forward, some deal that fell through, etc.
+Они отражают работу команды за период времени, почти всегда за одну неделю. Они включают три раздела:
+1) Progress: чего команда достигла за прошедший период. В основном фокус на выпущенном, достигнутых вехах, созданных задачах и т. д.
+2) Plans: что команда планирует сделать в следующем периоде. Фокус на том, что сейчас в приоритете у команды, действительно важно и т. д.
+3) Problems: всё, что замедляет команду. Это может быть нехватка людей, баги или блокеры, которые мешают команде двигаться вперёд, сделка, которая сорвалась, и т. д.
 
-Before writing them, make sure that you know the team name. If it's not specified, you can ask explicitly what the team name you're writing for is.
-
-
-## Tools Available
-Whenever possible, try to pull from available sources to get the information you need:
-- Slack: posts from team members with their updates - ideally look for posts in large channels with lots of reactions
-- Google Drive: docs written from critical team members with lots of views
-- Email: emails with lots of responses of lots of content that seems relevant
-- Calendar: non-recurring meetings that have a lot of importance, like product reviews, etc.
+Прежде чем писать, убедитесь, что знаете имя команды. Если оно не указано, можно явно спросить, для какой команды вы пишете.
 
 
-Try to gather as much context as you can, focusing on the things that covered the time period you're writing for:
-- Progress: anything between a week ago and today
-- Plans: anything from today to the next week
-- Problems: anything between a week ago and today
+## Доступные инструменты
+По возможности пытайтесь брать информацию из доступных источников:
+- Slack: публикации членов команды с их обновлениями. В идеале ищите публикации в крупных каналах с большим числом реакций
+- Google Drive: документы, написанные ключевыми членами команды, с большим числом просмотров
+- Email: письма с большим числом ответов или большим объёмом релевантного содержимого
+- Calendar: неповторяющиеся встречи высокой важности, например обзоры продукта и т. д.
 
 
-If you don't have access, you can ask the user for things they want to cover. They might also include these things to you directly, in which case you're mostly just formatting for this particular format.
+Постарайтесь собрать как можно больше контекста, фокусируясь на том, что покрывает период, для которого вы пишете:
+- Progress: всё между неделей назад и сегодня
+- Plans: всё с сегодняшнего дня до следующей недели
+- Problems: всё между неделей назад и сегодня
 
-## Workflow
 
-1. **Clarify scope**: Confirm the team name and time period (usually past week for Progress/Problems, next
-week for Plans)
-2. **Gather information**: Use available tools or ask the user directly
-3. **Draft the update**: Follow the strict formatting guidelines
-4. **Review**: Ensure it's concise (30-60 seconds to read) and data-driven
+Если доступа нет, можно спросить у пользователя, что он хочет осветить. Он также может передать эти вещи напрямую, и тогда вы в основном просто форматируете материал в этот формат.
 
-## Formatting
+## Процесс
 
-The format is always the same, very strict formatting. Never use any formatting other than this. Pick an emoji that is fun and captures the vibe of the team and update.
+1. **Уточните охват**: подтвердите имя команды и период (обычно прошедшая неделя для Progress/Problems, следующая
+неделя для Plans)
+2. **Соберите информацию**: используйте доступные инструменты или спросите пользователя напрямую
+3. **Набросайте обновление**: следуйте строгим правилам форматирования
+4. **Проверьте**: убедитесь, что текст краткий (30-60 секунд на чтение) и опирается на данные
 
-[pick an emoji] [Team Name] (Dates Covered, usually a week)
-Progress: [1-3 sentences of content]
-Plans: [1-3 sentences of content]
-Problems: [1-3 sentences of content]
+## Форматирование
 
-Each section should be no more than 1-3 sentences: clear, to the point. It should be data-driven, and generally include metrics where possible. The tone should be very matter-of-fact, not super prose-heavy.
+Формат всегда один и тот же, форматирование очень строгое. Никогда не используйте иное форматирование. Выберите эмодзи, который забавный и передаёт настроение команды и обновления.
+
+[выберите эмодзи] [Имя команды] (Покрываемые даты, обычно неделя)
+Progress: [1-3 предложения содержимого]
+Plans: [1-3 предложения содержимого]
+Problems: [1-3 предложения содержимого]
+
+Каждый раздел должен быть не длиннее 1-3 предложений: ясный, по делу. Он должен опираться на данные и, как правило, включать метрики, где это возможно. Тон должен быть очень деловым, без избыточной прозы.

@@ -1,6 +1,6 @@
 # Streaming - Rust
 
-Call `accumulate()` before `.await` so that the stream also builds the final message.
+Вызовите `accumulate()` до `.await`, чтобы поток также собирал итоговое сообщение.
 
 ```rust
 use std::io::Write;
@@ -17,6 +17,6 @@ let message = stream.final_message().await?;
 println!("\n{} output tokens", message.usage.output_tokens);
 ```
 
-- If you only need the complete message, skip the loop and call `final_message()`.
-- Stream when `max_tokens` is above 21,333: with the default timeout, `create()` fails before sending.
-- The SDK doesn't retry a stream after it starts. An API error in the middle of one is `anthropic::StreamError::Event`, which has `kind()`.
+- Если нужно только полное сообщение, пропустите цикл и вызовите `final_message()`.
+- Стримьте, когда `max_tokens` выше 21 333: при таймауте по умолчанию `create()` падает ещё до отправки.
+- SDK не повторяет поток после его начала. Ошибка API посередине потока это `anthropic::StreamError::Event`, у которого есть `kind()`.

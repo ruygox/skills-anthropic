@@ -1,444 +1,444 @@
-# Cost-reduction search: how to structure it
+# Поиск снижения стоимости: как его структурировать
 
-Guidance for running an eval-driven search whose central goal is **reducing cost** (at
-equal-or-better quality) for a Claude-powered app - typically during a migration from an
-older model and prompt to a current one. This is the procedure the hillclimb loop
-(`eval-hillclimb.md`) follows when the user's Step 1 goal is cost; it assumes there is an
-eval to measure quality against. Without one, use `shared/cost-optimization.md` instead - 
-the no-eval checklist (caching -> input trim -> agent-loop hygiene -> output -> batch -> effort ->
-model last). The lever order differs on purpose: with an eval you can *detect* that a
-stronger model at lower effort is the cheaper cell, so the model × effort walk comes early
-here; without one, a model swap is the riskiest change and belongs last. Where this file states a number, it
-reflects measured behavior on representative benchmark evals except where a
-practitioner report is noted as such, stated so you can anticipate the shape of
-results; always re-measure on the user's own eval.
+Руководство по запуску поиска, ведомого eval, чья центральная цель **снижение стоимости** (при
+равном-или-лучшем качестве) для приложения на Claude, обычно во время миграции со
+старой модели и промпта на текущие. Это процедура, которой следует цикл hillclimb
+(`eval-hillclimb.md`), когда цель Step 1 пользователя это стоимость; оно предполагает, что есть
+eval, против которого измерять качество. Без него используйте `shared/cost-optimization.md` вместо этого:
+чеклист без eval (кэширование -> обрезка входа -> гигиена цикла агента -> вывод -> batch -> effort ->
+модель последней). Порядок рычагов отличается намеренно: с eval вы можете *обнаружить*, что
+более сильная модель на более низком effort это более дешёвая клетка, поэтому прогулка модель × effort идёт рано
+здесь; без него смена модели самое рискованное изменение и принадлежит концу. Где этот файл называет число, оно
+отражает измеренное поведение на репрезентативных бенчмарк-eval, кроме случаев, где
+отчёт практика отмечен как таковой, названо так, чтобы вы могли предвидеть форму
+результатов; всегда переизмеряйте на собственном eval пользователя.
 
-## The search order
+## Порядок поиска
 
-Work the levers in this order. Each position exists because running it later corrupts
-or wastes the steps in between.
+Работайте рычаги в этом порядке. Каждая позиция существует потому, что запуск её позже портит
+или тратит шаги между ними.
 
-**Step 0 - Caching health: check first, re-verify after every lever change.**
-Caching is configuration, not a search lever - its health gates the accuracy of every
-cost measurement below, and its dominant failure mode is silent invalidation. Quick
-health check: cache breakpoints are set; the cached prefix contains no dynamic content;
-`cache_read_input_tokens` is nonzero in responses. Do not restate or re-derive caching
-design here - follow the skill's prompt-caching guidance (shared/prompt-caching.md
-in the shipped package; its load-bearing practices: re-verify cache health after
-every change, not just at setup; know what a healthy cache loop looks like in the
-usage fields; and when reads drop, hunt down the specific invalidator) - but
-re-run this health check after EVERY model or effort decision below. Two scoping facts matter for every
-step below: the cache is per-model, and on the Messages API the top-level effort shapes
-the rendered prompt. A mid-conversation change of the top-level effort can invalidate
-all or part of the cache (the **Effort Parameter** URL in `shared/live-sources.md`; a
-raw-API probe on a current top-tier model re-billed the full prefix on 3 of 3 effort
-switches and on none of 9 same-effort continuations). The per-message form keeps the
-cache on the models and `thinking` settings that accept it (the **Per-message Effort**
-URL). Reports from first-party product surfaces about keeping the cache do not transfer
-to API customers, because the serving path differs: check any such claim with an
-API-side probe. The upshot: a lever change silently converts a healthy cache into
-a cost regression that looks like model behavior, so re-verify cache health after every
-step of the model×effort walk (Step 2), not only at setup.
+**Step 0: Здоровье кэширования: проверьте первым, перепроверяйте после каждого изменения рычага.**
+Кэширование это конфигурация, а не рычаг поиска: его здоровье гейтит точность каждого
+измерения стоимости ниже, и его доминирующий режим отказа это молчаливая инвалидация. Быстрая
+проверка здоровья: точки cache breakpoint заданы; закэшированный префикс не содержит динамического содержимого;
+`cache_read_input_tokens` ненулевой в ответах. Не пересказывайте и не выводите заново дизайн кэширования
+здесь: следуйте руководству skill по prompt-caching (shared/prompt-caching.md
+в поставляемом пакете; его несущие практики: перепроверять здоровье кэша после
+каждого изменения, не только при настройке; знать, как выглядит здоровый цикл кэша в
+полях usage; и когда чтения падают, выследить конкретный инвалидатор), но
+перезапускайте эту проверку здоровья после КАЖДОГО решения по модели или effort ниже. Два факта области важны для каждого
+шага ниже: кэш на модель, и на Messages API effort верхнего уровня формирует
+отрендеренный промпт. Изменение effort верхнего уровня посреди разговора может инвалидировать
+весь кэш или его часть (URL **Effort Parameter** в `shared/live-sources.md`;
+проба сырого API на текущей модели верхнего яруса перетарифицировала полный префикс на 3 из 3 смен
+effort и ни на одном из 9 продолжений с тем же effort). Форма per-message сохраняет
+кэш на моделях и настройках `thinking`, которые её принимают (URL **Per-message Effort**).
+Отчёты с first-party продуктовых поверхностей о сохранении кэша не переносятся
+на клиентов API, потому что путь serving другой: проверяйте любое такое утверждение
+пробой со стороны API. Итог: изменение рычага молча превращает здоровый кэш в
+регрессию стоимости, которая выглядит как поведение модели, поэтому перепроверяйте здоровье кэша после каждого
+шага прогулки модель×effort (Step 2), не только при настройке.
 
-**Step 1 - Audit the existing prompt and request config.**
-Dated prompt content and legacy request parameters corrupt every later comparison: in
-the harder arm of a measured migration (a heavily dated, extended prompt), the model
-upgrade alone moved accuracy barely at all while auditing the same prompt recovered
-more than ten times the gap; the milder arm of the same migration (lightly planted
-cruft) measured a ~2× gap, so the multiple scales with how dated the prompt is. A
-planted legacy thinking configuration (a dated budget-tokens shape) turned out to be
-rejected outright - field-level, on every current model, probe-verified - and had to
-be re-authored before any comparison could run at all; the period-correct form that
-does run everywhere inflates cost instead of crashing, which is worse, because nothing
-forces you to notice it. Newer models follow
-legacy scaffolding MORE literally, so a model swap judged under a dated prompt can
-mis-rank models - and can even *add* cost. The audit is cheap, runs once, and de-noises
-everything after it. Run `prompt-audit` (the procedure ships as
-shared/prompt-audit.md), and check request parameters against the current API
-surface (see the model-migration guide), before any measurement you intend to keep.
+**Step 1: Аудит существующего промпта и конфигурации запроса.**
+Устаревшее содержимое промпта и унаследованные параметры запроса портят каждое последующее сравнение: в
+более трудной ветке измеренной миграции (сильно устаревший, расширенный промпт) одно только
+обновление модели почти не сдвинуло точность, тогда как аудит того же промпта вернул
+больше чем в десять раз разрыв; более мягкая ветка той же миграции (легко посаженный
+мусор) измерила разрыв ~2×, поэтому кратность масштабируется с тем, насколько устарел промпт.
+Посаженная унаследованная конфигурация thinking (устаревшая форма budget-tokens) оказалась
+отвергнутой начисто: на уровне поля, на каждой текущей модели, проверено пробой, и её пришлось
+переписать, прежде чем любое сравнение могло вообще запуститься; форма, корректная для периода, которая
+запускается везде, вместо падения раздувает стоимость, что хуже, потому что ничто
+не заставляет это заметить. Более новые модели следуют
+унаследованному каркасу БОЛЕЕ буквально, поэтому смена модели, судимая под устаревшим промптом, может
+неверно ранжировать модели, и может даже *добавить* стоимость. Аудит дёшев, запускается один раз, и де-шумит
+всё после него. Прогоните `prompt-audit` (процедура поставляется как
+shared/prompt-audit.md), и сверьте параметры запроса с текущей поверхностью API
+(см. руководство по миграции модели), до любого измерения, которое вы намерены сохранить.
 
-**Step 2 - Model × effort: walk the staircase, don't sweep the grid.**
-The cheapest configuration is frequently a *stronger* model at *lower* effort: the
-stronger model tends to spend fewer tokens on the same task (a measured direction,
-not a fixed magnitude), so it can win on cost as well as score. That
-configuration is invisible to any procedure that fixes the model at default effort and
-then tunes effort - and a full factorial grid finds it only by paying for every cell,
-most of them in the expensive corner. Treat model × effort as one surface and search
-it with a *staircase walk*: lay the cells out with model tier on one axis and effort
-on the other. Cost rises with effort within each row - across tiers the measured
-cost bands can overlap (see the bottom-up exception below) - and quality rises
-(weakly) along both axes, so the cells that clear a pre-registered quality floor
-form an upper-right region, the cheapest acceptable cell sits near that region's
-lower-left boundary, and a monotone
-walk from the top-left corner traces that boundary in roughly (tiers + effort notches)
-cells instead of (tiers × effort notches) - and the cells it skips are the expensive
-corner. (On cheap evals the walk buys pre-registrable discipline more than dollars:
-one measured program's full grid cost ~$20 all-in.) Scope note: the "stronger model at lower effort" pattern is measured at list
-prices on ordinary-sized tasks and is benchmark-dependent - the walk verifies it on
-the user's own eval rather than assuming it.
+**Step 2: Модель × effort: идите лестницей, не прогоняйте сетку.**
+Самая дешёвая конфигурация часто *более сильная* модель на *более низком* effort:
+более сильная модель склонна тратить меньше токенов на ту же задачу (измеренное направление,
+не фиксированная величина), поэтому она может победить и по стоимости, и по оценке. Эта
+конфигурация невидима любой процедуре, которая фиксирует модель на effort по умолчанию и
+затем подстраивает effort, а полный факториальный грид находит её, только заплатив за каждую клетку,
+большинство из них в дорогом углу. Считайте модель × effort одной поверхностью и ищите
+по ней *лестничной прогулкой*: разложите клетки с ярусом модели по одной оси и effort
+по другой. Стоимость растёт с effort внутри каждой строки: через ярусы измеренные
+полосы стоимости могут перекрываться (см. исключение снизу вверх ниже), а качество растёт
+(слабо) по обеим осям, поэтому клетки, которые проходят заранее зарегистрированный пол качества,
+образуют верхне-правую область, самая дешёвая приемлемая клетка сидит около нижне-левой
+границы этой области, и монотонная
+прогулка из верхне-левого угла трассирует эту границу примерно за (ярусы + насечки effort)
+клеток вместо (ярусы × насечки effort), и клетки, которые она пропускает, это дорогой
+угол. (На дешёвых eval прогулка покупает заранее регистрируемую дисциплину больше, чем доллары:
+полный грид одной измеренной программы стоил ~$20 всё включено.) Заметка области: паттерн «более сильная модель на более низком effort» измерен по прайс-листу
+на задачах обычного размера и зависит от бенчмарка: прогулка проверяет его на
+собственном eval пользователя, а не предполагает.
 
-*Set up the grid.* Rows are model tiers ordered by capability; columns are effort
-notches (low -> high). Two regularities make the walk work, and one of them is the
-load-bearing assumption to name in the plan: within a row, cost rises with effort
-(measured in every row of both programs behind this guide); and at fixed effort,
-quality rises with tier (held in every measured pair - where it bends, the walk
-mis-prunes, which is part of what the registered confirm exists to catch). Quality
-along the *effort* axis is only weakly monotone - in one measured family the high
-notch drew below low on single-run screens (a tie within the measured ~±6 noise
-band, while costing 1.7× the tokens) - so the walk never leans on it. The frontier tier above the
-default top row, where one exists, sits *outside* the grid as an extension: it has
-repeatedly priced above the top row's medium cell (~7× the eventual winner in one
-measured migration), so treat it as a quality probe, not a cost candidate - the
-cost-plausibility screen below is the test that decides this per workload.
+*Настройте грид.* Строки это ярусы моделей, упорядоченные по способности; столбцы это насечки effort
+(low -> high). Две регулярности заставляют прогулку работать, и одна из них
+несущее предположение, которое назвать в плане: внутри строки стоимость растёт с effort
+(измерено в каждой строке обеих программ за этим руководством); и при фиксированном effort
+качество растёт с ярусом (держалось в каждой измеренной паре: где оно гнётся, прогулка
+неверно обрезает, что часть того, для чего существует зарегистрированное подтверждение). Качество
+вдоль оси *effort* только слабо монотонно: в одном измеренном семействе высокая
+насечка тянула ниже низкой на однопрогонных экранах (ничья внутри измеренной полосы шума ~±6,
+при стоимости 1.7× токенов), поэтому прогулка на это никогда не опирается. Frontier-ярус выше
+верхней строки по умолчанию, где такой есть, сидит *вне* грида как расширение: он
+неоднократно оценивался выше клетки medium верхней строки (~7× eventual победителя в одной
+измеренной миграции), поэтому считайте его пробой качества, а не кандидатом стоимости:
+экран правдоподобия стоимости ниже это тест, который решает это на нагрузку.
 
-*Round-0 diagnostic (before the grid spends anything).* From the baseline repeats
-already run for the noise bar, read two signals out of the transcripts: output-token
-share and turns per task. The third signal - effort sensitivity - costs one or two
-cheap cells on the *old* model at a different effort. Output-heavy, multi-turn, and
-effort-sensitive -> expect the winner near the top rows' low cells and budget repeats
-there. Input-heavy, single-shot, effort-flat -> the exception class, where per-token
-price dominates; the entry cell is the same, but expect to step down quickly and
-budget repeats for the bottom rows. The diagnostic sets where repeats get spent,
-never where the walk enters.
+*Диагностика раунда-0 (до того, как грид что-либо потратит).* Из повторов baseline,
+уже прогнанных для планки шума, прочитайте два сигнала из транскриптов: долю токенов вывода
+и ходы на задачу. Третий сигнал, чувствительность к effort, стоит одну-две
+дешёвые клетки на *старой* модели при другом effort. Тяжёлый по выводу, многоходовый и
+чувствительный к effort -> ожидайте победителя около низких клеток верхних строк и бюджетируйте повторы
+там. Тяжёлый по входу, одноразовый, плоский по effort -> класс исключения, где цена за токен
+доминирует; входная клетка та же, но ожидайте быстро шагнуть вниз и
+бюджетируйте повторы для нижних строк. Диагностика задаёт, куда тратятся повторы,
+никогда откуда прогулка входит.
 
-*Cost-plausibility screen (what "cost-plausible" means).* Project each candidate
-tier's low cell from billing texture at matched effort - the tier's token prices
-times a low-effort texture, which the round-0 diagnostic already bought on the old
-model; if only the baseline's own-effort texture exists, discount it by the measured
-round-0 effort ratio before applying the bar. (This is rule 4's effort-matching
-requirement applied at screen time: a profile at a different effort overstates a low
-cell by roughly the effort ratio, and at the screen the overstatement lands on the
-silent-exclusion side.) A tier moves out to the above-grid extension only when the
-evidence is overdetermined: no projection within the documented error band brings
-its low cell in under the next tier down's medium cell - a bare point estimate
-cannot establish "can't"; measured projection errors have run ~2× optimistic and
-2.8× pessimistic - AND no measured or reported token-economy evidence suggests the
-tier closes that gap in this workload's regime (smarter tiers spend fewer tokens per task, but how much is regime- and
-pair-dependent, and the measured economies so far are single-draw readings - treat
-them as direction, not magnitude). The screen is one-sided by design: when in doubt the tier stays in
-the grid, because the walk makes inclusion errors cheap (the entry probe is that
-tier's cheapest cell, and a fail prunes a whole column) while exclusion errors are
-silent (only the on-fail extension trigger can catch one). Record the screen's
-verdict and its basis in the pre-registration.
+*Экран правдоподобия стоимости (что значит «правдоподобно по стоимости»).* Спроецируйте низкую клетку каждого кандидатного
+яруса из текстуры биллинга при совпадающем effort: цены токенов яруса
+умноженные на текстуру низкого effort, которую диагностика раунда-0 уже купила на старой
+модели; если существует только текстура собственного effort baseline, дисконтируйте её измеренным
+отношением effort раунда-0, прежде чем применять планку. (Это требование совпадения effort
+правила 4, применённое во время экрана: профиль при другом effort переоценивает низкую
+клетку примерно на отношение effort, и на экране переоценка ложится на
+сторону молчаливого исключения.) Ярус уходит в расширение над гридом, только когда
+доказательства переопределены: ни одна проекция в задокументированной полосе ошибки не приводит
+его низкую клетку под клетку medium следующего яруса вниз: голая точечная оценка
+не может установить «нельзя»; измеренные ошибки проекции шли ~2× оптимистично и
+2.8× пессимистично, И никакие измеренные или сообщённые доказательства token-economy не предполагают, что
+ярус закрывает этот разрыв в режиме этой нагрузки (более умные ярусы тратят меньше токенов на задачу, но насколько, зависит от режима и
+пары, и измеренные экономии до сих пор это чтения одного розыгрыша: считайте
+их направлением, а не величиной). Экран односторонний по замыслу: при сомнении ярус остаётся в
+гриде, потому что прогулка делает ошибки включения дешёвыми (входная проба это самая дешёвая
+клетка того яруса, и fail обрезает целый столбец), тогда как ошибки исключения
+молчаливы (только триггер расширения-при-fail может одну поймать). Запишите
+вердикт экрана и его основание в пререгистрации.
 
-*Enter at the highest cost-plausible new-generation tier at low effort.* Three
-reasons. Only the top-left corner gives an unambiguous walk - a pass prunes in one
-direction and a fail prunes in the other, while from the bottom-left corner a fail
-leaves two uphill directions and no way to choose without probing both. The entry
-probe is the top tier's cheapest cell, so it is budget-bounded. And it doubles as the
-regime test: if the whole top row fails the floor, the eval sits at or above the
-models' capability frontier - upgrading is a quality story, not a cost story; stop
-searching for savings and say so. (One honest cost: the top row *before the first
-pass* has no incumbent, so its rightward walk is cost-unbounded by construction.
-That is the regime probe's price.)
+*Входите на самом высоком правдоподобном по стоимости ярусе нового поколения при низком effort.* Три
+причины. Только верхне-левый угол даёт однозначную прогулку: pass обрезает в одном
+направлении, а fail обрезает в другом, тогда как из нижне-левого угла fail
+оставляет два направления вверх по склону и никакого способа выбрать без пробы обоих. Входная
+проба это самая дешёвая клетка верхнего яруса, поэтому она ограничена бюджетом. И она удваивается как
+тест режима: если вся верхняя строка не проходит пол, eval сидит на фронтире способности
+моделей или выше: апгрейд это история качества, а не стоимости; остановите
+поиск экономии и так скажите. (Одна честная стоимость: верхняя строка *до первого
+прохода* не имеет действующей, поэтому её прогулка вправо по построению не ограничена стоимостью.
+Это цена пробы режима.)
 
-*The walk.*
+*Прогулка.*
 
-- **Pass at (tier k, effort e):** record the cell as the incumbent with cost c*, drop
-  the rest of row k, and step *down* a tier - from here on, only into cells projected
-  under c*. The row-drop needs no quality assumption at all: every cell rightward of
-  a pass costs more than the pass, so it cannot beat the incumbent whether or not it
-  clears the floor. That makes the rule robust to effort non-monotonicity.
-- **Fail at (tier k, effort e):** presume every lower tier at effort e also fails
-  (the tier-monotonicity assumption above) and step *right*. Once an incumbent
-  exists, step only into cells projected under c*, and cap the rightward walk at one
-  or two notches - quality in effort is too weakly monotone to chase further.
-- **Overlap probes:** after a fail-then-pass on tier k, cells of tier k-1 projected
-  under c* may still be probed. This overlap - the smaller model working hard against
-  the smarter model barely trying - is the only place the walk branches.
-- **Extension trigger (the one upward move):** if the top row's low cell fails and
-  the row's passing cells price near the above-grid extension tier, probe the
-  extension's low cell before stopping. This is also the only recovery path for a
-  tier the screen wrongly excluded - project it effort-matched (rule 4).
-- **Stop** when no unprobed cell projects under c* and the extension trigger is
-  quiet. The incumbent is the answer.
+- **Pass на (ярус k, effort e):** запишите клетку как действующую со стоимостью c*, отбросьте
+  остаток строки k, и шагните *вниз* на ярус: с этого момента только в клетки, спроецированные
+  под c*. Отбрасывание строки не нуждается в предположении качества вообще: каждая клетка вправо от
+  pass стоит больше, чем pass, поэтому она не может победить действующую, проходит она пол или нет.
+  Это делает правило устойчивым к немонотонности effort.
+- **Fail на (ярус k, effort e):** предполагайте, что каждый более низкий ярус при effort e тоже fail
+  (предположение монотонности яруса выше) и шагните *вправо*. Когда действующая
+  существует, шагайте только в клетки, спроецированные под c*, и ограничивайте прогулку вправо одной
+  или двумя насечками: качество по effort слишком слабо монотонно, чтобы гнаться дальше.
+- **Пробы перекрытия:** после fail-затем-pass на ярусе k клетки яруса k-1, спроецированные
+  под c*, всё ещё могут быть пробованы. Это перекрытие (меньшая модель работает тяжело против
+  более умной модели, которая почти не старается) единственное место, где прогулка ветвится.
+- **Триггер расширения (единственный ход вверх):** если низкая клетка верхней строки fail и
+  проходящие клетки строки оцениваются около яруса расширения над гридом, пробуйте
+  низкую клетку расширения до остановки. Это также единственный путь восстановления для
+  яруса, который экран ошибочно исключил: спроецируйте его с совпадающим effort (правило 4).
+- **Остановитесь**, когда ни одна непроверенная клетка не проецируется под c* и триггер расширения
+  тихий. Действующая и есть ответ.
 
-In one sentence: enter at the highest cost-plausible new-generation tier at low
-effort; step down on pass, right on fail; prune by incumbent cost; the frontier
-tier's low cell is the on-fail extension above the grid, and the old model at low is
-the round-0 diagnostic below it.
+В одном предложении: входите на самом высоком правдоподобном по стоимости ярусе нового поколения при низком
+effort; шагните вниз на pass, вправо на fail; обрезайте по стоимости действующей; низкая клетка
+frontier-яруса это расширение-при-fail над гридом, а старая модель на low
+это диагностика раунда-0 под ним.
 
-*Decision machinery the walk cannot run without.*
+*Машины решений, без которых прогулка не может работать.*
 
-1. **The floor is pre-registered before round 1** - for example the baseline's best
-   repeat, with the rationale stated - never the baseline mean read after the fact.
-   In one measured migration the registered floor was set above the baseline mean
-   precisely because a one-repeat score at or just under that mean is as likely
-   below baseline as at it - such a read is not admissible evidence of parity.
-2. **Promotion needs n >= 2 near the floor.** Any cell about to become the incumbent
-   whose margin over the floor is inside the noise bar gets a second run before c*
-   moves. The errors are asymmetric and the expensive one is the false *pass*: a
-   lucky pass sets c* and prunes the true winner, a lower tier failing says nothing
-   about whether the pass above it was real, and the final confirm catches the error
-   only after the pruned cells are gone. (Measured: a winner that passed at 11 of 20
-   at one repeat drew 6 of 20 later on the identical configuration.) A false fail
-   just sends the walk one cell right - cheaper, and the next rule covers it.
-3. **Fails inside the noise bar of the floor get re-tested** before the walk steps
-   right on their account.
-4. **Pruning is calibrated deferral, not deletion.** Project a cell's cost from
-   billing texture - the tier's token prices times a measured token profile MATCHED
-   TO THE CANDIDATE'S EFFORT (a low-effort candidate projects from a low-effort
-   cell's banked texture; the incumbent's profile at a different effort overstates
-   the candidate by roughly the effort ratio - a measured case read 2.8× too high on
-   an incumbent-at-higher-effort basis, and the effort-matched projection reversed
-   the verdict to cheaper-than-incumbent) - and never from priors alone: early
-   projections in one measured program ran ~2× optimistic, and optimistic
-   projections *under*-prune. A pruned cell is deferred; re-admit it if the
-   projections recalibrate.
+1. **Пол заранее зарегистрирован до раунда 1**: например лучший
+   повтор baseline, с названным обоснованием, никогда среднее baseline, прочитанное после факта.
+   В одной измеренной миграции зарегистрированный пол был задан выше среднего baseline
+   именно потому, что оценка одного повтора на этом среднем или чуть ниже так же вероятно
+   ниже baseline, как на нём: такое чтение не допустимое доказательство паритета.
+2. **Продвижение нуждается в n >= 2 около пола.** Любая клетка, которая вот-вот станет действующей
+   чья маржа над полом внутри планки шума, получает второй прогон, прежде чем c*
+   сдвинется. Ошибки асимметричны, и дорогая это ложный *pass*:
+   удачный pass задаёт c* и обрезает настоящего победителя, fail более низкого яруса ничего не говорит
+   о том, был ли pass над ним реальным, и финальное подтверждение ловит ошибку
+   только после того, как обрезанные клетки ушли. (Измерено: победитель, который прошёл на 11 из 20
+   при одном повторе, позже на той же конфигурации тянул 6 из 20.) Ложный fail
+   просто посылает прогулку на одну клетку вправо: дешевле, и следующее правило это покрывает.
+3. **Fail внутри планки шума от пола перетестируются** до того, как прогулка шагнёт
+   вправо из-за них.
+4. **Обрезка это калиброванная отсрочка, а не удаление.** Проецируйте стоимость клетки из
+   текстуры биллинга: цены токенов яруса, умноженные на измеренный профиль токенов, СОВПАДАЮЩИЙ
+   С EFFORT КАНДИДАТА (кандидат низкого effort проецируется из забанкованной текстуры
+   клетки низкого effort; профиль действующей при другом effort переоценивает
+   кандидата примерно на отношение effort: измеренный случай читался 2.8× слишком высоко на
+   основании действующей-при-более-высоком-effort, и проекция с совпадающим effort перевернула
+   вердикт на дешевле-действующей), и никогда из одних априорных: ранние
+   проекции в одной измеренной программе шли ~2× оптимистично, и оптимистичные
+   проекции *недо*-обрезают. Обрезанная клетка откладывается; верните её, если
+   проекции перекалибруются.
 
-*What the walk looks like on real evals.* Replaying the two measured migrations
-behind this guide: on the ordinary-workload eval the walk reaches the eventual winner
-in two cells - the entry cell passes at low, and the tier below passes at low once
-the prompt is clean (under the surviving cruft it failed there, and was rescued by
-the Step 4 re-probe - see that step's caveat) - and then asks the one question the
-actual program never did, the next tier further down; the frontier-tier cell that
-program did run plays the declared quality-probe role below. On the frontier-hard eval the entry cell fails the floor, and the same
-tier's medium cell passes - one point over the floor, inside the noise bar, which is
-exactly the case rule 2 above exists for: it gets a second run before it promotes to
-incumbent. (The confirm's later 11, 6, 11 spread on that identical configuration is
-the demonstration - a one-point margin at one repeat can be a 6.) The walk then steps down to the
-mid tier's low cell - a probe the actual program never fired (projected cheaper than
-the cells it did) - and on a fail would step right into the mid tier's medium cell,
-which the program did fire: it came in under the incumbent's cost and failed badly.
-There the walk stops, pruning without running it the mid tier's high cell, which the
-actual program paid real money to learn was priced above the incumbent. (That program's winner read -46% vs the same model's high setting and -43% vs the
-old-model baseline on fresh-run means, where the single cheapest selection pass read
--50%/-48% on the same comparisons: report the fresh-run means, never the favorable
-end of a spread. Both arms were costed from the eval harness's own token ledger; with
-both arms re-priced the way the API bills cached tokens (exact token counts from the
-cache breakpoints), the reductions run a few points smaller - ~-40% on the baseline
-comparison - and the arms compare like-for-like either way.) The frontier-hard case is also the cautionary half: the winner's
-pre-registered confirm FAILED its stability clause - the identical configuration drew
-11 of 20 on the selection pass and then 11, 6, and 11 across the three fresh confirm
-runs - so the honest verdict was "cost cut firm,
-mean quality comparable within noise, NOISIER than baseline", and the headline had to
-be the confirm's number, not the selection round's. Which regime you are in decides
-whether upgrading is a cost lever or a quality lever; the entry cell is what tells
-you, in one bounded probe.
+*Как прогулка выглядит на реальных eval.* Проигрывая две измеренные миграции
+за этим руководством: на eval обычной нагрузки прогулка достигает eventual победителя
+за две клетки: входная клетка проходит на low, и ярус ниже проходит на low, когда
+промпт чист (под оставшимся мусором он там падал, и был спасён
+повторной пробой Step 4: см. оговорку того шага), и затем задаёт единственный вопрос, который
+реальная программа никогда не задавала, следующий ярус ещё ниже; клетка frontier-яруса, которую
+программа всё же прогнала, играет объявленную роль пробы качества ниже. На frontier-hard eval входная клетка не проходит пол, и
+клетка medium того же яруса проходит: на один пункт над полом, внутри планки шума, что
+ровно случай, для которого существует правило 2 выше: она получает второй прогон, прежде чем продвинуться до
+действующей. (Последующий разброс подтверждения 11, 6, 11 на той же конфигурации это
+демонстрация: маржа в один пункт при одном повторе может оказаться 6.) Прогулка затем шагает вниз к
+низкой клетке среднего яруса: пробе, которую реальная программа никогда не пускала (спроецированной дешевле
+клеток, которые она пускала), и на fail шагнула бы вправо в клетку medium среднего яруса,
+которую программа всё же пускала: она пришла под стоимостью действующей и сильно упала.
+Там прогулка останавливается, обрезая без прогона высокую клетку среднего яруса, за которую
+реальная программа заплатила реальные деньги, чтобы узнать, что она оценивалась выше действующей. (Победитель той программы читался -46% против high-настройки той же модели и -43% против
+baseline старой модели на средних свежих прогонов, где единственный самый дешёвый проход выбора читался
+-50%/-48% на тех же сравнениях: сообщайте средние свежих прогонов, никогда благоприятный
+конец разброса. Обе ветки оценивались из собственного ledger токенов harness eval; с
+обеими ветками, переоценёнными так, как API тарифицирует закэшированные токены (точные счёты токенов из
+точек cache breakpoint), снижения идут на несколько пунктов меньше: ~-40% на сравнении
+с baseline, и ветки сравниваются как-с-как в любом случае.) Frontier-hard случай также предостерегающая половина: заранее зарегистрированное подтверждение
+победителя ПРОВАЛИЛО свою оговорку стабильности: та же конфигурация тянула
+11 из 20 на проходе выбора и затем 11, 6 и 11 через три свежих прогона
+подтверждения, поэтому честный вердикт был «снижение стоимости твёрдое,
+среднее качество сравнимо в пределах шума, ШУМНЕЕ baseline», и заголовок должен был
+быть числом подтверждения, а не числом раунда выбора. В каком режиме вы находитесь, решает,
+является ли апгрейд рычагом стоимости или рычагом качества; входная клетка это то, что вам
+говорит, в одной ограниченной пробе.
 
-*Per-cell honesty rules (they apply to every probe in the walk):*
+*Правила честности на клетку (они применяются к каждой пробе в прогулке):*
 
-- **Single-run reads are pass/fail evidence, not rankings.** A single eval pass can
-  swing several points on sampling alone (a recorded small-set example: ~8 points,
-  ±6 across repeats). The honest single-run signals are *telemetry* - realized
-  thinking tokens, output tokens, and tool rounds per case - not small score deltas.
-  Measure the noise bar BEFORE the walk (repeat runs of the incumbent config, or
-  pass@k over existing results files), so the floor margin and the promotion rule
-  have a number to work with.
-- **Confirm the effort dial is alive before crediting a rightward step.** Effort
-  curves are per-model-family and not always monotonic: measured cases include a
-  family where medium beat high, and a score curve with a knee that endpoint
-  sampling cannot see. If a step right does not change realized thinking tokens, the
-  dial is dead for that family - further rightward cells are the same cell at a
-  higher price, so treat the row as exhausted.
-- **Walk cost readings are cache-cold.** Don't count on cells sharing cache - the cache is
-  per-model and top-level effort shapes the rendered prompt (Step 0) - so production cost
-  will be cheaper than walk cost by the cache rate; either warm each cell or
-  annotate the readings. Keep effort fixed within any session whose cost is being
-  measured, or cache invalidation noise lands in the effort arm's numbers.
-- **State the billing basis per cell.** An eval harness's cost ledger can differ from
-  what an API customer pays - a harness may count cache reads and writes differently
-  from how the API bills them (exact token counts from the cache breakpoints) - and
-  the same run can differ materially in reported cost across accountings. Check how
-  the ledger prices cache reads and writes before quoting absolute costs; ratios
-  between cells on the same basis are more robust than absolutes.
+- **Чтения одного прогона это доказательства pass/fail, а не ранжирования.** Один проход eval может
+  качнуться на несколько пунктов одним семплированием (записанный пример маленького набора: ~8 пунктов,
+  ±6 через повторы). Честные сигналы одного прогона это *телеметрия*: реализованные
+  токены thinking, токены вывода и раунды инструментов на кейс, а не маленькие дельты оценки.
+  Измерьте планку шума ДО прогулки (повторные прогоны конфигурации действующей, или
+  pass@k по существующим файлам результатов), чтобы маржа пола и правило продвижения
+  имели число, с которым работать.
+- **Подтвердите, что ручка effort жива, прежде чем засчитывать шаг вправо.** Кривые
+  effort на семейство моделей и не всегда монотонны: измеренные случаи включают
+  семейство, где medium бил high, и кривую оценки с коленом, которое семплирование
+  конечных точек не видит. Если шаг вправо не меняет реализованные токены thinking,
+  ручка мертва для того семейства: дальнейшие клетки вправо это та же клетка по
+  более высокой цене, поэтому считайте строку исчерпанной.
+- **Чтения стоимости прогулки холодные по кэшу.** Не рассчитывайте, что клетки делят кэш: кэш
+  на модель, и effort верхнего уровня формирует отрендеренный промпт (Step 0), поэтому стоимость продакшена
+  будет дешевле стоимости прогулки на ставку кэша; либо прогрейте каждую клетку, либо
+  аннотируйте чтения. Держите effort фиксированным внутри любой сессии, чья стоимость измеряется,
+  иначе шум инвалидации кэша ложится в числа ветки effort.
+- **Назовите основание биллинга на клетку.** Ledger стоимости harness eval может отличаться от
+  того, что платит клиент API: harness может считать чтения и записи кэша иначе,
+  чем их тарифицирует API (точные счёты токенов из точек cache breakpoint), и
+  тот же прогон может существенно отличаться в сообщённой стоимости через учёты. Проверьте, как
+  ledger оценивает чтения и записи кэша, прежде чем цитировать абсолютные стоимости; отношения
+  между клетками на том же основании устойчивее абсолютов.
 
-*Declare a quality probe, or the ceiling goes unmeasured.* By construction the walk
-never fires the expensive corner, so a migration that passes early never learns what
-the top tier at high effort would have bought. If that number is wanted - it usually
-is, once - run the top-right cell, or the above-grid frontier tier at low, as ONE
-declared quality-reference cell outside the cost walk, marked as such in the plan.
-Skippable on tight budgets.
+*Объявите пробу качества, иначе потолок останется неизмеренным.* По построению прогулка
+никогда не пускает дорогой угол, поэтому миграция, которая проходит рано, никогда не узнаёт, что
+купил бы верхний ярус на высоком effort. Если это число хотят (обычно
+хотят, один раз) прогоните верхне-правую клетку, или frontier-ярус над гридом на low, как ОДНУ
+объявленную клетку-эталон качества вне прогулки стоимости, помеченную так в плане.
+Пропускаемо при тугих бюджетах.
 
-*When entering from the bottom is defensible.* Two cases. (1) Steady-state tuning - 
-already on a current-generation model with a tuned prompt, just trimming: sweep
-effort downward from where you are, but ALWAYS add the single next-tier-up-at-low
-probe. The blind spot it closes: a bottom-up sweep that finds quality fine and cost
-high at a lower tier never escalates, so the cheaper-better cell one tier up at low
-is never tested. The measured billing overlap is why this is unsafe to skip: in one
-program the top tier's low cell drew per-run costs both below and above the mid
-tier's medium cell across two draws (~0.8× and ~1.5× its cost, the mid cell itself
-a single draw) while solving more cases in both - adjacent tiers' measured cost
-bands overlap, so tier order cannot be trusted to give cost order
-(overlap evidence for the hazard, not an observed firing of the blind spot itself:
-in that program the mid tier's cell also failed the floor, so even a bottom-up sweep
-would have escalated). (2) A total budget of a cell or two plus a round-0 diagnostic
-reading "exception class": go straight to the same-tier successor at low and accept
-the risk of missing the inversion.
+*Когда вход снизу защитим.* Два случая. (1) Подстройка в установившемся состоянии:
+уже на модели текущего поколения с подстроенным промптом, просто обрезая: прогоните
+effort вниз от того, где вы есть, но ВСЕГДА добавьте единственную пробу следующего-яруса-вверх-на-low.
+Слепое пятно, которое она закрывает: проход снизу вверх, который находит качество нормальным и стоимость
+высокой на более низком ярусе, никогда не эскалирует, поэтому более дешёвая-лучшая клетка на ярус выше на low
+никогда не тестируется. Измеренное перекрытие биллинга это почему это небезопасно пропускать: в одной
+программе низкая клетка верхнего яруса тянула стоимости на прогон и ниже, и выше клетки medium
+среднего яруса через два розыгрыша (~0.8× и ~1.5× её стоимости, сама средняя клетка
+один розыгрыш), решая больше кейсов в обоих: измеренные полосы стоимости соседних ярусов
+перекрываются, поэтому порядку ярусов нельзя доверять дать порядок стоимости
+(доказательство перекрытия для опасности, а не наблюдаемое срабатывание самого слепого пятна:
+в той программе клетка среднего яруса тоже не прошла пол, поэтому даже проход снизу вверх
+эскалировал бы). (2) Суммарный бюджет в клетку-две плюс чтение диагностики раунда-0
+«класс исключения»: идите прямо к преемнику того же яруса на low и примите
+риск пропустить инверсию.
 
-(For what the effort knob is and when the top of the range earns its cost, see the
-skill's effort-level guidance - a pending skill update, not yet in the shipped
-package; this section is about how to SEARCH it.)
+(О том, что такое ручка effort и когда верх диапазона зарабатывает свою стоимость, см.
+руководство skill по уровням effort: ожидающее обновление skill, ещё не в поставляемом
+пакете; этот раздел о том, как его ИСКАТЬ.)
 
-**Step 3 - Prompt-hillclimb on the frozen model.**
-Prompt wins do not transfer across models - measured gains of +30 and +15 points on two
-model families were each model-specific, and one newer model's failure mode was not
-prompt-addressable at all. Hillclimbing the prompt before the model is frozen wastes
-the climb. Run the loop per the hillclimb guide, with the cost-specific rules below.
+**Step 3: Hillclimb промпта на замороженной модели.**
+Победы промпта не переносятся через модели: измеренные выигрыши +30 и +15 пунктов на двух
+семействах моделей каждый был специфичен для модели, и режим отказа одной более новой модели вообще не
+адресовался промптом. Hillclimbing промпта до того, как модель заморожена, тратит
+climb. Гоняйте цикл по руководству hillclimb, с правилами, специфичными для стоимости, ниже.
 
-Do not assume the prompt is where the cost lives. The Step 1 audit tells you what is
-*wrong* with a prompt; only measurement tells you what the wrongness *costs*. In one
-measured case a dated opener full of turn-inflating ritual (forced plan files,
-re-read-after-every-edit, full test suite after every change) audited as an obvious
-cost win - and the cleaned opener failed to save anything: both cleanup cells landed
-above the CEILINGS of their pre-registered 80% cost intervals (the cleaned cell's
-point prediction was a ~32% cut), and inside the incumbent's own identical-config cost
-spread measured later (so "cost more" is within noise; "missed its pre-registered
-cost interval entirely" is the solid finding). The engagement census (below) showed the
-forced-reasoning ritual was fully ignored while a plan-file instruction was genuinely
-obeyed in 17 of 20 runs - and deleting all of it saved nothing, because per-run cost
-was bound by turn count and context growth, not by opener text. That is sharper than
-"models ignore dead text": even the obeyed scaffolding was not where the cost lived.
-Pre-register the falsifier before the cleanup round - "if the cleaned prompt does not
-come in under a named cost bar, the prompt lever is exhausted here, say so" - so a
-no-win closes the lever with a recorded finding instead of inviting another round of
-edits at the same dead wall.
+Не предполагайте, что стоимость живёт в промпте. Аудит Step 1 говорит вам, что *не так*
+с промптом; только измерение говорит, чего *стоит* эта неверность. В одном
+измеренном случае устаревший opener, полный ритуала, раздувающего ходы (принудительные файлы плана,
+перечитывание-после-каждой-правки, полный набор тестов после каждого изменения) аудировался как очевидная
+победа стоимости, и очищенный opener не сэкономил ничего: обе клетки очистки легли
+выше ПОТОЛКОВ их заранее зарегистрированных 80% интервалов стоимости (точечный прогноз
+очищенной клетки был урезание ~32%), и внутри собственного разброса стоимости идентичной конфигурации
+действующей, измеренного позже (поэтому «стоит больше» в пределах шума; «полностью промахнулся мимо своего заранее зарегистрированного
+интервала стоимости» это твёрдый вывод). Перепись срабатывания (ниже) показала, что
+ритуал принудительного рассуждения полностью игнорировался, тогда как инструкция файла плана реально
+соблюдалась в 17 из 20 прогонов, и удаление всего этого не сэкономило ничего, потому что стоимость на прогон
+ограничивалась числом ходов и ростом контекста, а не текстом opener. Это острее, чем
+«модели игнорируют мёртвый текст»: даже соблюдённый каркас не был там, где жила стоимость.
+Заранее зарегистрируйте фальсификатор до раунда очистки: «если очищенный промпт не
+придёт под названную планку стоимости, рычаг промпта здесь исчерпан, так скажите», чтобы
+отсутствие победы закрыло рычаг записанным выводом, а не приглашало ещё один раунд
+правок об ту же мёртвую стену.
 
-**Step 4 - After the prompt climb, re-probe one cell down-left.**
-One effort notch lower, or one tier lower at the effort that just passed. Cleanup can
-make a previously failing cheaper cell viable, so the walk's verdict on those cells
-expires when the prompt changes: in one measured migration the mid tier's low cell
-went from 0.64 under the dated prompt to 0.98 after the transcript-driven cleanup on
-the frozen model. Honest caveat: that rescue came
-from the round-3 transcript-driven cleanup; whether the lighter pre-grid mechanical
-audit (Step 1) alone recovers such cells is untested - the earlier program's arc
-suggests it recovers much of the gap (audited cells scored far above swap-only cells
-on the same eval), but treat that as suggestive, not measured, for this specific
-re-probe. One cell, not a re-opened search: if it passes under the incumbent's cost,
-it becomes the configuration the confirm tests; if not, the incumbent stands.
+**Step 4: После подъёма промпта повторно пробуйте одну клетку вниз-влево.**
+На одну насечку effort ниже, или на один ярус ниже при effort, который только что прошёл. Очистка может
+сделать ранее падавшую более дешёвую клетку жизнеспособной, поэтому вердикт прогулки по тем клеткам
+истекает, когда промпт меняется: в одной измеренной миграции низкая клетка среднего яруса
+пошла с 0.64 под устаревшим промптом до 0.98 после очистки, ведомой транскриптами, на
+замороженной модели. Честная оговорка: то спасение пришло
+от очистки раунда-3, ведомой транскриптами; восстанавливает ли более лёгкий механический
+аудит до грида (Step 1) один такие клетки, не проверено: дуга более ранней программы
+предполагает, что она восстанавливает большую часть разрыва (аудированные клетки набирали далеко выше клеток только-смены
+на том же eval), но считайте это наводящим, а не измеренным, для этой конкретной
+повторной пробы. Одна клетка, а не заново открытый поиск: если она проходит под стоимостью действующей,
+она становится конфигурацией, которую тестирует подтверждение; если нет, действующая стоит.
 
-**Step 5 - Final effort re-sample = the registered joint confirm.**
-After the prompt climb (and the Step 4 re-probe, if it promoted a cheaper cell),
-re-sample effort around the chosen point at n>=3 and make that
-run the pre-registered confirm of the full (model, prompt, effort) configuration - the
-three adoption gates below, registered before it fires, on held-out cases if any exist.
-This is the number to report. (The prompt winner was selected at the earlier effort
-point; the direct prompt×effort interaction is unmeasured, so a prompt tuned under rich
-thinking may not hold at lower effort - the joint confirm is the insurance.)
+**Step 5: Финальная перевыборка effort = зарегистрированное совместное подтверждение.**
+После подъёма промпта (и повторной пробы Step 4, если она продвинула более дешёвую клетку)
+пересемплируйте effort вокруг выбранной точки при n>=3 и сделайте тот
+прогон заранее зарегистрированным подтверждением полной конфигурации (модель, промпт, effort):
+три гейта принятия ниже, зарегистрированные до того, как оно пускается, на held-out кейсах, если они есть.
+Это число для отчёта. (Победитель промпта был выбран на более ранней точке effort;
+прямое взаимодействие промпт×effort не измерено, поэтому промпт, подстроенный под богатое
+thinking, может не держаться на более низком effort: совместное подтверждение это страховка.)
 
-**Step 6 - Multi-model topologies only behind a task-shape preflight - usually never.**
-Across every measured comparison, one strong model at the right effort beat every team
-shape on the cost-score plane: cheap tokens pay by *substitution* (the cheap model does
-the work instead), never by *addition* (a helper alongside a strong lead) - a strong
-lead pays roughly an order of magnitude in its own tokens to consume cheap help. The
-bar for any topology candidate is the model×effort frontier from Step 2 ("does this
-beat what the effort dial gives for free?"). Documented exceptions worth a preflight:
-the executor is constrained to be cheap or non-Claude (then one up-front plan call by
-the strong model, with zero mid-run interaction, can pay); the executor is genuinely
-weak (advisors pay below the lead's tier, with a floor); or the task has a visible,
-checkable artifact (verification transfers; capability does not).
+**Step 6: Многомодельные топологии только за preflight формы задачи: обычно никогда.**
+Через каждое измеренное сравнение одна сильная модель на правильном effort била каждую командную
+форму на плоскости стоимость-оценка: дешёвые токены платят через *замещение* (дешёвая модель делает
+работу вместо), никогда через *добавление* (помощник рядом с сильным ведущим): сильный
+ведущий платит примерно порядок величины своими токенами, чтобы потреблять дешёвую помощь.
+Планка для любого кандидата топологии это фронтир модель×effort из Step 2 («бьёт ли это
+то, что ручка effort даёт бесплатно?»). Задокументированные исключения, стоящие preflight:
+исполнитель ограничен быть дешёвым или не-Claude (тогда один вызов плана заранее
+сильной моделью, с нулевым взаимодействием посреди прогона, может окупиться); исполнитель реально
+слабый (советники платят ниже яруса ведущего, с полом); или у задачи есть видимый,
+проверяемый артефакт (верификация переносится; способность нет).
 
-## Adoption gates - register before round 1
+## Гейты принятия: зарегистрируйте до раунда 1
 
-A candidate change (prompt edit, effort cut, model swap) is adopted only if ALL three
-pre-registered gates pass:
+Кандидатное изменение (правка промпта, урезание effort, смена модели) принимается, только если ВСЕ три
+заранее зарегистрированных гейта проходят:
 
-1. **Quality band** - held-out score within a named band of the incumbent (state the
-   band before running).
-2. **Cost margin** - strictly cheaper beyond a registered margin, measured at the
-   stated pricing basis.
-3. **Mechanism** - the *predicted* mechanism appears in the measurements (e.g. "this
-   edit removes duplicate lookups" must show up as fewer tool calls, not just a lower
-   bill). A cost tie with the right mechanism and a cost win with the wrong mechanism
-   are both rejections: the first is an edit that didn't bite, the second is an
-   unexplained confound that will not survive contact with production.
+1. **Полоса качества**: held-out оценка в названной полосе от действующей (назовите
+   полосу до прогона).
+2. **Маржа стоимости**: строго дешевле за зарегистрированной маржой, измеренной на
+   названном основании цен.
+3. **Механизм**: *предсказанный* механизм появляется в измерениях (например, «эта
+   правка убирает дублирующие поиски» должно всплыть как меньше вызовов инструментов, а не только более низкий
+   счёт). Ничья по стоимости с правильным механизмом и победа по стоимости с неверным механизмом
+   оба отказы: первое это правка, которая не укусила, второе это
+   необъяснённый confound, который не переживёт встречу с продакшеном.
 
-The final joint confirm (Step 5 of the search order) reports against these same gates;
-three sequential selections, each made on the data that chose it, overstate the
-combined win, so the confirm's number - not the per-round selection scores - is the
-headline.
+Финальное совместное подтверждение (Step 5 порядка поиска) сообщает против тех же гейтов;
+три последовательных выбора, каждый сделанный на данных, которые его выбрали, переоценивают
+комбинированный выигрыш, поэтому число подтверждения, а не оценки выбора на раунд, это
+заголовок.
 
-## Measurement discipline
+## Дисциплина измерения
 
-- **Noise bar first.** Before round 1, answer "how big must a delta be to be believed?"
-  with a number, from repeat runs of the unchanged config. The same baseline repeats
-  feed the round-0 diagnostic of the model×effort walk (Step 2): read output-token
-  share and turns per task out of their transcripts while measuring the bar. If the tuned artifact is
-  itself a stochastic generation (e.g. a built index or wiki, not a fixed prompt),
-  measure *build* variance with a no-change rebuild control before judging any edit.
-- **Selection set != holdout.** The split whose score picks winners each round is a
-  selection set, even if the guide calls it "test". Pre-register confirm runs for the
-  headline and expect train->holdout shrinkage.
-- **Pricing basis discipline.** Lock and state the pricing basis up front (which price
-  sheet, whether cache-adjusted, promo vs standard). The same run's reported cost can
-  diverge severalfold across bases - cached input bills at a tenth of the fresh-input
-  price, so cache-adjusted and flat accountings of one run separate fast at high
-  cache rates. Do paper arithmetic with the rate card before spending:
-  it can exclude whole configurations with zero eval runs.
-- **Register cost in the objective.** An optimizer optimizes exactly what is
-  registered: a quality-only climb raised cost per deliverable by 75% in one measured
-  search. If the goal is cost-subject-to-quality, the gates above ARE the objective - 
-  write them into the plan sign-off.
-- **One lever per round, frozen arm.** Move exactly one axis per round so wins and
-  regressions are attributable.
-- **Make the optimizer predict before it measures.** Require, in each round's
-  proposal, a point estimate and an 80% interval for every cell - on score AND cost - 
-  plus named falsifiers ("if X happens, the lever is dead; say so"). Compare outcomes
-  to intervals after each round, and shift and widen the next round's intervals after
-  misses. This turns every round into a correction of the optimizer's own predictions: in
-  one measured search the optimizer's round-2 cells both landed just below its solved
-  intervals; it said so, re-centered, and the falsifier it registered for round 3 is
-  what caught the prompt-lever no-win cleanly.
-- **Verify serving identity and wiring before believing any arm.** Record the model id
-  from the *response*, not the config; confirm usage fields are present per case; run
-  on an eval surface that reports them; disable any auto-retry scoring that passes on
-  either attempt. A result without wiring receipts is not evidence.
-- **Audit graders before believing persistent failures.** Re-grading has shrunk a
-  claimed +9-point win to +3 in a measured case. When a case fails every round, suspect
-  the grader before grinding prompt content at it.
-- **Routers price only on the full traffic frame.** A difficulty-router evaluated on a
-  hard subset self-defeats (everything routes to the big model and you pay the routing
-  overhead for nothing); its savings exist only on the full distribution, and are
-  paper-only until the predictor is tested.
+- **Сначала планка шума.** До раунда 1 ответьте «насколько большой должна быть дельта, чтобы ей поверили?»
+  числом, из повторных прогонов неизменённой конфигурации. Те же повторы baseline
+  кормят диагностику раунда-0 прогулки модель×effort (Step 2): прочитайте долю токенов вывода
+  и ходы на задачу из их транскриптов, пока измеряете планку. Если подстраиваемый артефакт
+  сам есть стохастическая генерация (например, собранный индекс или wiki, а не фиксированный промпт),
+  измерьте дисперсию *сборки* контролем пересборки без изменений, прежде чем судить любую правку.
+- **Набор выбора != holdout.** Сплит, чья оценка выбирает победителей каждый раунд, это
+  набор выбора, даже если руководство называет его «test». Заранее зарегистрируйте прогоны подтверждения для
+  заголовка и ожидайте усадку train->holdout.
+- **Дисциплина основания цен.** Зафиксируйте и назовите основание цен заранее (какой прайс-лист,
+  скорректированы ли по кэшу, промо против standard). Сообщённая стоимость того же прогона может
+  разойтись в несколько раз через основания: закэшированный вход тарифицируется по десятой доле цены свежего входа,
+  поэтому учёты одного прогона с корректировкой кэша и плоские быстро расходятся при высоких
+  долях кэша. Сделайте бумажную арифметику с rate card до трат:
+  она может исключить целые конфигурации с нулём прогонов eval.
+- **Зарегистрируйте стоимость в цели.** Оптимизатор оптимизирует ровно то, что
+  зарегистрировано: подъём только по качеству поднял стоимость на поставку на 75% в одном измеренном
+  поиске. Если цель стоимость-при-качестве, гейты выше И ЕСТЬ цель:
+  напишите их в sign-off плана.
+- **Один рычаг на раунд, замороженная ветка.** Двигайте ровно одну ось на раунд, чтобы победы и
+  регрессии были атрибутируемы.
+- **Заставьте оптимизатор предсказывать, прежде чем он измеряет.** Требуйте в предложении каждого раунда
+  точечную оценку и 80% интервал для каждой клетки, по оценке И стоимости,
+  плюс названные фальсификаторы («если произойдёт X, рычаг мёртв; так скажите»). Сравнивайте исходы
+  с интервалами после каждого раунда, и сдвигайте и расширяйте интервалы следующего раунда после
+  промахов. Это превращает каждый раунд в коррекцию собственных предсказаний оптимизатора: в
+  одном измеренном поиске клетки раунда-2 оптимизатора обе легли чуть ниже его решённых
+  интервалов; он так сказал, перецентрировался, и фальсификатор, который он зарегистрировал для раунда 3, это
+  то, что чисто поймало отсутствие победы рычага промпта.
+- **Проверьте идентичность serving и обвязку, прежде чем верить любой ветке.** Записывайте id модели
+  из *ответа*, а не из конфигурации; подтвердите, что поля usage присутствуют на кейс; гоняйте
+  на поверхности eval, которая их сообщает; отключите любое авто-повторное оценивание, которое проходит на
+  любой попытке. Результат без квитанций обвязки не доказательство.
+- **Аудируйте грейдеры, прежде чем верить стойким отказам.** Переоценка ужала
+  заявленный выигрыш +9 пунктов до +3 в измеренном случае. Когда кейс падает каждый раунд, подозревайте
+  грейдер, прежде чем молотить содержимое промпта об него.
+- **Роутеры оцениваются только на полном кадре трафика.** Роутер по сложности, оценённый на
+  трудном подмножестве, сам себя побеждает (всё маршрутизируется на большую модель, и вы платите overhead
+  маршрутизации ни за что); его экономия существует только на полном распределении, и
+  только на бумаге, пока предиктор не протестирован.
 
-## What drives prompt cost (measured mechanics)
+## Что двигает стоимость промпта (измеренная механика)
 
-- **Cost scales with extra actions triggered, not prompt length.** In one measured
-  decomposition, a single extra tool round added roughly a third of the per-case
-  cost, while longer-but-inert prompt text was nearly free - *when cached*.
-- **Census engagement before trimming.** Before editing scaffold instructions, count
-  in existing transcripts the artifacts each instruction demands (plan-file writes,
-  forced reasoning blocks, capped or repeated reads, per-edit suite runs, narration
-  phrases) - and subtract the prompt's own occurrences of each marker, or static text
-  masquerades as engagement. Near-zero corrected counts mean the model is ignoring
-  that text: dead weight, nearly free while cached, and deleting it will not cut cost.
-  Expect mixed pictures - in the measured case the forced-reasoning ritual counted
-  zero everywhere while a plan-file instruction was engaged in 17 of 20 runs. A
-  two-cell ablation (cleaned opener vs cleaned-plus-ritual) is cheap and settles
-  whether a suspect block is load-bearing: here the two cells landed within 2% on cost
-  and tied exactly on the held quality gate (the partial-credit diagnostic moved, a
-  reminder that "tied" is metric-relative) - the ritual was dead weight at the scale
-  the test could detect.
-- **The expensive patterns are action-triggering instructions.** "Verify twice"
-  (+48% per-case cost via duplicate lookups and re-deliberation) and "be maximally
-  thorough" (+39% via unneeded tool calls) together cost roughly twice as much as all
-  other measured cost-adding patterns combined. Audit for instructions that trigger
-  redundant actions before trimming words.
-- **Charge a prompt edit its own token mass at the real cache-adjusted price.** A
-  standing directive that rides every request must net positive against its own mass:
-  one measured 650-character directive produced exactly the predicted behavior change
-  and still only tied on cost, because its per-request mass canceled the saving.
-- **Brevity caps save money through shorter replies** - a reply-quality tradeoff to
-  surface to the user, not a free win. Flag the median reply-length change alongside
-  the cost saving.
-- **Output tokens are the latency lever too.** In latency-bound products, output-token
-  prompting rises in priority: one customer self-reported ~11% output-token cuts with
-  quality flat-or-up (a practitioner report, not a benchmark measurement), and streamed
-  tokens are directly perceived latency.
+- **Стоимость масштабируется с лишними вызванными действиями, а не с длиной промпта.** В одной измеренной
+  декомпозиции один лишний раунд инструмента добавил примерно треть стоимости на кейс,
+  тогда как более длинный-но-инертный текст промпта был почти бесплатен, *когда закэширован*.
+- **Пересчитайте срабатывание до обрезки.** Прежде чем править инструкции каркаса, посчитайте
+  в существующих транскриптах артефакты, которые требует каждая инструкция (записи файлов плана,
+  принудительные блоки рассуждения, ограниченные или повторённые чтения, прогоны набора на правку, фразы
+  рассказывания), и вычтите собственные вхождения каждого маркера в промпте, иначе статичный текст
+  маскируется под срабатывание. Почти нулевые скорректированные счёты значат, что модель игнорирует
+  тот текст: мёртвый вес, почти бесплатный, пока закэширован, и его удаление стоимость не урежет.
+  Ожидайте смешанные картины: в измеренном случае ритуал принудительного рассуждения считался
+  нулём везде, тогда как инструкция файла плана срабатывала в 17 из 20 прогонов. Абляцию
+  из двух клеток (очищенный opener против очищенного-плюс-ритуал) дёшево, и она решает,
+  несёт ли подозреваемый блок нагрузку: здесь две клетки легли в пределах 2% по стоимости
+  и точно связались на удержанном гейте качества (диагностика частичного кредита сдвинулась,
+  напоминание, что «связались» относительно метрики): ритуал был мёртвым весом в масштабе,
+  который тест мог обнаружить.
+- **Дорогие паттерны это инструкции, запускающие действия.** «Verify twice»
+  (+48% стоимости на кейс через дублирующие поиски и повторное обдумывание) и «be maximally
+  thorough» (+39% через ненужные вызовы инструментов) вместе стоят примерно вдвое больше всех
+  остальных измеренных паттернов, добавляющих стоимость, вместе взятых. Аудируйте инструкции, которые запускают
+  избыточные действия, прежде чем обрезать слова.
+- **Взыщите с правки промпта её собственную массу токенов по реальной цене с корректировкой кэша.** Постоянная
+  директива, которая едет на каждом запросе, должна дать чистый плюс против собственной массы:
+  одна измеренная директива в 650 символов произвела ровно предсказанное изменение поведения
+  и всё равно только связалась по стоимости, потому что её масса на запрос отменила экономию.
+- **Потолки краткости экономят деньги через более короткие ответы**: обмен качества ответа,
+  который вынести пользователю, а не бесплатный выигрыш. Отметьте изменение медианной длины ответа рядом
+  с экономией стоимости.
+- **Токены вывода это и рычаг задержки.** В продуктах, ограниченных задержкой, промптинг токенов вывода
+  поднимается в приоритете: один клиент сам сообщил ~11% урезания токенов вывода при
+  качестве плоском-или-вверх (отчёт практика, не измерение бенчмарка), и streamed
+  токены это напрямую воспринимаемая задержка.
 
-## Stopping rules
+## Правила остановки
 
-- **Prompt rounds:** wins come in rounds 1-2; stop when two consecutive variants fail
-  to beat the incumbent beyond the noise band; cap at ~3-4 rounds per model.
-- **Effort:** savings saturate stepwise (each step down saves less while variance
-  grows). Stop inside the noise band. Remember lowered effort doesn't fail fixed cases - 
-  failures MOVE between runs ("shallower thinking fails wherever the margin is thin"),
-  so effort-cut decisions need aggregate non-inferiority over multiple runs, never
-  per-case reads.
-- **The model×effort walk:** stops itself - when no unprobed cell projects under the
-  incumbent's cost and the extension trigger is quiet, the incumbent is the answer.
-  Do not keep probing "to be sure";
-  the declared quality-reference cell is the sanctioned way to buy information
-  outside the walk.
-- **Overall:** when the joint confirm passes its gates, ship; when it fails, report the
-  best gated configuration honestly rather than re-searching on the confirm data.
+- **Раунды промпта:** победы приходят в раундах 1-2; остановитесь, когда два варианта подряд не
+  бьют действующую за полосой шума; ограничьте ~3-4 раундами на модель.
+- **Effort:** экономия насыщается ступенями (каждый шаг вниз экономит меньше, пока дисперсия
+  растёт). Остановитесь внутри полосы шума. Помните, что пониженный effort не валит фиксированные кейсы:
+  отказы ПЕРЕМЕЩАЮТСЯ между прогонами («более мелкое thinking падает везде, где маржа тонкая»),
+  поэтому решения об урезании effort нуждаются в агрегированной не-хуже-чем через несколько прогонов, никогда
+  чтений на кейс.
+- **Прогулка модель×effort:** останавливает себя: когда ни одна непроверенная клетка не проецируется под
+  стоимость действующей и триггер расширения тихий, действующая и есть ответ.
+  Не продолжайте пробовать «чтобы быть уверенным»;
+  объявленная клетка-эталон качества это санкционированный способ купить информацию
+  вне прогулки.
+- **В целом:** когда совместное подтверждение проходит свои гейты, отгружайте; когда оно падает, сообщите
+  лучшую прошедшую гейты конфигурацию честно, а не переискивайте на данных подтверждения.

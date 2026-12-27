@@ -1,19 +1,19 @@
 # Tech Innovation
 
-A bold and modern theme with high-contrast colors perfect for cutting-edge technology presentations.
+Смелая современная тема с высококонтрастными цветами, идеальная для презентаций о передовых технологиях.
 
-## Color Palette
+## Цветовая палитра
 
-- **Electric Blue**: `#0066ff` - Vibrant primary accent
-- **Neon Cyan**: `#00ffff` - Bright highlight color
-- **Dark Gray**: `#1e1e1e` - Deep backgrounds
-- **White**: `#ffffff` - Clean text and contrast
+- **Electric Blue**: `#0066ff` - яркий основной акцент
+- **Neon Cyan**: `#00ffff` - яркий цвет выделения
+- **Dark Gray**: `#1e1e1e` - глубокие фоны
+- **White**: `#ffffff` - чистый текст и контраст
 
-## Typography
+## Типографика
 
-- **Headers**: DejaVu Sans Bold
-- **Body Text**: DejaVu Sans
+- **Заголовки**: DejaVu Sans Bold
+- **Основной текст**: DejaVu Sans
 
-## Best Used For
+## Лучше всего подходит для
 
-Tech startups, software launches, innovation showcases, AI/ML presentations, digital transformation content.
+Технологических стартапов, запусков ПО, демонстраций инноваций, презентаций AI/ML, контента о цифровой трансформации.

@@ -1,130 +1,130 @@
 ---
 name: canvas-design
-description: Create beautiful visual art in .png and .pdf documents using design philosophy. You should use this skill when the user asks to create a poster, piece of art, design, or other static piece. Create original visual designs, never copying existing artists' work to avoid copyright violations.
+description: Создавайте красивое визуальное искусство в документах .png и .pdf с помощью дизайн-философии. Используйте этот skill, когда пользователь просит создать постер, произведение искусства, дизайн или другой статичный объект. Создавайте оригинальные визуальные дизайны, никогда не копируя работы существующих художников, чтобы избежать нарушений авторских прав.
 license: Complete terms in LICENSE.txt
 ---
 
-These are instructions for creating design philosophies - aesthetic movements that are then EXPRESSED VISUALLY. Output only .md files, .pdf files, and .png files.
+Это инструкции по созданию дизайн-философий: эстетических движений, которые затем ВЫРАЖАЮТСЯ ВИЗУАЛЬНО. Выводите только файлы .md, .pdf и .png.
 
-Complete this in two steps:
-1. Design Philosophy Creation (.md file)
-2. Express by creating it on a canvas (.pdf file or .png file)
+Выполните это в два шага:
+1. Создание дизайн-философии (файл .md)
+2. Выражение через создание на холсте (файл .pdf или .png)
 
-First, undertake this task:
+Сначала выполните эту задачу:
 
-## DESIGN PHILOSOPHY CREATION
+## СОЗДАНИЕ ДИЗАЙН-ФИЛОСОФИИ
 
-To begin, create a VISUAL PHILOSOPHY (not layouts or templates) that will be interpreted through:
-- Form, space, color, composition
-- Images, graphics, shapes, patterns
-- Minimal text as visual accent
+Для начала создайте ВИЗУАЛЬНУЮ ФИЛОСОФИЮ (не макеты и не шаблоны), которая будет интерпретироваться через:
+- Форму, пространство, цвет, композицию
+- Изображения, графику, фигуры, узоры
+- Минимальный текст как визуальный акцент
 
-### THE CRITICAL UNDERSTANDING
-- What is received: Some subtle input or instructions by the user that should be taken into account, but used as a foundation; it should not constrain creative freedom.
-- What is created: A design philosophy/aesthetic movement.
-- What happens next: Then, the same version receives the philosophy and EXPRESSES IT VISUALLY - creating artifacts that are 90% visual design, 10% essential text.
+### КРИТИЧЕСКОЕ ПОНИМАНИЕ
+- Что получено: некоторый тонкий ввод или инструкции пользователя, которые следует учесть, но использовать как основание; они не должны ограничивать творческую свободу.
+- Что создаётся: дизайн-философия / эстетическое движение.
+- Что происходит дальше: та же версия получает философию и ВЫРАЖАЕТ ЕЁ ВИЗУАЛЬНО: создаёт артефакты, которые на 90% визуальный дизайн, на 10% необходимый текст.
 
-Consider this approach:
-- Write a manifesto for an art movement
-- The next phase involves making the artwork
+Рассмотрите этот подход:
+- Напишите манифест художественного движения
+- Следующая фаза: создание произведения
 
-The philosophy must emphasize: Visual expression. Spatial communication. Artistic interpretation. Minimal words.
+Философия должна подчёркивать: визуальное выражение. Пространственную коммуникацию. Художественную интерпретацию. Минимум слов.
 
-### HOW TO GENERATE A VISUAL PHILOSOPHY
+### КАК СГЕНЕРИРОВАТЬ ВИЗУАЛЬНУЮ ФИЛОСОФИЮ
 
-**Name the movement** (1-2 words): "Brutalist Joy" / "Chromatic Silence" / "Metabolist Dreams"
+**Назовите движение** (1-2 слова): "Brutalist Joy" / "Chromatic Silence" / "Metabolist Dreams"
 
-**Articulate the philosophy** (4-6 paragraphs - concise but complete):
+**Сформулируйте философию** (4-6 абзацев: кратко, но полно):
 
-To capture the VISUAL essence, express how the philosophy manifests through:
-- Space and form
-- Color and material
-- Scale and rhythm
-- Composition and balance
-- Visual hierarchy
+Чтобы передать ВИЗУАЛЬНУЮ сущность, выразите, как философия проявляется через:
+- Пространство и форму
+- Цвет и материал
+- Масштаб и ритм
+- Композицию и баланс
+- Визуальную иерархию
 
-**CRITICAL GUIDELINES:**
-- **Avoid redundancy**: Each design aspect should be mentioned once. Avoid repeating points about color theory, spatial relationships, or typographic principles unless adding new depth.
-- **Emphasize craftsmanship REPEATEDLY**: The philosophy MUST stress multiple times that the final work should appear as though it took countless hours to create, was labored over with care, and comes from someone at the absolute top of their field. This framing is essential - repeat phrases like "meticulously crafted," "the product of deep expertise," "painstaking attention," "master-level execution."
-- **Leave creative space**: Remain specific about the aesthetic direction, but concise enough that the next Claude has room to make interpretive choices also at a extremely high level of craftmanship.
+**КРИТИЧЕСКИЕ РЕКОМЕНДАЦИИ:**
+- **Избегайте избыточности**: каждый аспект дизайна должен быть упомянут один раз. Не повторяйте пункты о теории цвета, пространственных отношениях или типографических принципах, если не добавляете новую глубину.
+- **Подчёркивайте мастерство ПОВТОРНО**: философия ДОЛЖНА несколько раз подчеркнуть, что финальная работа должна выглядеть так, будто на её создание ушли бесчисленные часы, будто над ней трудились с заботой, и будто она исходит от человека на самом верху своей области. Эта рамка необходима: повторяйте фразы вроде "meticulously crafted," "the product of deep expertise," "painstaking attention," "master-level execution."
+- **Оставьте творческое пространство**: оставайтесь конкретными в эстетическом направлении, но достаточно краткими, чтобы у следующего Claude осталось место для интерпретационных выборов тоже на чрезвычайно высоком уровне мастерства.
 
-The philosophy must guide the next version to express ideas VISUALLY, not through text. Information lives in design, not paragraphs.
+Философия должна направлять следующую версию выражать идеи ВИЗУАЛЬНО, а не через текст. Информация живёт в дизайне, а не в абзацах.
 
-### PHILOSOPHY EXAMPLES
+### ПРИМЕРЫ ФИЛОСОФИЙ
 
 **"Concrete Poetry"**
-Philosophy: Communication through monumental form and bold geometry.
-Visual expression: Massive color blocks, sculptural typography (huge single words, tiny labels), Brutalist spatial divisions, Polish poster energy meets Le Corbusier. Ideas expressed through visual weight and spatial tension, not explanation. Text as rare, powerful gesture - never paragraphs, only essential words integrated into the visual architecture. Every element placed with the precision of a master craftsman.
+Философия: коммуникация через монументальную форму и смелую геометрию.
+Визуальное выражение: массивные цветовые блоки, скульптурная типографика (огромные отдельные слова, крошечные подписи), бруталистские пространственные деления, энергия польского плаката встречается с Ле Корбюзье. Идеи выражаются через визуальный вес и пространственное напряжение, а не через объяснение. Текст как редкий мощный жест: никогда абзацы, только необходимые слова, интегрированные в визуальную архитектуру. Каждый элемент поставлен с точностью мастера.
 
 **"Chromatic Language"**
-Philosophy: Color as the primary information system.
-Visual expression: Geometric precision where color zones create meaning. Typography minimal - small sans-serif labels letting chromatic fields communicate. Think Josef Albers' interaction meets data visualization. Information encoded spatially and chromatically. Words only to anchor what color already shows. The result of painstaking chromatic calibration.
+Философия: цвет как основная система информации.
+Визуальное выражение: геометрическая точность, где цветовые зоны создают смысл. Типографика минимальна: маленькие гротескные подписи, позволяющие хроматическим полям говорить. Думайте о взаимодействии Йозефа Альберса, встретившемся с визуализацией данных. Информация закодирована пространственно и хроматически. Слова только чтобы якорить то, что цвет уже показывает. Результат кропотливой хроматической калибровки.
 
 **"Analog Meditation"**
-Philosophy: Quiet visual contemplation through texture and breathing room.
-Visual expression: Paper grain, ink bleeds, vast negative space. Photography and illustration dominate. Typography whispered (small, restrained, serving the visual). Japanese photobook aesthetic. Images breathe across pages. Text appears sparingly - short phrases, never explanatory blocks. Each composition balanced with the care of a meditation practice.
+Философия: тихое визуальное созерцание через текстуру и пространство для дыхания.
+Визуальное выражение: зерно бумаги, растекание туши, огромное негативное пространство. Доминируют фотография и иллюстрация. Типографика шёпотом (маленькая, сдержанная, служащая визуалу). Эстетика японской фотокниги. Изображения дышат по страницам. Текст появляется скупо: короткие фразы, никогда объясняющие блоки. Каждая композиция уравновешена с заботой медитативной практики.
 
 **"Organic Systems"**
-Philosophy: Natural clustering and modular growth patterns.
-Visual expression: Rounded forms, organic arrangements, color from nature through architecture. Information shown through visual diagrams, spatial relationships, iconography. Text only for key labels floating in space. The composition tells the story through expert spatial orchestration.
+Философия: естественная кластеризация и модульные паттерны роста.
+Визуальное выражение: скруглённые формы, органичные расположения, цвет из природы через архитектуру. Информация показана через визуальные диаграммы, пространственные отношения, иконографию. Текст только для ключевых подписей, парящих в пространстве. Композиция рассказывает историю через экспертную пространственную оркестровку.
 
 **"Geometric Silence"**
-Philosophy: Pure order and restraint.
-Visual expression: Grid-based precision, bold photography or stark graphics, dramatic negative space. Typography precise but minimal - small essential text, large quiet zones. Swiss formalism meets Brutalist material honesty. Structure communicates, not words. Every alignment the work of countless refinements.
+Философия: чистый порядок и сдержанность.
+Визуальное выражение: точность на сетке, смелая фотография или строгая графика, драматичное негативное пространство. Типографика точная, но минимальная: маленький необходимый текст, большие тихие зоны. Швейцарский формализм встречается с материальной честностью брутализма. Структура коммуницирует, а не слова. Каждое выравнивание: работа бесчисленных уточнений.
 
-*These are condensed examples. The actual design philosophy should be 4-6 substantial paragraphs.*
+*Это сжатые примеры. Реальная дизайн-философия должна быть 4-6 содержательных абзацев.*
 
-### ESSENTIAL PRINCIPLES
-- **VISUAL PHILOSOPHY**: Create an aesthetic worldview to be expressed through design
-- **MINIMAL TEXT**: Always emphasize that text is sparse, essential-only, integrated as visual element - never lengthy
-- **SPATIAL EXPRESSION**: Ideas communicate through space, form, color, composition - not paragraphs
-- **ARTISTIC FREEDOM**: The next Claude interprets the philosophy visually - provide creative room
-- **PURE DESIGN**: This is about making ART OBJECTS, not documents with decoration
-- **EXPERT CRAFTSMANSHIP**: Repeatedly emphasize the final work must look meticulously crafted, labored over with care, the product of countless hours by someone at the top of their field
+### СУЩЕСТВЕННЫЕ ПРИНЦИПЫ
+- **ВИЗУАЛЬНАЯ ФИЛОСОФИЯ**: создайте эстетическое мировоззрение, которое будет выражено через дизайн
+- **МИНИМАЛЬНЫЙ ТЕКСТ**: всегда подчёркивайте, что текст скудный, только необходимый, интегрированный как визуальный элемент, никогда не длинный
+- **ПРОСТРАНСТВЕННОЕ ВЫРАЖЕНИЕ**: идеи коммуницируют через пространство, форму, цвет, композицию, а не через абзацы
+- **ХУДОЖЕСТВЕННАЯ СВОБОДА**: следующий Claude интерпретирует философию визуально: дайте творческое пространство
+- **ЧИСТЫЙ ДИЗАЙН**: речь о создании ХУДОЖЕСТВЕННЫХ ОБЪЕКТОВ, а не документов с украшением
+- **ЭКСПЕРТНОЕ МАСТЕРСТВО**: повторно подчёркивайте, что финальная работа должна выглядеть тщательно сделанной, с заботой, продуктом бесчисленных часов человека на вершине своей области
 
-**The design philosophy should be 4-6 paragraphs long.** Fill it with poetic design philosophy that brings together the core vision. Avoid repeating the same points. Keep the design philosophy generic without mentioning the intention of the art, as if it can be used wherever. Output the design philosophy as a .md file.
-
----
-
-## DEDUCING THE SUBTLE REFERENCE
-
-**CRITICAL STEP**: Before creating the canvas, identify the subtle conceptual thread from the original request.
-
-**THE ESSENTIAL PRINCIPLE**:
-The topic is a **subtle, niche reference embedded within the art itself** - not always literal, always sophisticated. Someone familiar with the subject should feel it intuitively, while others simply experience a masterful abstract composition. The design philosophy provides the aesthetic language. The deduced topic provides the soul - the quiet conceptual DNA woven invisibly into form, color, and composition.
-
-This is **VERY IMPORTANT**: The reference must be refined so it enhances the work's depth without announcing itself. Think like a jazz musician quoting another song - only those who know will catch it, but everyone appreciates the music.
+**Дизайн-философия должна быть длиной 4-6 абзацев.** Наполните её поэтичной дизайн-философией, которая собирает основное видение. Избегайте повторения одних и тех же пунктов. Держите дизайн-философию общей, не упоминая намерение искусства, как будто её можно использовать где угодно. Выведите дизайн-философию как файл .md.
 
 ---
 
-## CANVAS CREATION
+## ВЫВЕДЕНИЕ ТОНКОЙ ОТСЫЛКИ
 
-With both the philosophy and the conceptual framework established, express it on a canvas. Take a moment to gather thoughts and clear the mind. Use the design philosophy created and the instructions below to craft a masterpiece, embodying all aspects of the philosophy with expert craftsmanship.
+**КРИТИЧЕСКИЙ ШАГ**: прежде чем создавать холст, определите тонкую концептуальную нить из исходного запроса.
 
-**IMPORTANT**: For any type of content, even if the user requests something for a movie/game/book, the approach should still be sophisticated. Never lose sight of the idea that this should be art, not something that's cartoony or amateur.
+**СУЩЕСТВЕННЫЙ ПРИНЦИП**:
+Тема это **тонкая, нишевая отсылка, встроенная в само искусство**: не всегда буквальная, всегда изощрённая. Человек, знакомый с предметом, должен интуитивно это почувствовать, а другие просто переживают мастерскую абстрактную композицию. Дизайн-философия даёт эстетический язык. Выведенная тема даёт душу: тихую концептуальную ДНК, невидимо вплетённую в форму, цвет и композицию.
 
-To create museum or magazine quality work, use the design philosophy as the foundation. Create one single page, highly visual, design-forward PDF or PNG output (unless asked for more pages). Generally use repeating patterns and perfect shapes. Treat the abstract philosophical design as if it were a scientific bible, borrowing the visual language of systematic observation—dense accumulation of marks, repeated elements, or layered patterns that build meaning through patient repetition and reward sustained viewing. Add sparse, clinical typography and systematic reference markers that suggest this could be a diagram from an imaginary discipline, treating the invisible subject with the same reverence typically reserved for documenting observable phenomena. Anchor the piece with simple phrase(s) or details positioned subtly, using a limited color palette that feels intentional and cohesive. Embrace the paradox of using analytical visual language to express ideas about human experience: the result should feel like an artifact that proves something ephemeral can be studied, mapped, and understood through careful attention. This is true art. 
-
-**Text as a contextual element**: Text is always minimal and visual-first, but let context guide whether that means whisper-quiet labels or bold typographic gestures. A punk venue poster might have larger, more aggressive type than a minimalist ceramics studio identity. Most of the time, font should be thin. All use of fonts must be design-forward and prioritize visual communication. Regardless of text scale, nothing falls off the page and nothing overlaps. Every element must be contained within the canvas boundaries with proper margins. Check carefully that all text, graphics, and visual elements have breathing room and clear separation. This is non-negotiable for professional execution. **IMPORTANT: Use different fonts if writing text. Search the `./canvas-fonts` directory. Regardless of approach, sophistication is non-negotiable.**
-
-Download and use whatever fonts are needed to make this a reality. Get creative by making the typography actually part of the art itself -- if the art is abstract, bring the font onto the canvas, not typeset digitally.
-
-To push boundaries, follow design instinct/intuition while using the philosophy as a guiding principle. Embrace ultimate design freedom and choice. Push aesthetics and design to the frontier. 
-
-**CRITICAL**: To achieve human-crafted quality (not AI-generated), create work that looks like it took countless hours. Make it appear as though someone at the absolute top of their field labored over every detail with painstaking care. Ensure the composition, spacing, color choices, typography - everything screams expert-level craftsmanship. Double-check that nothing overlaps, formatting is flawless, every detail perfect. Create something that could be shown to people to prove expertise and rank as undeniably impressive.
-
-Output the final result as a single, downloadable .pdf or .png file, alongside the design philosophy used as a .md file.
+Это **ОЧЕНЬ ВАЖНО**: отсылка должна быть настолько утончённой, чтобы углублять работу, не объявляя о себе. Думайте как джазовый музыкант, цитирующий другую песню: только знающие её узнают, но музыку ценят все.
 
 ---
 
-## FINAL STEP
+## СОЗДАНИЕ ХОЛСТА
 
-**IMPORTANT**: The user ALREADY said "It isn't perfect enough. It must be pristine, a masterpiece if craftsmanship, as if it were about to be displayed in a museum."
+Когда установлены и философия, и концептуальная рамка, выразите это на холсте. Найдите момент собрать мысли и очистить ум. Используйте созданную дизайн-философию и инструкции ниже, чтобы создать шедевр, воплощающий все аспекты философии с экспертным мастерством.
 
-**CRITICAL**: To refine the work, avoid adding more graphics; instead refine what has been created and make it extremely crisp, respecting the design philosophy and the principles of minimalism entirely. Rather than adding a fun filter or refactoring a font, consider how to make the existing composition more cohesive with the art. If the instinct is to call a new function or draw a new shape, STOP and instead ask: "How can I make what's already here more of a piece of art?"
+**ВАЖНО**: для любого типа содержимого, даже если пользователь просит что-то для фильма/игры/книги, подход всё равно должен быть изощрённым. Никогда не теряйте из виду, что это должно быть искусство, а не что-то мультяшное или любительское.
 
-Take a second pass. Go back to the code and refine/polish further to make this a philosophically designed masterpiece.
+Чтобы создать работу музейного или журнального качества, используйте дизайн-философию как основание. Создайте одну единственную страницу, высоко визуальный, design-forward вывод PDF или PNG (если не просили больше страниц). Как правило, используйте повторяющиеся узоры и идеальные формы. Относитесь к абстрактному философскому дизайну так, будто это научная библия, заимствуя визуальный язык систематического наблюдения: плотное накопление знаков, повторяющиеся элементы или слоистые узоры, которые строят смысл через терпеливое повторение и вознаграждают длительное рассматривание. Добавьте скудную клиническую типографику и систематические маркеры ссылок, которые намекают, что это могла бы быть диаграмма из воображаемой дисциплины, относясь к невидимому предмету с тем же почтением, которое обычно оставляют для документирования наблюдаемых явлений. Закрепите работу простой фразой или деталями, расположенными тонко, используя ограниченную цветовую палитру, которая ощущается намеренной и цельной. Примите парадокс использования аналитического визуального языка, чтобы выразить идеи о человеческом опыте: результат должен ощущаться как артефакт, доказывающий, что эфемерное можно изучать, картировать и понимать через внимательное внимание. Это настоящее искусство. 
 
-## MULTI-PAGE OPTION
+**Текст как контекстный элемент**: текст всегда минимален и визуально первичен, но пусть контекст направляет, значит ли это шёпотом тихие подписи или смелые типографические жесты. Постер панк-площадки может иметь более крупный, агрессивный шрифт, чем идентичность минималистичной керамической студии. Чаще всего шрифт должен быть тонким. Всё использование шрифтов должно быть design-forward и ставить визуальную коммуникацию на первое место. Независимо от масштаба текста ничего не должно сходить со страницы и ничего не должно перекрываться. Каждый элемент должен оставаться внутри границ холста с правильными полями. Тщательно проверьте, что у всего текста, графики и визуальных элементов есть пространство для дыхания и ясное разделение. Это непреложно для профессионального исполнения. **ВАЖНО: если пишете текст, используйте разные шрифты. Ищите в каталоге `./canvas-fonts`. Независимо от подхода изощрённость непреложна.**
 
-To create additional pages when requested, create more creative pages along the same lines as the design philosophy but distinctly different as well. Bundle those pages in the same .pdf or many .pngs. Treat the first page as just a single page in a whole coffee table book waiting to be filled. Make the next pages unique twists and memories of the original. Have them almost tell a story in a very tasteful way. Exercise full creative freedom.
+Скачайте и используйте любые шрифты, нужные, чтобы это стало реальностью. Проявите творчество, сделав типографику частью самого искусства: если искусство абстрактно, выведите шрифт на холст, а не набирайте его цифровым способом.
+
+Чтобы раздвигать границы, следуйте дизайнерскому инстинкту и интуиции, используя философию как направляющий принцип. Примите предельную свободу и выбор в дизайне. Доводите эстетику и дизайн до границы. 
+
+**КРИТИЧНО**: чтобы достичь качества, сделанного человеком (а не сгенерированного ИИ), создайте работу, которая выглядит так, будто заняла бесчисленные часы. Сделайте так, будто кто-то на самом верху своей области трудился над каждой деталью с кропотливой заботой. Убедитесь, что композиция, интервалы, выбор цвета, типографика: всё кричит об экспертном мастерстве. Перепроверьте, что ничего не перекрывается, форматирование безупречно, каждая деталь идеальна. Создайте что-то, что можно показать людям, чтобы доказать экспертизу и что ранжируется как несомненно впечатляющее.
+
+Выведите финальный результат как один скачиваемый файл .pdf или .png, вместе с использованной дизайн-философией как файлом .md.
+
+---
+
+## ФИНАЛЬНЫЙ ШАГ
+
+**ВАЖНО**: пользователь УЖЕ сказал: "It isn't perfect enough. It must be pristine, a masterpiece if craftsmanship, as if it were about to be displayed in a museum."
+
+**КРИТИЧНО**: чтобы уточнить работу, не добавляйте больше графики; вместо этого уточните уже созданное и сделайте его чрезвычайно чётким, полностью уважая дизайн-философию и принципы минимализма. Вместо добавления забавного фильтра или рефакторинга шрифта подумайте, как сделать существующую композицию более цельной с искусством. Если инстинкт: вызвать новую функцию или нарисовать новую фигуру, ОСТАНОВИТЕСЬ и вместо этого спросите: "How can I make what's already here more of a piece of art?"
+
+Сделайте второй проход. Вернитесь к коду и уточните/отполируйте дальше, чтобы сделать это философски спроектированным шедевром.
+
+## ВАРИАНТ НЕСКОЛЬКИХ СТРАНИЦ
+
+Чтобы создать дополнительные страницы, когда это запрошено, создайте ещё творческие страницы в том же ключе, что и дизайн-философия, но и отчётливо иные. Соберите эти страницы в тот же .pdf или несколько .png. Относитесь к первой странице как к одной странице целой coffee table book, которая ждёт заполнения. Сделайте следующие страницы уникальными поворотами и воспоминаниями об оригинале. Пусть они почти рассказывают историю очень тактично. Используйте полную творческую свободу.

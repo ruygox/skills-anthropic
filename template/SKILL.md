@@ -1,6 +1,6 @@
 ---
 name: template-skill
-description: Replace with description of the skill and when Claude should use it.
+description: Замените описанием skill и тем, когда Claude должен его использовать.
 ---
 
-# Insert instructions below
+# Вставьте инструкции ниже

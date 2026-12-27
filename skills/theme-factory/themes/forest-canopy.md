@@ -1,19 +1,19 @@
 # Forest Canopy
 
-A natural and grounded theme featuring earth tones inspired by dense forest environments.
+Естественная и устойчивая тема с земляными тонами, вдохновлёнными густым лесом.
 
-## Color Palette
+## Цветовая палитра
 
-- **Forest Green**: `#2d4a2b` - Primary dark green
-- **Sage**: `#7d8471` - Muted green accent
-- **Olive**: `#a4ac86` - Light accent color
-- **Ivory**: `#faf9f6` - Backgrounds and text
+- **Forest Green**: `#2d4a2b` - основной тёмно-зелёный
+- **Sage**: `#7d8471` - приглушённый зелёный акцент
+- **Olive**: `#a4ac86` - светлый акцентный цвет
+- **Ivory**: `#faf9f6` - фоны и текст
 
-## Typography
+## Типографика
 
-- **Headers**: FreeSerif Bold
-- **Body Text**: FreeSans
+- **Заголовки**: FreeSerif Bold
+- **Основной текст**: FreeSans
 
-## Best Used For
+## Лучше всего подходит для
 
-Environmental presentations, sustainability reports, outdoor brands, wellness content, organic products.
+Экологических презентаций, отчётов об устойчивом развитии, outdoor-брендов, контента о благополучии, органических продуктов.

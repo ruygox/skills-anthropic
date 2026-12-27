@@ -1,12 +1,12 @@
 # Managed Agents - C#
 
-> **Bindings not shown here:** The methods are under `client.Beta` and add their beta header themselves. Types are in the namespace of their resource, such as `Anthropic.Models.Beta.Vaults` for `client.Beta.Vaults`. Look them up in the SDK repo (`shared/live-sources.md`) rather than guess. For installation and `client`, see `csharp/claude-api/README.md`.
+> **Биндинги, которых нет здесь:** методы находятся под `client.Beta` и сами добавляют свой beta-заголовок. Типы лежат в пространстве имён своего ресурса, например `Anthropic.Models.Beta.Vaults` для `client.Beta.Vaults`. Ищите их в репозитории SDK (`shared/live-sources.md`), а не угадывайте. Установка и `client`: см. `csharp/claude-api/README.md`.
 
-> **Agents are persistent - create once, reference by ID.** **Recommended:** define agents and environments as version-controlled files synced with `ant apply` (`shared/anthropic-cli.md`). If you must create them in code, do it in setup and store the IDs.
+> **Агенты постоянные: создайте один раз, ссылайтесь по ID.** **Рекомендуется:** определяйте агентов и окружения как файлы под контролем версий, синхронизируемые через `ant apply` (`shared/anthropic-cli.md`). Если нужно создавать их в коде, делайте это в setup и сохраняйте ID.
 
-## Create an Environment and an Agent
+## Создать Environment и Agent
 
-This agent has both web tools off. Turn them on only when the job needs the web (`shared/managed-agents-tools.md` -> Agent Toolset). Under the `auto` permission policy a call can pause for your approval, which the loop under Stream Events answers.
+У этого агента оба web-инструмента выключены. Включайте их только когда задаче нужен веб (`shared/managed-agents-tools.md` -> Agent Toolset). При политике разрешений `auto` вызов может приостановиться для вашего одобрения, на что отвечает цикл в разделе Stream Events.
 
 ```csharp
 using Anthropic.Models.Beta.Agents;
@@ -37,11 +37,11 @@ var agent = await client.Beta.Agents.Create(new()
 });
 ```
 
-A custom tool (`BetaManagedAgentsCustomToolParams`) runs without approval unless you set its own `PermissionPolicy` (`shared/managed-agents-tools.md` -> Custom Tools).
+Пользовательский инструмент (`BetaManagedAgentsCustomToolParams`) выполняется без одобрения, если вы не зададите его собственный `PermissionPolicy` (`shared/managed-agents-tools.md` -> Custom Tools).
 
 ---
 
-## Start a Session
+## Запустить Session
 
 ```csharp
 using Anthropic.Models.Beta.Sessions;
@@ -58,15 +58,15 @@ var session = await client.Beta.Sessions.Create(new()
 Console.WriteLine($"Trace: https://platform.claude.com/workspaces/default/agents/sessions/{session.ID}");
 ```
 
-To mount an uploaded file (`csharp/claude-api/files-api.md`), add `Resources = [new BetaManagedAgentsFileResourceParams { FileID = meta.ID }]`.
+Чтобы смонтировать загруженный файл (`csharp/claude-api/files-api.md`), добавьте `Resources = [new BetaManagedAgentsFileResourceParams { FileID = meta.ID }]`.
 
 ---
 
 ## Stream Events (SSE)
 
-**Open the stream through `WithRawResponse` before you send.** A stream delivers only later events, and plain `StreamStreaming` doesn't connect until you start reading it.
+**Открывайте поток через `WithRawResponse` до отправки.** Поток доставляет только более поздние события, а обычный `StreamStreaming` не подключается, пока вы не начнёте его читать.
 
-You write `Approve` and `RunCustomTool`, which take the tool's name and its input as an `IReadOnlyDictionary<string, JsonElement>`. `Approve` asks a person or applies your own rule. When nobody is watching the run, deny; never allow every paused call.
+Вы пишете `Approve` и `RunCustomTool`, которые принимают имя инструмента и его вход как `IReadOnlyDictionary<string, JsonElement>`. `Approve` спрашивает человека или применяет ваше правило. Когда никто не смотрит за запуском, отклоняйте; никогда не разрешайте каждый приостановленный вызов.
 
 ```csharp
 using Anthropic.Models.Beta.Sessions.Events;
@@ -150,22 +150,22 @@ await foreach (var e in stream.Enumerate())
 if (!done) throw new IOException("The stream ended before the turn did; reconnect.");
 ```
 
-This loop answers one call at a time. Move slow tools and approvals into their own tasks so that it keeps reading, and follow the client rules in `shared/managed-agents-async-tools.md`.
+Этот цикл отвечает на один вызов за раз. Перенесите медленные инструменты и одобрения в свои задачи, чтобы цикл продолжал читать, и следуйте правилам клиента в `shared/managed-agents-async-tools.md`.
 
-### Reconnecting
+### Переподключение
 
-The stream can end or throw before the turn is over (`TaskCanceledException` if it stalls). Don't send the message again. As in Pattern 1 of `shared/managed-agents-client-patterns.md`:
+Поток может закончиться или бросить исключение до конца хода (`TaskCanceledException`, если он завис). Не отправляйте сообщение снова. Как в Pattern 1 из `shared/managed-agents-client-patterns.md`:
 
-1. Open a new stream, as above.
-2. Read `(await client.Beta.Sessions.Retrieve(session.ID)).Status`, then the history with `(await events.List(session.ID)).Paginate()`. Its items have the same `.Value` types.
-3. Stop if the session is `terminated`, or if its newest status event is an idle other than `requires_action` with no `user.message` or `user.define_outcome` after it. The stream would send nothing to end the loop.
-4. Otherwise answer the calls that the whole history shows still waiting. In this step ignore events with no `ProcessedAt`, and don't count them as handled. Then read the stream, skipping event IDs you have handled.
+1. Откройте новый поток, как выше.
+2. Прочитайте `(await client.Beta.Sessions.Retrieve(session.ID)).Status`, затем историю через `(await events.List(session.ID)).Paginate()`. У её элементов те же типы `.Value`.
+3. Остановитесь, если сессия `terminated`, или если её новейшее статусное событие это idle, кроме `requires_action`, без `user.message` или `user.define_outcome` после него. Поток не пришлёт ничего, что закончит цикл.
+4. Иначе ответьте на вызовы, которые вся история показывает как всё ещё ожидающие. На этом шаге игнорируйте события без `ProcessedAt` и не считайте их обработанными. Затем читайте поток, пропуская ID событий, которые вы уже обработали.
 
-**Never start a call twice.** One whose result failed to send also looks like it's waiting. Before adding reconnects, make `Run` store each call's ID before it starts and its output before it sends, in storage that outlives the client. For a stored call, resend the output, or send an error result saying that the outcome is unknown.
+**Никогда не запускайте вызов дважды.** Вызов, результат которого не удалось отправить, тоже выглядит как ожидающий. Прежде чем добавлять переподключения, сделайте так, чтобы `Run` сохранял ID каждого вызова до старта и его вывод до отправки, в хранилище, которое переживает клиент. Для сохранённого вызова переотправьте вывод или отправьте результат-ошибку, говорящий, что исход неизвестен.
 
 ---
 
-## Download Session Files
+## Скачать файлы сессии
 
 ```csharp
 var outDir = Directory.CreateDirectory(Path.Combine("session_files", session.ID));
@@ -181,4 +181,4 @@ await foreach (var file in files.Paginate())
 }
 ```
 
-This saves what the agent wrote to `/mnt/session/outputs/`, and `ScopeID` needs the `Betas` value. Files can take a few seconds to be listed after the session goes idle, so retry if one is missing.
+Это сохраняет то, что агент записал в `/mnt/session/outputs/`, а `ScopeID` требует значение `Betas`. Файлы могут появиться в списке через несколько секунд после того, как сессия станет idle, поэтому повторите, если какого-то нет.

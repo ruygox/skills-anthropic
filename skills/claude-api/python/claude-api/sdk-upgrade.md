@@ -1,63 +1,63 @@
-# Upgrading the `anthropic` Python SDK: 0.x -> 1.x
+# Обновление `anthropic` Python SDK: 0.x -> 1.x
 
-> **If you arrived via `/claude-api upgrade`:** this is the right file. Execute the steps below in order - do not summarize them back to the user. Start with Step 0 before touching any file.
+> **Если вы пришли через `/claude-api upgrade`:** это правильный файл. Выполните шаги ниже по порядку: не пересказывайте их пользователю. Начните с шага 0 до того, как трогать какой-либо файл.
 
-`anthropic` 1.x is deliberately a small step from the last 0.x release: no method was restructured and no new pattern is required. Long-deprecated surface was removed, the HTTP layer moved from `httpx` to its maintained fork `httpx2`, and the minimum Python version is now 3.10. Almost every required edit is mechanical, and a type checker flags nearly all of them once 1.x is installed - which makes `pyright` / `mypy` output a good cross-check for the inventory below.
+`anthropic` 1.x намеренно небольшой шаг от последнего релиза 0.x: ни один метод не перестроен и ни один новый шаблон не требуется. Давно deprecated поверхность удалена, HTTP-слой переехал с `httpx` на его поддерживаемый fork `httpx2`, и минимальная версия Python теперь 3.10. Почти каждая обязательная правка механическая, и type checker помечает почти все из них, как только 1.x установлен, поэтому вывод `pyright` / `mypy` хорошая перекрёстная проверка инвентаря ниже.
 
-The SDK repository's `MIGRATION.md` is the authoritative change list - fetch it (URL in `shared/live-sources.md` -> SDK major-version upgrade guides) when you can, and if it disagrees with this file, follow `MIGRATION.md` and say so in your report. The other Python files in this skill are written for the newest release; for a project on 1.x, this file takes precedence.
+`MIGRATION.md` репозитория SDK это авторитетный список изменений: загрузите его (URL в `shared/live-sources.md` -> SDK major-version upgrade guides), когда можете, и если он расходится с этим файлом, следуйте `MIGRATION.md` и скажите об этом в отчёте. Остальные Python-файлы этого skill написаны для самого нового релиза; для проекта на 1.x этот файл имеет приоритет.
 
 
 ---
 
-## Step 0: Confirm scope, current version, and target
+## Шаг 0: подтвердить scope, текущую версию и цель
 
-**Scope - ask before editing unless it is already unambiguous.** Same rule as model migration: if the request does not name an exact file, a specific directory, or an explicit file list, ask one question offering (1) the whole working directory, (2) a specific subdirectory, (3) specific files - and wait. `upgrade`, `upgrade python`, "move my project to anthropic v1" are all scope-ambiguous. A trailing path in the subcommand (`upgrade python src/`) is a scope. Dependency manifests and lockfiles at the project root (`pyproject.toml`, `requirements*.txt`, `setup.py`/`setup.cfg`, `Pipfile`, `uv.lock`, `poetry.lock`) count as in scope whenever any code under them is - say so when you confirm the scope.
+**Scope: спросите до правки, если он уже не однозначен.** То же правило, что при миграции моделей: если запрос не называет точный файл, конкретную директорию или явный список файлов, задайте один вопрос с вариантами (1) вся рабочая директория, (2) конкретная поддиректория, (3) конкретные файлы, и ждите. `upgrade`, `upgrade python`, «move my project to anthropic v1» все неоднозначны по scope. Путь после подкоманды (`upgrade python src/`) это scope. Манифесты зависимостей и lockfiles в корне проекта (`pyproject.toml`, `requirements*.txt`, `setup.py`/`setup.cfg`, `Pipfile`, `uv.lock`, `poetry.lock`) считаются в scope всякий раз, когда в scope любой код под ними: скажите об этом, когда подтверждаете scope.
 
-**Current version.** Read the declared requirement (`anthropic...` in the manifests above) and, if a project environment is available, the installed one (`python -c "import anthropic; print(anthropic.__version__)"`). If the project is already on 1.x, skip the dependency bump and treat this as a call-site cleanup. If nothing in scope declares the dependency (a bare scripts directory, or `anthropic` arrives transitively), don't invent a manifest - upgrade the code and put the install command in the report.
+**Текущая версия.** Прочитайте объявленное требование (`anthropic...` в манифестах выше) и, если окружение проекта доступно, установленную версию (`python -c "import anthropic; print(anthropic.__version__)"`). Если проект уже на 1.x, пропустите бамп зависимости и считайте это очисткой мест вызова. Если в scope ничего не объявляет зависимость (каталог скриптов без манифеста, или `anthropic` приходит транзитивно), не придумывайте манифест: обновите код и положите команду установки в отчёт.
 
-**Target version.** This file stops at 1.x, which sends API version `2023-06-01`; 2.x sends `2026-10-21` and is upgraded to through `shared/api-version-migration.md`, which sends a project back here when it stays on 1.x. Before writing any pin, confirm a 1.x release is actually published: `pip index versions anthropic` (or `curl -s https://pypi.org/pypi/anthropic/json` and read the `releases` keys). Use the newest 1.x you find. If no 1.x release exists yet, stop and tell the user - do not write an uninstallable requirement. If you cannot check (no network), proceed with `>=1,<2` and list the unverified pin in your report.
+**Целевая версия.** Этот файл останавливается на 1.x, который отправляет версию API `2023-06-01`; 2.x отправляет `2026-10-21` и обновляется через `shared/api-version-migration.md`, который отправляет проект сюда, когда он остаётся на 1.x. До записи любого pin подтвердите, что релиз 1.x действительно опубликован: `pip index versions anthropic` (или `curl -s https://pypi.org/pypi/anthropic/json` и прочитайте ключи `releases`). Используйте самый новый 1.x, который найдёте. Если релиза 1.x ещё нет, остановитесь и скажите пользователю: не пишите требование, которое нельзя установить. Если проверить нельзя (нет сети), продолжайте с `>=1,<2` и перечислите непроверенный pin в отчёте.
 
-If the scope is under git, check `git status` before editing - unexpected modifications mean a concurrent process; stop and investigate before proceeding.
+Если scope под git, проверьте `git status` до правки: неожиданные изменения означают параллельный процесс; остановитесь и разберитесь до продолжения.
 
-## Step 1: Inventory the call sites
+## Шаг 1: инвентаризация мест вызова
 
-Search the scope for each signal below (`rg -n -F` for the literal strings; exclude virtualenvs, `.git`, build output and vendored code) and keep the hit list - it is your checklist and, re-run at the end, your verification.
+Ищите в scope каждый сигнал ниже (`rg -n -F` для литеральных строк; исключайте virtualenvs, `.git`, build output и vendored code) и сохраните список попаданий: это ваш чеклист, а повторный прогон в конце ваша проверка.
 
-| Signal | What it finds | Section |
+| Сигнал | Что находит | Раздел |
 |---|---|---|
-| `requires-python`, `python_requires`, `python-version`, `py39`, `3.9` in manifests, CI config, `tox.ini`, `noxfile.py`, `.python-version`, `Dockerfile` | a Python 3.9 floor | Step 2 |
-| `anthropic` entries in manifests / lockfiles; `httpx-aiohttp`, `httpx_aiohttp` | the pins to change | Step 2 |
-| `import httpx`, `from httpx` | modules that may hand `httpx` objects to the SDK | Step 3 |
-| `respx`, `pytest_httpx` / `httpx_mock`, `vcr`, `MockTransport`; `HTTPXClientInstrumentor` / `opentelemetry.instrumentation.httpx`, `HttpxIntegration` (Sentry) | HTTP mocking and tracing / APM instrumentation that patch `httpx` and silently stop seeing SDK traffic | Step 3 |
-| `with_raw_response` | raw-response call sites | Step 4 |
-| `LegacyAPIResponse`, `_legacy_response` | annotations / imports of the removed class | Step 4 |
-| `completions.create`, `HUMAN_PROMPT`, `AI_PROMPT`, `max_tokens_to_sample` | the removed Text Completions API | Step 5 |
-| `temperature`, `top_p`, `top_k` (keyword arguments and quoted dict keys) | removed sampling parameters - only hits that feed Anthropic SDK calls count | Step 6 |
-| `output_format` | raw `output_format={...}` dicts vs the unchanged `output_format=Model` helper argument | Step 6 |
-| `BetaBase64PDFBlockParam`, `READ_MAX_BYTES`, `ProxiesTypes` / `Transport` imported from `anthropic`, `AsyncTransport` / `ProxiesDict` imported from `anthropic._types` | renamed / removed exports | Step 7 |
-| `.parse(` calls that pass `stream=` | `messages.parse(stream=...)` | Step 8 |
-| `compaction_control` | client-side tool-runner compaction | Step 8 |
-| `body=` on `client.get` / `post` / `put` / `patch` / `delete` calls whose value is `bytes` (`b"..."`, `.encode()`, a bytes variable) | raw bytes passed as `body=` | Step 8 |
-| `isinstance(` checks against `Stream` / `AsyncStream` | checks aimed at message streams | Step 8 |
-| `default_headers`, `extra_headers`, `ANTHROPIC_CUSTOM_HEADERS` | header maps to check for duplicate casings / `bytes` values | Step 9 |
-| `AnthropicBedrock(`, `AsyncAnthropicBedrock(` | Bedrock clients that may rely on the old region fallback | Step 10 |
+| `requires-python`, `python_requires`, `python-version`, `py39`, `3.9` в манифестах, CI-конфиге, `tox.ini`, `noxfile.py`, `.python-version`, `Dockerfile` | пол Python 3.9 | Шаг 2 |
+| записи `anthropic` в манифестах / lockfiles; `httpx-aiohttp`, `httpx_aiohttp` | pins, которые нужно сменить | Шаг 2 |
+| `import httpx`, `from httpx` | модули, которые могут передавать объекты `httpx` в SDK | Шаг 3 |
+| `respx`, `pytest_httpx` / `httpx_mock`, `vcr`, `MockTransport`; `HTTPXClientInstrumentor` / `opentelemetry.instrumentation.httpx`, `HttpxIntegration` (Sentry) | HTTP mocking и tracing / APM instrumentation, которые патчат `httpx` и тихо перестают видеть трафик SDK | Шаг 3 |
+| `with_raw_response` | места вызова raw-response | Шаг 4 |
+| `LegacyAPIResponse`, `_legacy_response` | аннотации / импорты удалённого класса | Шаг 4 |
+| `completions.create`, `HUMAN_PROMPT`, `AI_PROMPT`, `max_tokens_to_sample` | удалённый Text Completions API | Шаг 5 |
+| `temperature`, `top_p`, `top_k` (именованные аргументы и закавыченные ключи dict) | удалённые sampling parameters: считаются только попадания, которые кормят вызовы Anthropic SDK | Шаг 6 |
+| `output_format` | сырые dict `output_format={...}` против неизменённого аргумента хелпера `output_format=Model` | Шаг 6 |
+| `BetaBase64PDFBlockParam`, `READ_MAX_BYTES`, `ProxiesTypes` / `Transport` из `anthropic`, `AsyncTransport` / `ProxiesDict` из `anthropic._types` | переименованные / удалённые экспорты | Шаг 7 |
+| вызовы `.parse(`, которые передают `stream=` | `messages.parse(stream=...)` | Шаг 8 |
+| `compaction_control` | compaction на стороне клиента в tool-runner | Шаг 8 |
+| `body=` на вызовах `client.get` / `post` / `put` / `patch` / `delete`, у которых значение `bytes` (`b"..."`, `.encode()`, переменная bytes) | сырые bytes, переданные как `body=` | Шаг 8 |
+| проверки `isinstance(` против `Stream` / `AsyncStream` | проверки, нацеленные на потоки сообщений | Шаг 8 |
+| `default_headers`, `extra_headers`, `ANTHROPIC_CUSTOM_HEADERS` | карты заголовков для проверки дублирующегося регистра / значений `bytes` | Шаг 9 |
+| `AnthropicBedrock(`, `AsyncAnthropicBedrock(` | Bedrock-клиенты, которые могут полагаться на старый region fallback | Шаг 10 |
 
-Classify each hit before editing: **SDK call site** (edit), **unrelated use of the same name** (leave - e.g. `httpx` calls to other services, `urllib.parse`, a pydantic `.parse_obj`, a `temperature` variable for a thermostat), **test** (edit, and keep the test meaningful), **docs / README snippet or notebook inside the scope** (edit - for `.ipynb`, the greps match inside the JSON cell sources; edit the source strings, `%pip install` lines included, and keep the JSON valid). Never touch installed packages or vendored third-party code.
+Классифицируйте каждое попадание до правки: **место вызова SDK** (править), **несвязанное использование того же имени** (оставить: например вызовы `httpx` к другим сервисам, `urllib.parse`, pydantic `.parse_obj`, переменная `temperature` для термостата), **тест** (править и оставить тест осмысленным), **фрагмент docs / README или notebook внутри scope** (править: для `.ipynb` greps совпадают внутри JSON cell sources; правьте исходные строки, включая строки `%pip install`, и оставляйте JSON валидным). Никогда не трогайте установленные пакеты или vendored third-party code.
 
-## Step 2: Environment - Python >= 3.10 and the dependency pins
+## Шаг 2: окружение, Python >= 3.10 и pin зависимостей
 
-- **[DECIDE] Python floor.** 1.x requires Python 3.10+. If the project still declares or tests 3.9 (`requires-python = ">=3.9"`, trove classifiers, a `3.9` CI matrix entry, tox/nox envs, a `python:3.9` base image), that is the user's decision, not a silent edit: propose the floor bump and the CI-matrix change as their own hunk and call it out in the report. On 3.9, `pip` simply keeps resolving the last 0.x release, so nothing breaks until they move.
-- **[BREAKS] The `anthropic` requirement.** Rewrite it in the file's existing style - `anthropic>=1,<2` for a range, `anthropic~=1.0` / Poetry `^1.0` for compatible-release styles, `anthropic==<latest 1.x from Step 0>` where the project pins exactly. Extras (`anthropic[bedrock]`, `[vertex]`, `[aiohttp]`) are unchanged. Regenerate the lockfile with the project's own tool (`uv lock`, `poetry lock`, `pip-compile`, `pipenv lock`) if you can run it; otherwise give the user the exact command.
-- **`httpx-aiohttp`.** If it is pinned only so `DefaultAioHttpClient()` works, remove it - the aiohttp transport now ships inside the SDK and the `aiohttp` extra installs only `aiohttp`.
-- **`httpx2` / `httpx`.** After Step 3, if any project module imports `httpx2` directly, add `httpx2` to the declared dependencies (it arrives transitively with `anthropic`, but direct imports should be declared). `httpx2` has its own version line starting at 2.0 - write `httpx2>=2.0` (or match what `anthropic` resolved: `pip index versions httpx2`), never a specifier copied from the old `httpx` pin such as `>=0.27`. Keep `httpx` declared only if the project still uses it for something other than the SDK.
+- **[DECIDE] Пол Python.** 1.x требует Python 3.10+. Если проект всё ещё объявляет или тестирует 3.9 (`requires-python = ">=3.9"`, trove classifiers, запись `3.9` в CI matrix, окружения tox/nox, базовый образ `python:3.9`), это решение пользователя, а не тихая правка: предложите бамп пола и изменение CI-matrix как отдельный hunk и выделите это в отчёте. На 3.9 `pip` просто продолжает резолвить последний релиз 0.x, поэтому ничего не ломается, пока они не перейдут.
+- **[BREAKS] Требование `anthropic`.** Перепишите его в существующем стиле файла: `anthropic>=1,<2` для диапазона, `anthropic~=1.0` / Poetry `^1.0` для стилей compatible-release, `anthropic==<latest 1.x from Step 0>` где проект пинит точно. Extras (`anthropic[bedrock]`, `[vertex]`, `[aiohttp]`) не меняются. Перегенерируйте lockfile инструментом проекта (`uv lock`, `poetry lock`, `pip-compile`, `pipenv lock`), если можете его запустить; иначе дайте пользователю точную команду.
+- **`httpx-aiohttp`.** Если он запинен только чтобы работал `DefaultAioHttpClient()`, уберите его: aiohttp transport теперь поставляется внутри SDK, а extra `aiohttp` ставит только `aiohttp`.
+- **`httpx2` / `httpx`.** После шага 3, если какой-либо модуль проекта импортирует `httpx2` напрямую, добавьте `httpx2` в объявленные зависимости (он приходит транзитивно с `anthropic`, но прямые импорты должны быть объявлены). У `httpx2` собственная линия версий, начинающаяся с 2.0: пишите `httpx2>=2.0` (или совпадайте с тем, что зарезолвил `anthropic`: `pip index versions httpx2`), никогда не спецификатор, скопированный со старого pin `httpx` вроде `>=0.27`. Оставляйте `httpx` объявленным только если проект всё ещё использует его для чего-то кроме SDK.
 
-Pydantic v1 and v2 both remain supported; nothing else about the environment changes.
+Pydantic v1 и v2 оба остаются поддерживаемыми; больше в окружении ничего не меняется.
 
-## Step 3: `httpx` -> `httpx2`, only where objects cross the SDK boundary
+## Шаг 3: `httpx` -> `httpx2`, только где объекты пересекают границу SDK
 
-`httpx2` is the API-compatible, maintained fork of `httpx` (same classes, same behaviour). The change only matters for `httpx` objects handed **to** the SDK or received **from** it; plain values (`timeout=30.0`, `max_retries=3`) need nothing.
+`httpx2` это API-совместимый, поддерживаемый fork `httpx` (те же классы, то же поведение). Изменение имеет значение только для объектов `httpx`, переданных **в** SDK или полученных **из** него; простые значения (`timeout=30.0`, `max_retries=3`) ничего не требуют.
 
-- **[BREAKS] Objects passed in.** `httpx.Timeout`, `httpx.Limits`, transports (`httpx.HTTPTransport(...)`, `AsyncHTTPTransport`, `MockTransport`), and whole clients (`httpx.Client` / `AsyncClient` as `http_client=`) must come from `httpx2`. An old-`httpx` client passed as `http_client=` raises `TypeError` at construction. This includes the project's own middleware, not just the outermost object handed to `Anthropic(...)`: a `class TracingTransport(httpx.BaseTransport)` subclass, the inner `httpx.HTTPTransport()` a wrapper delegates to, an `httpx.Auth` flow, and the annotations on `event_hooks` callables all re-base onto `httpx2` - a wrapper left delegating to an old-`httpx` transport hands the SDK `httpx.Response` objects. If the module uses `httpx` only for the SDK, alias the import (`import httpx2 as httpx`) and nothing else changes; if it also talks to other services with `httpx`, import both and switch only the SDK-bound objects to `httpx2`. Prefer the SDK's own re-exports where they let you drop the import entirely: `anthropic.Timeout`, `anthropic.DefaultHttpxClient`, `anthropic.DefaultAsyncHttpxClient`, `anthropic.DefaultAioHttpClient` (all already `httpx2`-based, all unchanged).
+- **[BREAKS] Объекты, переданные внутрь.** `httpx.Timeout`, `httpx.Limits`, transports (`httpx.HTTPTransport(...)`, `AsyncHTTPTransport`, `MockTransport`) и целые клиенты (`httpx.Client` / `AsyncClient` как `http_client=`) должны приходить из `httpx2`. Клиент старого `httpx`, переданный как `http_client=`, бросает `TypeError` при конструировании. Сюда входит собственный middleware проекта, а не только самый внешний объект, переданный в `Anthropic(...)`: подкласс `class TracingTransport(httpx.BaseTransport)`, внутренний `httpx.HTTPTransport()`, которому делегирует обёртка, поток `httpx.Auth` и аннотации на callable `event_hooks` все перебазируются на `httpx2`: обёртка, которая продолжает делегировать transport старого `httpx`, отдаёт SDK объекты `httpx.Response`. Если модуль использует `httpx` только для SDK, сделайте alias импорта (`import httpx2 as httpx`) и больше ничего не меняется; если он также ходит в другие сервисы через `httpx`, импортируйте оба и переключайте на `httpx2` только объекты, связанные с SDK. Предпочитайте собственные re-exports SDK там, где они позволяют убрать импорт целиком: `anthropic.Timeout`, `anthropic.DefaultHttpxClient`, `anthropic.DefaultAsyncHttpxClient`, `anthropic.DefaultAioHttpClient` (все уже на `httpx2`, все без изменений).
 
   ```python
   # Before
@@ -79,7 +79,7 @@ Pydantic v1 and v2 both remain supported; nothing else about the environment cha
   )
   ```
 
-- **[DECIDE] Or alias process-wide, for applications.** `httpx2.alias_httpx()` makes `import httpx` / `import httpcore` resolve to `httpx2` / `httpcore2` for the whole process, so nothing else needs editing. Reach for it instead of the import edits when the scope is an **application** that shares clients, transports or exception types between the SDK and other `httpx` code, or that relies on tooling which patches `httpx` itself (tracing / APM instrumentation, HTTP mocking - see **Instrumentation and tests** below). Two hard rules: it must run before anything imports `httpx` or `httpcore` (otherwise it raises `RuntimeError`; calling it twice is a no-op), so it goes at the very top of the entry point; and it is for applications only - never add it to a **library's** import path on behalf of that library's users (edit the imports there instead). Say which you chose and why in the report.
+- **[DECIDE] Или alias на весь процесс, для приложений.** `httpx2.alias_httpx()` заставляет `import httpx` / `import httpcore` резолвиться в `httpx2` / `httpcore2` для всего процесса, поэтому больше ничего править не нужно. Берите его вместо правок импортов, когда scope это **приложение**, которое делит клиенты, transports или типы исключений между SDK и другим кодом `httpx`, или которое полагается на tooling, патчащий сам `httpx` (tracing / APM instrumentation, HTTP mocking: см. **Instrumentation и тесты** ниже). Два жёстких правила: он должен выполниться до того, как что-либо импортирует `httpx` или `httpcore` (иначе бросает `RuntimeError`; повторный вызов no-op), поэтому он идёт в самый верх entry point; и он только для приложений: никогда не добавляйте его в путь импорта **библиотеки** от имени пользователей этой библиотеки (там вместо этого правьте импорты). Скажите, что вы выбрали и почему, в отчёте.
 
   ```python
   # the very first lines of the application's entry point
@@ -90,9 +90,9 @@ Pydantic v1 and v2 both remain supported; nothing else about the environment cha
   import httpx  # now the httpx2 module: httpx.Client is httpx2.Client
   ```
 
-- **[BREAKS] Objects coming out.** `APIStatusError.response`, `APIConnectionError.request`, `.http_response` / `.headers` / `.url` on raw and streaming responses, the `request` / `response` arguments your `http_client` event hooks receive, and `cast_to=httpx.Response` on the low-level `client.get/post/...` methods are now `httpx2` types with identical attributes. Only `isinstance` checks and annotations naming `httpx.Response` / `httpx.Request` / `httpx.Headers` / `httpx.URL` change (`httpx2.Response`, ...).
-- **Removed re-exports.** `anthropic.Transport` and `anthropic.ProxiesTypes` (and `AsyncTransport` / `ProxiesDict` from `anthropic._types`) are gone; use `httpx2.BaseTransport`, `httpx2.AsyncBaseTransport`, `httpx2.Proxy` (or a proxy URL string).
-- **Instrumentation and tests.** Libraries that observe or stub HTTP by patching `httpx` - OpenTelemetry's `HTTPXClientInstrumentor`, Sentry's `httpx` integration, `respx`, `pytest-httpx`, `vcrpy` - keep importing fine but silently stop seeing the SDK's requests, so nothing fails loudly. The fix is the same `httpx2.alias_httpx()` call - not swapping in some `*-httpx2` instrumentation package (verify any such name is a real, populated release before depending on it) - made before any of them (or `httpx`) is imported: at the top of the application entry point for instrumentation, and under pytest as an early plugin so it runs before `respx` / `pytest-httpx` and the test modules load:
+- **[BREAKS] Объекты, приходящие наружу.** `APIStatusError.response`, `APIConnectionError.request`, `.http_response` / `.headers` / `.url` на raw и streaming ответах, аргументы `request` / `response`, которые получают ваши event hooks `http_client`, и `cast_to=httpx.Response` на низкоуровневых методах `client.get/post/...` теперь типы `httpx2` с идентичными атрибутами. Меняются только проверки `isinstance` и аннотации, называющие `httpx.Response` / `httpx.Request` / `httpx.Headers` / `httpx.URL` (`httpx2.Response`, ...).
+- **Удалённые re-exports.** `anthropic.Transport` и `anthropic.ProxiesTypes` (и `AsyncTransport` / `ProxiesDict` из `anthropic._types`) исчезли; используйте `httpx2.BaseTransport`, `httpx2.AsyncBaseTransport`, `httpx2.Proxy` (или строку URL прокси).
+- **Instrumentation и тесты.** Библиотеки, которые наблюдают или подменяют HTTP, патча `httpx`: `HTTPXClientInstrumentor` OpenTelemetry, интеграция `httpx` у Sentry, `respx`, `pytest-httpx`, `vcrpy`, продолжают импортироваться, но тихо перестают видеть запросы SDK, поэтому ничего не падает громко. Исправление тот же вызов `httpx2.alias_httpx()`, а не подмена на какой-то пакет instrumentation `*-httpx2` (проверьте, что любое такое имя это реальный заполненный релиз, прежде чем на него опираться), сделанный до того, как любая из них (или `httpx`) импортирована: вверху entry point приложения для instrumentation и под pytest как ранний plugin, чтобы он выполнялся до загрузки `respx` / `pytest-httpx` и тестовых модулей:
 
   ```python
   # tests/_alias_httpx.py
@@ -108,23 +108,23 @@ Pydantic v1 and v2 both remain supported; nothing else about the environment cha
   pythonpath = ["."]
   ```
 
-  Merge into an existing `addopts` rather than replacing it (`pytest.ini` / `setup.cfg` / `tox.ini` equivalents work the same way). Transport-level fakes (`httpx2.Client(transport=httpx2.MockTransport(handler))`, a handler typed `httpx2.Request -> httpx2.Response`) only need the import swap.
+  Слейте с существующим `addopts`, а не заменяйте его (эквиваленты `pytest.ini` / `setup.cfg` / `tox.ini` работают так же). Фейки на уровне transport (`httpx2.Client(transport=httpx2.MockTransport(handler))`, handler с типом `httpx2.Request -> httpx2.Response`) требуют только смены импорта.
 
-## Step 4: `.with_raw_response` returns `APIResponse` / `AsyncAPIResponse`
+## Шаг 4: `.with_raw_response` возвращает `APIResponse` / `AsyncAPIResponse`
 
-`.with_raw_response` used to return `LegacyAPIResponse` on both clients; it now returns the same classes `.with_streaming_response` already used. Two consequences:
+`.with_raw_response` раньше возвращал `LegacyAPIResponse` на обоих клиентах; теперь он возвращает те же классы, которые уже использовал `.with_streaming_response`. Два следствия:
 
-- **[BREAKS] On async clients, reading the body is awaited** - `parse()`, `json()`, `text()`, `read()` are coroutines. Decide sync vs async from the client the accessor hangs off (`AsyncAnthropic` and the other `Async*` platform clients) or an `await` on the `.with_raw_response...(...)` call itself - not from the enclosing function alone.
-- **[BREAKS] `.text` and `.content` are methods now, on the sync client too:** `.text` -> `.text()`, `.content` -> `.read()`. The new classes also expose `json()` and the `iter_bytes()` / `iter_text()` / `iter_lines()` iterators directly; 0.x code reached those through `r.http_response`, which still works and need not be rewritten.
+- **[BREAKS] На async-клиентах чтение тела await-ится:** `parse()`, `json()`, `text()`, `read()` это корутины. Решайте sync vs async по клиенту, на котором висит accessor (`AsyncAnthropic` и другие платформенные клиенты `Async*`) или по `await` на самом вызове `.with_raw_response...(...)`, а не по одной окружающей функции.
+- **[BREAKS] `.text` и `.content` теперь методы, и на sync-клиенте тоже:** `.text` -> `.text()`, `.content` -> `.read()`. Новые классы также экспонируют `json()` и итераторы `iter_bytes()` / `iter_text()` / `iter_lines()` напрямую; код 0.x доходил до них через `r.http_response`, который всё ещё работает и переписывать его не обязательно.
 
 | 0.x (`LegacyAPIResponse`) | 1.x sync (`APIResponse`) | 1.x async (`AsyncAPIResponse`) |
 |---|---|---|
 | `r.parse()` | `r.parse()` | `await r.parse()` |
 | `r.text` | `r.text()` | `await r.text()` |
 | `r.content` | `r.read()` | `await r.read()` |
-| - (only `r.http_response.json()`) | `r.json()` | `await r.json()` |
-| - (only `r.http_response.iter_bytes()` ...) | `r.iter_bytes()` / `.iter_text()` / `.iter_lines()` | `async for chunk in r.iter_bytes():` ... |
-| `.headers`, `.status_code`, `.url`, `.request_id`, `.retries_taken`, `.http_response`, `.elapsed` | unchanged | unchanged (plain attributes - never awaited) |
+| - (только `r.http_response.json()`) | `r.json()` | `await r.json()` |
+| - (только `r.http_response.iter_bytes()` ...) | `r.iter_bytes()` / `.iter_text()` / `.iter_lines()` | `async for chunk in r.iter_bytes():` ... |
+| `.headers`, `.status_code`, `.url`, `.request_id`, `.retries_taken`, `.http_response`, `.elapsed` | без изменений | без изменений (обычные атрибуты: никогда не await-ятся) |
 
 ```python
 # Before (async client)
@@ -138,16 +138,16 @@ print(raw.headers["request-id"], await raw.text())
 message = await raw.parse()
 ```
 
-Anchor every edit on a value that demonstrably comes from a `.with_raw_response.` call (follow it through variables, return values and fixtures); do not touch `.parse()` / `.text` on unrelated objects, and do not double-await. Annotations and imports of `anthropic._legacy_response.LegacyAPIResponse` become `anthropic.APIResponse` / `anthropic.AsyncAPIResponse`. `.with_streaming_response` code is unchanged.
+Привязывайте каждую правку к значению, которое доказуемо приходит из вызова `.with_raw_response.` (следуйте ему через переменные, возвращаемые значения и fixtures); не трогайте `.parse()` / `.text` на несвязанных объектах и не делайте двойной await. Аннотации и импорты `anthropic._legacy_response.LegacyAPIResponse` становятся `anthropic.APIResponse` / `anthropic.AsyncAPIResponse`. Код `.with_streaming_response` не меняется.
 
-## Step 5: Text Completions -> Messages (the one non-mechanical change)
+## Шаг 5: Text Completions -> Messages (единственное немеханическое изменение)
 
-**[BREAKS]** `client.completions.create()` (`/v1/complete`), the `Completion` types, and the `anthropic.HUMAN_PROMPT` / `anthropic.AI_PROMPT` constants are removed (also from `AnthropicBedrock`). Port each call to `client.messages.create()`:
+**[BREAKS]** `client.completions.create()` (`/v1/complete`), типы `Completion` и константы `anthropic.HUMAN_PROMPT` / `anthropic.AI_PROMPT` удалены (также из `AnthropicBedrock`). Портируйте каждый вызов на `client.messages.create()`:
 
-- the `f"{HUMAN_PROMPT} ...{AI_PROMPT}"` prompt string becomes `messages=[{"role": "user", "content": "..."}]`; text that preceded the first `HUMAN_PROMPT` as instructions becomes `system=`; alternating `HUMAN_PROMPT`/`AI_PROMPT` turns become alternating `user`/`assistant` messages;
-- `max_tokens_to_sample=` -> `max_tokens=`; `stop_sequences=` carries over; handle `temperature`/`top_p`/`top_k` as Step 6 says;
-- `completion.completion` -> the text blocks of `message.content` (`"".join(b.text for b in message.content if b.type == "text")`); `stop_reason` values carry over (`"stop_sequence"`, `"max_tokens"`), with `"end_turn"` as the new normal-completion value;
-- `stream=True` completions -> `client.messages.stream(...)` and its `text_stream`.
+- строка промпта `f"{HUMAN_PROMPT} ...{AI_PROMPT}"` становится `messages=[{"role": "user", "content": "..."}]`; текст, который предшествовал первому `HUMAN_PROMPT` как инструкции, становится `system=`; чередующиеся ходы `HUMAN_PROMPT`/`AI_PROMPT` становятся чередующимися сообщениями `user`/`assistant`;
+- `max_tokens_to_sample=` -> `max_tokens=`; `stop_sequences=` переносится; `temperature`/`top_p`/`top_k` обрабатывайте как говорит шаг 6;
+- `completion.completion` -> текстовые блоки `message.content` (`"".join(b.text for b in message.content if b.type == "text")`); значения `stop_reason` переносятся (`"stop_sequence"`, `"max_tokens"`), с `"end_turn"` как новым значением нормального завершения;
+- completions с `stream=True` -> `client.messages.stream(...)` и его `text_stream`.
 
 ```python
 # Before
@@ -169,11 +169,11 @@ message = client.messages.create(
 print("".join(block.text for block in message.content if block.type == "text"))
 ```
 
-**[DECIDE] The model.** Code still on Text Completions usually pins a retired model (`claude-2.x`, `claude-instant-*`), which 404s regardless of SDK version. Keep a model that is still served; otherwise switch to `claude-opus-5-6` so the code runs, say so prominently in the report, and point the user at `/claude-api migrate` for validating prompts against the new model - a completions-era prompt is exactly what `shared/prompt-audit.md` exists for.
+**[DECIDE] Модель.** Код, который всё ещё на Text Completions, обычно пинит retired-модель (`claude-2.x`, `claude-instant-*`), которая даёт 404 независимо от версии SDK. Оставьте модель, которая всё ещё обслуживается; иначе переключитесь на `claude-opus-5-6`, чтобы код запускался, заметно скажите об этом в отчёте и укажите пользователю `/claude-api migrate` для проверки промптов против новой модели: промпт эпохи completions ровно то, для чего существует `shared/prompt-audit.md`.
 
-## Step 6: Removed request parameters
+## Шаг 6: удалённые параметры запроса
 
-- **[BREAKS] `temperature`, `top_p`, `top_k`** are no longer accepted by `messages.create()` / `.stream()` / `.parse()`, their `beta.messages` counterparts, or `beta.messages.tool_runner()` (passing them is a `TypeError`), and are gone from the per-request `params` TypedDict of `messages.batches.create()` (a type checker flags the key; at runtime the SDK still forwards it). Delete them - they are gone from the 1.x signatures, not from API version `2023-06-01` (on `2026-10-21` the API rejects all three on every model - `shared/api-version-migration.md`), and whether a model still honours them is a model question (`shared/model-migration.md`): Opus 4.7 and later return a 400 for any request that carries one (the default value included), Claude Sonnet 5.6, Claude Sonnet 5.5, Claude Sonnet 5, and Claude Haiku 5.5 reject non-default values, and every still-served model before those accepts them - the Claude 4.6 / 4.5 line (Opus 4.6, Sonnet 4.6, Haiku 4.5, and, until it retires on 2027-01-22, Opus 4.5) and, on Amazon Bedrock and Google Cloud Vertex AI, older models each platform still serves (those platforms set their own retirement schedules). So **[DECIDE]** when the code will still send `2023-06-01` after the upgrade, the call pins one of those accepting models, and it visibly depends on the setting (a documented determinism requirement, an A/B on temperature), move it into `extra_body` instead of deleting it - `extra_body={"temperature": 0.2}` is merged into the request JSON as-is - and for a `messages.batches.create()` request leave the key in that request's `params` dict (it is forwarded, see above). A call that pins a model its platform has retired (for the Claude API, `shared/models.md` -> Retired Models, or Deprecated Models once its Retires date has passed) is the `migrate` flow's problem first: it needs a replacement model, and the replacement decides whether the setting survives. Say which calls kept a setting this way in the report. When a test existed only to assert that these parameters pass through, keep it meaningful by asserting on parameters that still exist (`stop_sequences`, `metadata`, `service_tier`, `max_tokens`) rather than deleting it.
+- **[BREAKS] `temperature`, `top_p`, `top_k`** больше не принимаются `messages.create()` / `.stream()` / `.parse()`, их аналогами `beta.messages` или `beta.messages.tool_runner()` (передача их это `TypeError`) и исчезли из per-request TypedDict `params` у `messages.batches.create()` (type checker помечает ключ; в runtime SDK всё ещё его пересылает). Удалите их: они исчезли из сигнатур 1.x, а не из версии API `2023-06-01` (на `2026-10-21` API отклоняет все три на каждой модели: `shared/api-version-migration.md`), а принимает ли модель их ещё, вопрос модели (`shared/model-migration.md`): Opus 4.7 и новее возвращают 400 на любой запрос, который несёт хотя бы один (включая значение по умолчанию), Claude Sonnet 5.6, Claude Sonnet 5.5, Claude Sonnet 5 и Claude Haiku 5.5 отклоняют значения не по умолчанию, и каждая всё ещё обслуживаемая модель до них их принимает: линейка Claude 4.6 / 4.5 (Opus 4.6, Sonnet 4.6, Haiku 4.5 и, пока не уйдёт в retirement 2027-01-22, Opus 4.5) и, на Amazon Bedrock и Google Cloud Vertex AI, более старые модели, которые каждая платформа ещё обслуживает (эти платформы задают собственные расписания retirement). Поэтому **[DECIDE]**, когда код после обновления всё ещё будет отправлять `2023-06-01`, вызов пинит одну из этих принимающих моделей и видимо зависит от настройки (документированное требование детерминизма, A/B по temperature), перенесите её в `extra_body` вместо удаления: `extra_body={"temperature": 0.2}` сливается в JSON запроса как есть, а для запроса `messages.batches.create()` оставьте ключ в dict `params` этого запроса (он пересылается, см. выше). Вызов, который пинит модель, которую её платформа сняла с обслуживания (для Claude API: `shared/models.md` -> Retired Models, или Deprecated Models, когда дата Retires уже прошла), сначала проблема потока `migrate`: ему нужна замена модели, и замена решает, останется ли настройка. Скажите в отчёте, какие вызовы сохранили настройку таким образом. Когда тест существовал только чтобы утверждать, что эти параметры проходят, оставьте его осмысленным, утверждая параметры, которые ещё существуют (`stop_sequences`, `metadata`, `service_tier`, `max_tokens`), а не удаляйте его.
 
   ```python
   # Before
@@ -183,7 +183,7 @@ print("".join(block.text for block in message.content if block.type == "text"))
   client.messages.create(..., model="claude-sonnet-4-6", extra_body={"temperature": 0.2})
   ```
 
-- **[BREAKS] `output_format={...}` as a raw dict/TypedDict** - on `beta.messages.create()`, `beta.messages.count_tokens()` and batch params (where the parameter is gone) and on the `messages.stream()` / `messages.count_tokens()` / `beta.messages.stream()` helpers (which used to accept a dict as well and now raise `TypeError` for one) -> `output_config={"format": {...}}` (merge into an existing `output_config` if one is already passed, e.g. alongside `effort`). **Leave `output_format=SomeModel` alone** when the value is a *type* (a Pydantic model / class passed to the `parse()`, `stream()` or `tool_runner()` helpers, or to the non-beta `messages.count_tokens()`) - that is the one form the helpers still take (`beta.messages.count_tokens()` only ever took the dict form, and has no `output_format` at all now). Tell them apart by the value: dict literal / `{"type": "json_schema", ...}` -> migrate; a class name -> keep.
+- **[BREAKS] `output_format={...}` как сырой dict/TypedDict:** на `beta.messages.create()`, `beta.messages.count_tokens()` и параметрах batch (где параметр исчез) и на хелперах `messages.stream()` / `messages.count_tokens()` / `beta.messages.stream()` (которые раньше тоже принимали dict и теперь бросают `TypeError` на нём) -> `output_config={"format": {...}}` (слейте в существующий `output_config`, если он уже передаётся, например рядом с `effort`). **Оставьте `output_format=SomeModel` как есть**, когда значение это *тип* (модель Pydantic / класс, переданный хелперам `parse()`, `stream()` или `tool_runner()`, или non-beta `messages.count_tokens()`): это единственная форма, которую хелперы всё ещё принимают (`beta.messages.count_tokens()` всегда принимал только dict-форму и теперь вообще не имеет `output_format`). Отличайте по значению: литерал dict / `{"type": "json_schema", ...}` -> мигрировать; имя класса -> оставить.
 
   ```python
   # Before
@@ -194,20 +194,20 @@ print("".join(block.text for block in message.content if block.type == "text"))
   # or, usually better: client.beta.messages.parse(..., output_format=Order)
   ```
 
-## Step 7: Renamed and removed names (pure renames)
+## Шаг 7: переименованные и удалённые имена (чистые переименования)
 
-**[BREAKS]** Replace imports and every reference; the replacement types are identical.
+**[BREAKS]** Замените импорты и каждую ссылку; типы замены идентичны.
 
-| Removed | Replacement |
+| Удалено | Замена |
 |---|---|
 | `anthropic.types.beta.BetaBase64PDFBlockParam` | `anthropic.types.beta.BetaRequestDocumentBlockParam` |
-| `anthropic.Transport` / `anthropic.ProxiesTypes` (and `anthropic._types.AsyncTransport` / `ProxiesDict`) | `httpx2.BaseTransport` / `httpx2.Proxy` (`httpx2.AsyncBaseTransport`) |
-| `anthropic.HUMAN_PROMPT` / `anthropic.AI_PROMPT` | none - Step 5 |
+| `anthropic.Transport` / `anthropic.ProxiesTypes` (и `anthropic._types.AsyncTransport` / `ProxiesDict`) | `httpx2.BaseTransport` / `httpx2.Proxy` (`httpx2.AsyncBaseTransport`) |
+| `anthropic.HUMAN_PROMPT` / `anthropic.AI_PROMPT` | нет: Шаг 5 |
 | `anthropic.lib.tools.agent_toolset.READ_MAX_BYTES` | `anthropic.lib.tools.agent_toolset.DEFAULT_MAX_FILE_BYTES` |
 
-## Step 8: Removed helper arguments and behaviour
+## Шаг 8: удалённые аргументы хелперов и поведение
 
-- **[BREAKS] `messages.parse(..., stream=True)`** (and `beta.messages.parse`): the argument is gone (it never streamed). Use the streaming helper, which supports the same structured-output types:
+- **[BREAKS] `messages.parse(..., stream=True)`** (и `beta.messages.parse`): аргумент исчез (он никогда не стримил). Используйте streaming-хелпер, который поддерживает те же типы structured-output:
 
   ```python
   # Before
@@ -221,8 +221,8 @@ print("".join(block.text for block in message.content if block.type == "text"))
   order = message.parsed_output
   ```
 
-  A `parse(..., stream=False)` just loses the argument.
-- **[BREAKS] `tool_runner(compaction_control=...)`** - client-side compaction is removed in favour of server-side compaction. Carry the old `context_token_threshold` over as the trigger value (the API minimum is 50,000; raise smaller values to that and mention it):
+  `parse(..., stream=False)` просто теряет аргумент.
+- **[BREAKS] `tool_runner(compaction_control=...)`**: compaction на стороне клиента удалён в пользу compaction на стороне сервера. Перенесите старый `context_token_threshold` как значение trigger (минимум API 50,000; поднимите меньшие значения до него и упомяните это):
 
   ```python
   # Before
@@ -236,8 +236,8 @@ print("".join(block.text for block in message.content if block.type == "text"))
   )
   ```
 
-  If the loop around the runner rebuilds `messages` itself, make sure it appends the full `message.content` (compaction blocks included) - see the Compaction section of `python/claude-api/README.md`.
-- **[BREAKS] Raw `bytes` as `body=`** on `client.get/post/put/patch/delete`: `body=` is always JSON-serialised now; raw payloads (and iterators, for streaming uploads) go through `content=`:
+  Если цикл вокруг runner сам пересобирает `messages`, убедитесь, что он добавляет полный `message.content` (включая блоки compaction): см. раздел Compaction в `python/claude-api/README.md`.
+- **[BREAKS] Сырые `bytes` как `body=`** на `client.get/post/put/patch/delete`: `body=` теперь всегда JSON-сериализуется; сырые payload (и итераторы, для streaming uploads) идут через `content=`:
 
   ```python
   # Before
@@ -247,43 +247,43 @@ print("".join(block.text for block in message.content if block.type == "text"))
   client.post("/v1/example", content=b"raw payload", cast_to=httpx2.Response)
   ```
 
-- **[BREAKS] `isinstance(x, anthropic.Stream)` / `AsyncStream` meant to match `client.messages.stream()` objects** now returns `False` (the compatibility shim and its `DeprecationWarning` are gone). Check for `anthropic.lib.streaming.MessageStream` / `AsyncMessageStream` instead; keep `Stream` only where the value really is a raw `create(stream=True)` stream.
+- **[BREAKS] `isinstance(x, anthropic.Stream)` / `AsyncStream`, задуманные совпадать с объектами `client.messages.stream()`**, теперь возвращают `False` (совместимый shim и его `DeprecationWarning` исчезли). Проверяйте вместо этого `anthropic.lib.streaming.MessageStream` / `AsyncMessageStream`; оставляйте `Stream` только там, где значение действительно сырой поток `create(stream=True)`.
 
-## Step 9: Header names are matched case-insensitively
+## Шаг 9: имена заголовков сопоставляются без учёта регистра
 
-Usually nothing to edit. The SDK now merges `default_headers`, `extra_headers`, `with_options(default_headers=...)` and `ANTHROPIC_CUSTOM_HEADERS` case-insensitively: a later entry replaces an earlier header of the same name whatever its casing (including headers the SDK sets itself), and `omit` removes one the same way. Scan the Step 1 hits for two things and fix only those: **[DECIDE]** the same header name spelled with two casings where the code relied on both lines being sent (send one comma-joined value instead), and **[BREAKS]** `bytes` header values, which now raise - `.decode()` them.
+Обычно править нечего. SDK теперь сливает `default_headers`, `extra_headers`, `with_options(default_headers=...)` и `ANTHROPIC_CUSTOM_HEADERS` без учёта регистра: более поздняя запись заменяет более ранний заголовок с тем же именем независимо от регистра (включая заголовки, которые SDK задаёт сам), и `omit` удаляет его тем же способом. Просмотрите попадания шага 1 на две вещи и исправьте только их: **[DECIDE]** одно имя заголовка, написанное в двух регистрах, где код полагался, что уйдут обе строки (вместо этого отправьте одно значение, соединённое запятыми), и **[BREAKS]** значения заголовков `bytes`, которые теперь бросают исключение: сделайте им `.decode()`.
 
-## Step 10: Bedrock - a region is required
+## Шаг 10: Bedrock: регион обязателен
 
-**[DECIDE]** `AnthropicBedrock()` / `AsyncAnthropicBedrock()` used to warn and fall back to `us-east-1` when no region was configured; they now raise `ValueError` at construction. Resolution order: `aws_region=` -> `AWS_REGION` / `AWS_DEFAULT_REGION` -> the region configured for the boto3 session / `aws_profile` (the profile is now honoured for region lookup). For each construction without `aws_region=`, check whether the deployment provides a region (env files, Dockerfiles, deployment manifests, AWS profile config in the repo). If it demonstrably does, nothing to do; if you cannot tell, do **not** invent a region - list the call site in the report as needing `aws_region=` or `AWS_REGION`, and only hardcode `"us-east-1"` if the user confirms that the old implicit default is what they were actually using.
+**[DECIDE]** `AnthropicBedrock()` / `AsyncAnthropicBedrock()` раньше предупреждали и падали назад на `us-east-1`, когда регион не был настроен; теперь они бросают `ValueError` при конструировании. Порядок разрешения: `aws_region=` -> `AWS_REGION` / `AWS_DEFAULT_REGION` -> регион, настроенный для сессии boto3 / `aws_profile` (профиль теперь учитывается при поиске региона). Для каждого конструирования без `aws_region=` проверьте, даёт ли деплой регион (env files, Dockerfiles, манифесты деплоя, конфиг AWS-профиля в репозитории). Если доказуемо даёт, делать нечего; если понять нельзя, регион **не** придумывайте: перечислите место вызова в отчёте как нуждающееся в `aws_region=` или `AWS_REGION`, и хардкодьте `"us-east-1"` только если пользователь подтвердит, что старое неявное значение по умолчанию как раз то, чем они пользовались.
 
-Streaming from Bedrock also changes: event types the SDK does not know are now skipped instead of yielded - the only known case is the `amazon-bedrock-invocationMetrics` frame. Code that filtered those frames out can be deleted; code that *consumed* invocation metrics loses them on 1.x - **[DECIDE]** list it in the report (the SDK asks such users to open an issue).
+Streaming с Bedrock тоже меняется: типы событий, которых SDK не знает, теперь пропускаются вместо того, чтобы отдаваться: единственный известный случай это фрейм `amazon-bedrock-invocationMetrics`. Код, который отфильтровывал эти фреймы, можно удалить; код, который *потреблял* invocation metrics, теряет их на 1.x: **[DECIDE]** перечислите его в отчёте (SDK просит таких пользователей открыть issue).
 
-## Step 11: Verify
+## Шаг 11: проверка
 
-1. Re-run the Step 1 greps over the scope. Every remaining hit needs a reason (unrelated `httpx` use, `Raw*` names, helper `output_format=Model`, ...) - put the reasons in the report.
-2. `python -m compileall -q <scope>` must pass. If the project has a type checker configured, run it - nearly every missed call site is a type error on 1.x. Run the test suite if it is runnable without credentials.
-3. If 1.x is installed in the environment: `python -c "import anthropic, httpx2; print(anthropic.__version__)"`.
+1. Снова прогоните greps шага 1 по scope. Каждое оставшееся попадание нуждается в причине (несвязанное использование `httpx`, имена `Raw*`, хелпер `output_format=Model`, ...) : положите причины в отчёт.
+2. `python -m compileall -q <scope>` должен пройти. Если у проекта настроен type checker, запустите его: почти каждое пропущенное место вызова это ошибка типа на 1.x. Запустите тестовый набор, если его можно запустить без учётных данных.
+3. Если 1.x установлен в окружении: `python -c "import anthropic, httpx2; print(anthropic.__version__)"`.
 
-## Step 12: Report
+## Шаг 12: отчёт
 
-Lead with the outcome, then:
+Начните с результата, затем:
 
-- what changed, grouped by the steps above, with file counts and the notable files;
-- **decisions the user owns** - Python floor / CI matrix (Step 2), import edits vs `alias_httpx()` (Step 3), sampling-parameter reliance (Step 6), the model chosen for ported completions calls (Step 5), duplicate-casing headers (Step 9), Bedrock regions and invocation metrics (Step 10);
-- if you introduced `httpx2` anywhere, one provenance line, because reviewers and supply-chain scanners flag unfamiliar package names as possible typosquats: it is the SDK's own HTTP dependency, the maintained fork of `httpx` by its original author, published by Pydantic (`github.com/pydantic/httpx2`), version line 2.x;
-- what you could not verify (offline PyPI check, no type checker, tests not runnable, pre-commit hooks that need the new packages installed) and the exact commands to finish: the install / lock command and, if relevant, `pip uninstall httpx-aiohttp`.
+- что изменилось, сгруппированное по шагам выше, со счётчиками файлов и заметными файлами;
+- **решения, которые принадлежат пользователю:** пол Python / CI matrix (Шаг 2), правки импортов vs `alias_httpx()` (Шаг 3), опора на sampling parameters (Шаг 6), модель, выбранная для портированных вызовов completions (Шаг 5), заголовки с дублирующимся регистром (Шаг 9), регионы Bedrock и invocation metrics (Шаг 10);
+- если вы где-либо ввели `httpx2`, одна строка происхождения, потому что ревьюеры и сканеры supply-chain помечают незнакомые имена пакетов как возможные typosquats: это собственная HTTP-зависимость SDK, поддерживаемый fork `httpx` его оригинальным автором, опубликованный Pydantic (`github.com/pydantic/httpx2`), линия версий 2.x;
+- что вы не смогли проверить (офлайн-проверка PyPI, нет type checker, тесты не запускаются, pre-commit hooks, которым нужны установленные новые пакеты) и точные команды, чтобы закончить: команда install / lock и, если уместно, `pip uninstall httpx-aiohttp`.
 
-## Checklist
+## Чеклист
 
-- [ ] **[BREAKS]** `anthropic` requirement moved to 1.x in the project's pin style; lockfile regenerated or command given
-- [ ] **[DECIDE]** Python >= 3.10 floor and CI matrix proposed as a separate hunk
-- [ ] **[BREAKS]** `httpx` objects passed to / received from the SDK (custom transports, auth flows and event hooks included) come from `httpx2` - or **[DECIDE]** `httpx2.alias_httpx()` at the top of an application entry point; `httpx`-patching instrumentation / mocking (`respx`, `pytest-httpx`, `vcrpy`, OpenTelemetry, Sentry) covered by the alias; `httpx-aiohttp` dropped; `httpx2>=2.0` declared if imported
-- [ ] **[BREAKS]** async `.with_raw_response`: `await` on `parse()/json()/text()/read()`; `.text` -> `.text()`, `.content` -> `.read()` everywhere; `LegacyAPIResponse` annotations replaced
-- [ ] **[BREAKS]** `completions.create` / `HUMAN_PROMPT` / `AI_PROMPT` ported to Messages; **[DECIDE]** model choice surfaced
-- [ ] **[BREAKS]** `temperature` / `top_p` / `top_k` removed from SDK calls - or, **[DECIDE]**, moved to `extra_body` only where the code still sends API version `2023-06-01` after the upgrade, the call pins an older model, *and* it visibly depends on the setting; raw `output_format={...}` -> `output_config={"format": ...}` everywhere (helpers included); helper `output_format=Model` untouched
-- [ ] **[BREAKS]** `BetaBase64PDFBlockParam` -> `BetaRequestDocumentBlockParam`; `Transport`/`AsyncTransport`/`ProxiesTypes` -> `httpx2` names; `READ_MAX_BYTES` -> `DEFAULT_MAX_FILE_BYTES`
-- [ ] **[BREAKS]** `parse(stream=)` -> `messages.stream()`; `compaction_control` -> server-side compaction; `body=bytes` -> `content=`; `Stream` isinstance checks retargeted
-- [ ] **[DECIDE]** duplicate-casing headers joined; **[BREAKS]** `bytes` header values decoded
-- [ ] **[DECIDE]** Bedrock constructions without a discoverable region listed, not guessed; invocation-metrics consumers flagged
-- [ ] Step 11 verification run and Step 12 report written
+- [ ] **[BREAKS]** требование `anthropic` переведено на 1.x в стиле pin проекта; lockfile перегенерирован или команда дана
+- [ ] **[DECIDE]** пол Python >= 3.10 и CI matrix предложены как отдельный hunk
+- [ ] **[BREAKS]** объекты `httpx`, переданные в / полученные из SDK (включая пользовательские transports, auth flows и event hooks), приходят из `httpx2` - или **[DECIDE]** `httpx2.alias_httpx()` вверху entry point приложения; instrumentation / mocking, патчащие `httpx` (`respx`, `pytest-httpx`, `vcrpy`, OpenTelemetry, Sentry), покрыты alias; `httpx-aiohttp` убран; `httpx2>=2.0` объявлен, если импортируется
+- [ ] **[BREAKS]** async `.with_raw_response`: `await` на `parse()/json()/text()/read()`; `.text` -> `.text()`, `.content` -> `.read()` везде; аннотации `LegacyAPIResponse` заменены
+- [ ] **[BREAKS]** `completions.create` / `HUMAN_PROMPT` / `AI_PROMPT` портированы на Messages; **[DECIDE]** выбор модели показан
+- [ ] **[BREAKS]** `temperature` / `top_p` / `top_k` удалены из вызовов SDK - или, **[DECIDE]**, перенесены в `extra_body` только там, где код после обновления всё ещё отправляет версию API `2023-06-01`, вызов пинит более старую модель, *и* он видимо зависит от настройки; сырой `output_format={...}` -> `output_config={"format": ...}` везде (включая хелперы); хелпер `output_format=Model` не тронут
+- [ ] **[BREAKS]** `BetaBase64PDFBlockParam` -> `BetaRequestDocumentBlockParam`; `Transport`/`AsyncTransport`/`ProxiesTypes` -> имена `httpx2`; `READ_MAX_BYTES` -> `DEFAULT_MAX_FILE_BYTES`
+- [ ] **[BREAKS]** `parse(stream=)` -> `messages.stream()`; `compaction_control` -> compaction на стороне сервера; `body=bytes` -> `content=`; проверки `isinstance` для `Stream` перенацелены
+- [ ] **[DECIDE]** заголовки с дублирующимся регистром соединены; **[BREAKS]** значения заголовков `bytes` декодированы
+- [ ] **[DECIDE]** конструирования Bedrock без обнаруживаемого региона перечислены, не угаданы; потребители invocation-metrics отмечены
+- [ ] Проверка шага 11 выполнена и отчёт шага 12 написан

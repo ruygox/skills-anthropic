@@ -1,13 +1,13 @@
 ---
 title: Stock watchlist scanner
-description: Reports what changed for each stock since the last close.
+description: Сообщает, что изменилось по каждой акции с последнего закрытия.
 console_key: watchlist-scanner
 order: 11
 ---
 
 # Stock watchlist scanner
 
-Reports what changed for each stock since the last close.
+Сообщает, что изменилось по каждой акции с последнего закрытия.
 
 ## agent.md
 

@@ -1,6 +1,6 @@
 # Streaming - Python
 
-## Quick Start
+## Быстрый старт
 
 ```python
 with client.messages.stream(
@@ -24,9 +24,9 @@ async with async_client.messages.stream(
         print(text, end="", flush=True)
 ```
 
-### Low-level: `stream=True`
+### Низкий уровень: `stream=True`
 
-`messages.stream()` (above) is the recommended helper - it accumulates state and exposes `text_stream` / `get_final_message()`. If you only need the raw event iterator and want lower memory use, pass `stream=True` to `messages.create()` instead:
+`messages.stream()` (выше) это рекомендуемый помощник: он накапливает состояние и предоставляет `text_stream` / `get_final_message()`. Если нужен только сырой итератор событий и меньшее потребление памяти, передайте `stream=True` в `messages.create()`:
 
 ```python
 for event in client.messages.create(
@@ -38,15 +38,15 @@ for event in client.messages.create(
     print(event.type)
 ```
 
-No final-message accumulation is done for you in this form.
+В этой форме итоговое сообщение за вас не накапливается.
 
 ---
 
-## Handling Different Content Types
+## Обработка разных типов содержимого
 
-Claude may return text, thinking blocks, or tool use. Handle each appropriately:
+Claude может вернуть текст, блоки thinking или использование инструментов. Обрабатывайте каждый вид соответственно:
 
-> **Fable / Mythos 5/5.1/5.2 / Opus 4.6+ / Sonnet 4.6+:** Use `thinking: {type: "adaptive"}`. On Opus 5+ and Sonnet 5+ adaptive is also what you get by omitting `thinking` entirely (Claude Opus 5.6, Claude Sonnet 5.6, and Claude Opus 5.5 accept no other setting - `disabled` and `budget_tokens` both 400). On older models, use `thinking: {type: "enabled", budget_tokens: N}` instead. On Claude Opus 5.6 and Claude Sonnet 5.6 a summary arrives only when its thinking block finishes.
+> **Fable / Mythos 5/5.1/5.2 / Opus 4.6+ / Sonnet 4.6+:** используйте `thinking: {type: "adaptive"}`. На Opus 5+ и Sonnet 5+ adaptive также получается, если полностью опустить `thinking` (Claude Opus 5.6, Claude Sonnet 5.6 и Claude Opus 5.5 не принимают другую настройку: и `disabled`, и `budget_tokens` дают 400). На более старых моделях используйте `thinking: {type: "enabled", budget_tokens: N}`. На Claude Opus 5.6 и Claude Sonnet 5.6 сводка приходит только когда заканчивается соответствующий блок thinking.
 
 ```python
 with client.messages.stream(
@@ -71,11 +71,11 @@ with client.messages.stream(
 
 ---
 
-## Streaming with Tool Use
+## Streaming с Tool Use
 
-The Python tool runner supports streaming: pass `stream=True` to `client.beta.messages.tool_runner(...)` and each iteration yields a stream you consume event-by-event, with `get_final_message()` for the accumulated message per turn (see `shared/tool-use-concepts.md` -> Tool Runner vs Manual Loop). Declare tool-runner tools with `@beta_tool(eager_input_streaming=True)` so their inputs stream as they are generated (default rule: `shared/tool-use-concepts.md` -> Eager input streaming). The runner never calls your function on unparseable input; the `ValueError` surfaces while you iterate the per-turn stream, so wrap the `for ... in runner` loop and, on failure, restart a new runner from a history you mirror while iterating, in this order for each yielded stream: take `message = stream.get_final_message()`, append it (the assistant turn), then check its `stop_reason` - on anything but `tool_use` or `pause_turn`, stop right there and never call `generate_tool_call_response()` for that turn (it executes the tools) - and only for a turn that continues append `runner.generate_tool_call_response()` (the matching `tool_result` user turn) when it is not `None` (a paused turn has none). The Python runner exposes no `params` read, a consumed runner cannot be iterated again, and a history missing the tool-result half of a continued turn is rejected by the API. From `anthropic` 1.1.0 the runner resumes `pause_turn` itself (earlier releases: `tool-use.md` -> Server tools with the tool runner); a truncated text answer is simply the final message.
+Python tool runner поддерживает streaming: передайте `stream=True` в `client.beta.messages.tool_runner(...)`, и каждая итерация выдаёт поток, который вы потребляете событие за событием, с `get_final_message()` для накопленного сообщения за ход (см. `shared/tool-use-concepts.md` -> Tool Runner vs Manual Loop). Объявляйте инструменты tool runner через `@beta_tool(eager_input_streaming=True)`, чтобы их входы стримились по мере генерации (правило по умолчанию: `shared/tool-use-concepts.md` -> Eager input streaming). Runner никогда не вызывает вашу функцию на входе, который нельзя разобрать; `ValueError` проявляется, пока вы итерируете поток хода, поэтому оберните цикл `for ... in runner` и при сбое перезапустите новый runner из истории, которую вы зеркалите во время итерации, в таком порядке для каждого выданного потока: возьмите `message = stream.get_final_message()`, добавьте его (ход assistant), затем проверьте его `stop_reason`: на всём, кроме `tool_use` или `pause_turn`, остановитесь сразу и никогда не вызывайте `generate_tool_call_response()` для этого хода (он выполняет инструменты), и только для хода, который продолжается, добавьте `runner.generate_tool_call_response()` (соответствующий user-ход `tool_result`), когда он не `None` (у приостановленного хода его нет). Python runner не предоставляет чтения `params`, потреблённый runner нельзя итерировать снова, а история без половины tool-result продолженного хода отклоняется API. Начиная с `anthropic` 1.1.0 runner сам возобновляет `pause_turn` (более ранние выпуски: `tool-use.md` -> Server tools with the tool runner); обрезанный текстовый ответ просто является итоговым сообщением.
 
-Use the manual-loop pattern below only when you're not using the tool runner and need per-token streaming with tools. Set `eager_input_streaming: True` on each user-defined tool. With eager streaming the server no longer validates the input: the Python SDK's tolerant parser returns a partial object for a truncated input (check `stop_reason == "max_tokens"`) and can return a silently truncated one for malformed JSON (validate the parsed input before running the tool); only JSON it cannot parse at all raises `ValueError` **from the stream iterator**, so that guard wraps the stream, not the final-message read. Schema validation is not path validation: the model-supplied `path` is untrusted output, so confine it to a project root before writing (`shared/tool-use-concepts.md` -> the text-editor security note):
+Используйте паттерн ручного цикла ниже только когда вы не используете tool runner и вам нужен по-токенный streaming с инструментами. Задайте `eager_input_streaming: True` на каждом пользовательском инструменте. С eager streaming сервер больше не валидирует вход: терпимый парсер Python SDK возвращает частичный объект для обрезанного входа (проверьте `stop_reason == "max_tokens"`) и может вернуть тихо обрезанный объект для некорректного JSON (валидируйте разобранный вход до запуска инструмента); только JSON, который он совсем не может разобрать, бросает `ValueError` **из итератора потока**, поэтому эта защита оборачивает поток, а не чтение итогового сообщения. Валидация схемы это не валидация пути: путь `path`, который выдала модель, является недоверенным выводом, поэтому ограничьте его корнем проекта до записи (`shared/tool-use-concepts.md` -> the text-editor security note):
 
 ```python
 import json
@@ -172,7 +172,7 @@ while True:
 
 ---
 
-## Getting the Final Message
+## Получение итогового сообщения
 
 ```python
 with client.messages.stream(
@@ -188,11 +188,11 @@ with client.messages.stream(
     print(f"\n\nTokens used: {final_message.usage.output_tokens}")
 ```
 
-The SDK assembles the text, tool inputs and usage, so don't collect them from events yourself.
+SDK собирает текст, входы инструментов и usage, поэтому не собирайте их из событий сами.
 
 ---
 
-## Error Handling in Streams
+## Обработка ошибок в потоках
 
 ```python
 try:
@@ -213,22 +213,22 @@ except anthropic.APIStatusError as e:
 
 ---
 
-## Stream Event Types
+## Типы событий потока
 
-| Event Type            | Description                 | When it fires                     |
+| Тип события            | Описание                 | Когда срабатывает                     |
 | --------------------- | --------------------------- | --------------------------------- |
-| `message_start`       | Contains message metadata   | Once at the beginning             |
-| `content_block_start` | New content block beginning | When a text/tool_use block starts |
-| `content_block_delta` | Incremental content update  | For each token/chunk              |
-| `content_block_stop`  | Content block complete      | When a block finishes             |
-| `message_delta`       | Message-level updates       | Contains `stop_reason`, usage     |
-| `message_stop`        | Message complete            | Once at the end                   |
+| `message_start`       | Содержит метаданные сообщения   | Один раз в начале             |
+| `content_block_start` | Начало нового блока содержимого | Когда начинается блок text/tool_use |
+| `content_block_delta` | Инкрементальное обновление содержимого  | Для каждого токена/фрагмента              |
+| `content_block_stop`  | Блок содержимого завершён      | Когда блок заканчивается             |
+| `message_delta`       | Обновления на уровне сообщения       | Содержит `stop_reason`, usage     |
+| `message_stop`        | Сообщение завершено            | Один раз в конце                   |
 
-## Best Practices
+## Лучшие практики
 
-1. **Always flush output** - Use `flush=True` to show tokens immediately
-2. **Handle partial responses** - If the stream is interrupted, you may have incomplete content
-3. **Track token usage** - The `message_delta` event contains usage information
-4. **Use timeouts** - Set appropriate timeouts for your application
-5. **Default to streaming** - Use `.get_final_message()` to get the complete response even when streaming, giving you timeout protection without needing to handle individual events
-6. **Large `max_tokens` without streaming raises `ValueError`** - The SDK refuses non-streaming requests it estimates will exceed ~10 minutes (idle connections drop). Pass `stream=True` / use `messages.stream()`, or explicitly override `timeout`, to suppress the guard.
+1. **Всегда сбрасывайте вывод** - используйте `flush=True`, чтобы показывать токены сразу
+2. **Обрабатывайте частичные ответы** - если поток прерван, содержимое может быть неполным
+3. **Отслеживайте использование токенов** - событие `message_delta` содержит информацию об использовании
+4. **Используйте таймауты** - задайте подходящие таймауты для вашего приложения
+5. **По умолчанию используйте streaming** - вызывайте `.get_final_message()`, чтобы получить полный ответ даже при streaming: это даёт защиту от таймаута без необходимости обрабатывать отдельные события
+6. **Большой `max_tokens` без streaming бросает `ValueError`** - SDK отказывается от не-streaming запросов, которые по его оценке превысят ~10 минут (простаивающие соединения отваливаются). Передайте `stream=True` / используйте `messages.stream()`, или явно переопределите `timeout`, чтобы отключить эту защиту.

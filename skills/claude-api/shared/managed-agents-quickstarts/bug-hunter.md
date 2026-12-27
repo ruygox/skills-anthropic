@@ -1,13 +1,13 @@
 ---
 title: Bug hunter
-description: Scans a codebase and reports only the bugs it can prove.
+description: Сканирует кодовую базу и сообщает только о багах, которые может доказать.
 console_key: bug-hunter
 order: 10
 ---
 
 # Bug hunter
 
-Scans a codebase and reports only the bugs it can prove.
+Сканирует кодовую базу и сообщает только о багах, которые может доказать.
 
 ## agent.md
 

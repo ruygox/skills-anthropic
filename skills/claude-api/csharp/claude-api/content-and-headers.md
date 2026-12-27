@@ -1,10 +1,10 @@
 # Content Blocks and HTTP Details - C#
 
-Each sample below is a complete `Program.cs`, except the search result snippet.
+Каждый пример ниже это полный `Program.cs`, кроме фрагмента результата поиска.
 
 ## Vision
 
-`Content` takes a `List<ContentBlockParam>`; a bare `[...]` there is error CS9174. An image's `Source` is a `Base64ImageSource`, a `UrlImageSource`, or a `FileImageSource` (a Files API id).
+`Content` принимает `List<ContentBlockParam>`; голый `[...]` там даёт ошибку CS9174. `Source` изображения это `Base64ImageSource`, `UrlImageSource` или `FileImageSource` (id Files API).
 
 ```csharp
 using System;
@@ -44,7 +44,7 @@ foreach (var text in response.Content.Select(b => b.Value).OfType<TextBlock>())
 
 ## Citations
 
-Turn citations on per document with `Citations = new CitationsConfigParam { Enabled = true }`. `TextBlock.Citations` is null when a block cites nothing. Each entry is a `TextCitation` union: switch on `.Value`, or call `TryPickCitationCharLocation`, `TryPickCitationPageLocation`, `TryPickCitationContentBlockLocation`, `TryPickCitationsSearchResultLocation`, or `TryPickCitationsWebSearchResultLocation`. The last two have `Citations` in the plural.
+Включайте цитаты на документ через `Citations = new CitationsConfigParam { Enabled = true }`. `TextBlock.Citations` равен null, когда блок ничего не цитирует. Каждый элемент это union `TextCitation`: делайте switch по `.Value` или вызывайте `TryPickCitationCharLocation`, `TryPickCitationPageLocation`, `TryPickCitationContentBlockLocation`, `TryPickCitationsSearchResultLocation` или `TryPickCitationsWebSearchResultLocation`. У последних двух `Citations` во множественном числе.
 
 ```csharp
 using System;
@@ -102,7 +102,7 @@ foreach (var block in response.Content)
 }
 ```
 
-A search result goes in the same `List<ContentBlockParam>`:
+Результат поиска кладётся в тот же `List<ContentBlockParam>`:
 
 ```csharp
 new SearchResultBlockParam
@@ -114,9 +114,9 @@ new SearchResultBlockParam
 },
 ```
 
-## Mid-conversation system messages
+## Системные сообщения в середине диалога
 
-Add a `SystemMessageParam` to `Messages` right after a user message, as the last entry or followed by an assistant turn, and leave `System` as it was. The beta path uses `BetaSystemMessageParam`.
+Добавьте `SystemMessageParam` в `Messages` сразу после user-сообщения, как последний элемент или перед ходом assistant, и оставьте `System` как было. Beta-путь использует `BetaSystemMessageParam`.
 
 ```csharp
 using System;
@@ -144,9 +144,9 @@ var second = await client.Messages.Create(new MessageCreateParams
 Console.WriteLine(second.ID);
 ```
 
-## Request headers
+## Заголовки запросов
 
-`ClientOptions.ExtraHeaders` sends a header on every request, and `WithOptions` does the same on a copy of the client. `new AnthropicClient { ExtraHeaders = ... }` doesn't compile. With an API key, setting `ANTHROPIC_WORKSPACE_ID` sends no header.
+`ClientOptions.ExtraHeaders` отправляет заголовок на каждом запросе, а `WithOptions` делает то же на копии клиента. `new AnthropicClient { ExtraHeaders = ... }` не компилируется. С API-ключом установка `ANTHROPIC_WORKSPACE_ID` не отправляет заголовок.
 
 ```csharp
 using System;
@@ -176,9 +176,9 @@ var message = await otherWorkspace.Messages.Create(new MessageCreateParams
 Console.WriteLine(message.ID);
 ```
 
-## Response headers
+## Заголовки ответов
 
-Put `WithRawResponse` after the client to get the HTTP response, then `Deserialize()` for the usual object. Rate limit headers are named `anthropic-ratelimit-*`, and the request id is on `RequestID`.
+Поставьте `WithRawResponse` после клиента, чтобы получить HTTP-ответ, затем `Deserialize()` для обычного объекта. Заголовки rate limit называются `anthropic-ratelimit-*`, а request id находится в `RequestID`.
 
 ```csharp
 using System;

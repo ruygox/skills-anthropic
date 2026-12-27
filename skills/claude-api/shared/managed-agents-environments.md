@@ -1,15 +1,15 @@
-# Managed Agents - Environments & Resources
+# Managed Agents: environments и ресурсы
 
 ## Environments
 
-Creating a session requires an `environment_id`. Environments are **reusable configuration templates** for spinning up containers in Anthropic's infrastructure - you might create different environments for different use cases (e.g. data visualization vs web development, with different package sets). Anthropic handles scaling, container lifecycle, and work orchestration.
+Создание сессии требует `environment_id`. Environments это **переиспользуемые шаблоны конфигурации** для запуска контейнеров на инфраструктуре Anthropic: вы можете создать разные environments для разных сценариев (например визуализация данных vs веб-разработка, с разными наборами пакетов). Anthropic берёт на себя масштабирование, жизненный цикл контейнера и оркестрацию работы.
 
-### Networking
+### Сеть
 
-| Network Policy   | Description                                                   |
+| Политика сети | Описание |
 | ---------------- | ------------------------------------------------------------- |
-| `unrestricted`   | Full egress (except for a general safety blocklist)           |
-| `limited`        | Deny-by-default; opt in via `allowed_hosts` / `allow_package_managers` / `allow_mcp_servers` |
+| `unrestricted` | Полный исходящий доступ (кроме общего safety blocklist) |
+| `limited` | Deny-by-default; opt in через `allowed_hosts` / `allow_package_managers` / `allow_mcp_servers` |
 
 ```json
 {
@@ -22,17 +22,17 @@ Creating a session requires an `environment_id`. Environments are **reusable con
 }
 ```
 
-All three `limited` fields are optional. `allow_package_managers` (default `false`) permits PyPI/npm/etc.; `allow_mcp_servers` (default `false`) permits the agent's configured MCP server endpoints without listing them in `allowed_hosts`. In `allowed_hosts`, a bare hostname matches that exact host: `example.com` does not match `www.example.com`. `*.example.com` matches every subdomain of `example.com`, but not `example.com` itself.
+Все три поля `limited` необязательны. `allow_package_managers` (по умолчанию `false`) разрешает PyPI/npm/etc.; `allow_mcp_servers` (по умолчанию `false`) разрешает настроенные endpoints MCP-серверов агента, не перечисляя их в `allowed_hosts`. В `allowed_hosts` голое имя хоста совпадает точно с этим хостом: `example.com` не совпадает с `www.example.com`. `*.example.com` совпадает с каждым поддоменом `example.com`, но не с самим `example.com`.
 
-**MCP caveat:** Under `limited` networking, either set `allow_mcp_servers: true` or add each MCP server domain to `allowed_hosts`. Otherwise creating a session for an agent that declares those servers fails with a 400 naming the blocked hosts.
+**Оговорка MCP:** при сети `limited` либо задайте `allow_mcp_servers: true`, либо добавьте домен каждого MCP-сервера в `allowed_hosts`. Иначе создание сессии для агента, который объявляет эти серверы, не удастся с 400, называющим заблокированные хосты.
 
-**Packages caveat:** Under `limited` networking, `packages` requires `allow_package_managers: true`; otherwise the request fails with a 400. Listing the registry in `allowed_hosts` is not enough.
+**Оговорка пакетов:** при сети `limited` `packages` требует `allow_package_managers: true`; иначе запрос не удастся с 400. Перечисления реестра в `allowed_hosts` недостаточно.
 
-**With `limited` networking, `allowed_hosts` also applies to `web_search` / `web_fetch`**, which run on Anthropic's servers. A `web_fetch` call for a URL on a host that `allowed_hosts` does not match returns an error result to the agent, and `web_search` omits results from hosts that it does not match; `allow_package_managers` and `allow_mcp_servers` add no hosts for these tools. When `allowed_hosts` lists no hosts, no `web_fetch` or `web_search` call returns a page or a search result. A host that you add to `allowed_hosts` for these tools is also open to the sandbox. `unrestricted` networking and self-hosted environments do not limit these tools. Turn them off (`enabled: false`) unless the job needs the web; when it does, list the sites in `allowed_hosts` and also in the tool's `allowed_domains` (or set `blocked_domains` to shut some out). `enabled` and the two domain lists go on the tool's `configs` entry in the agent toolset - see `shared/managed-agents-tools.md` § Agent Toolset and § Web search & web fetch settings.
+**При сети `limited` `allowed_hosts` также применяется к `web_search` / `web_fetch`**, которые работают на серверах Anthropic. Вызов `web_fetch` для URL на хосте, который `allowed_hosts` не совпадает, возвращает агенту результат-ошибку, а `web_search` опускает результаты с хостов, которые он не совпадает; `allow_package_managers` и `allow_mcp_servers` не добавляют хостов для этих инструментов. Когда `allowed_hosts` не перечисляет хостов, ни один вызов `web_fetch` или `web_search` не возвращает страницу или результат поиска. Хост, который вы добавляете в `allowed_hosts` для этих инструментов, также открыт для песочницы. Сеть `unrestricted` и self-hosted environments эти инструменты не ограничивают. Выключайте их (`enabled: false`), если задаче не нужна сеть; когда нужна, перечислите сайты в `allowed_hosts` и также в `allowed_domains` инструмента (или задайте `blocked_domains`, чтобы закрыть некоторые). `enabled` и два списка доменов идут в запись `configs` инструмента в agent toolset: см. `shared/managed-agents-tools.md` § Agent Toolset и § Web search & web fetch settings.
 
-### Creating an environment
+### Создание environment
 
-The SDK adds `managed-agents-2026-04-01` automatically. TypeScript:
+SDK автоматически добавляет `managed-agents-2026-04-01`. TypeScript:
 
 ```ts
 const env = await client.beta.environments.create({
@@ -46,28 +46,28 @@ const env = await client.beta.environments.create({
 
 ### Self-hosted sandboxes
 
-To run tool execution in **your own infrastructure** instead of Anthropic's, set `config: {type: "self_hosted"}` - the agent loop stays on Anthropic's side, but `bash` / file ops / code execute in a container you control via an outbound-polling worker. The `networking` block does not apply (you control egress). Resource mounting (`file`, `github_repository`) and memory stores behave differently - see `shared/managed-agents-self-hosted-sandboxes.md` for the worker, credentials, and cloud-vs-self-hosted comparison.
+Чтобы выполнять инструменты на **вашей собственной инфраструктуре** вместо инфраструктуры Anthropic, задайте `config: {type: "self_hosted"}`: цикл агента остаётся на стороне Anthropic, но `bash` / операции с файлами / код выполняются в контейнере, которым вы управляете через outbound-polling worker. Блок `networking` не применяется (исходящий трафик контролируете вы). Монтирование ресурсов (`file`, `github_repository`) и memory stores ведут себя иначе: см. `shared/managed-agents-self-hosted-sandboxes.md` для worker, учётных данных и сравнения cloud vs self-hosted.
 
-### Environment CRUD
+### CRUD environment
 
-| Operation        | Method   | Path                                       | Notes |
+| Операция | Метод | Путь | Заметки |
 | ---------------- | -------- | ------------------------------------------ | ----- |
-| Create           | `POST`   | `/v1/environments`                         | |
-| List             | `GET`    | `/v1/environments`                         | Paginated (`limit`, `page`) |
-| Get              | `GET`    | `/v1/environments/{id}`                    | |
-| Update           | `POST`   | `/v1/environments/{id}`                    | Changes apply only to **new** containers; existing sessions keep their original config |
-| Delete           | `DELETE` | `/v1/environments/{id}`                    | Returns 204. |
-| Archive          | `POST`   | `/v1/environments/{id}/archive`            | Makes it **read-only**; existing sessions continue, new sessions cannot reference it. No unarchive - terminal state. |
+| Create | `POST` | `/v1/environments` | |
+| List | `GET` | `/v1/environments` | Постранично (`limit`, `page`) |
+| Get | `GET` | `/v1/environments/{id}` | |
+| Update | `POST` | `/v1/environments/{id}` | Изменения применяются только к **новым** контейнерам; существующие сессии сохраняют исходную конфигурацию |
+| Delete | `DELETE` | `/v1/environments/{id}` | Возвращает 204. |
+| Archive | `POST` | `/v1/environments/{id}/archive` | Делает его **только для чтения**; существующие сессии продолжаются, новые сессии не могут на него ссылаться. Unarchive нет: терминальное состояние. |
 
 ---
 
 ## Resources
 
-Attach files, GitHub repositories, and memory stores to a session. Resources are resolved during session creation, so a bad `file_id` or an unreachable repo surfaces on the create call rather than mid-run. Creating a session does **not** by itself start work or provision the sandbox - without `initial_events` the session is only registered, and the sandbox comes up when the session first needs it (see `shared/managed-agents-core.md` -> Seeding a session with `initial_events`). Max **999 file resources** per session. Multiple GitHub repositories per session are supported. For `type: "memory_store"` resources (persistent cross-session memory - max 8 per session), see `shared/managed-agents-memory.md`.
+Прикрепляйте файлы, репозитории GitHub и memory stores к сессии. Ресурсы разрешаются во время создания сессии, поэтому плохой `file_id` или недостижимый репозиторий проявляется на вызове create, а не посередине прогона. Создание сессии **не** само по себе начинает работу и не выделяет песочницу: без `initial_events` сессия только регистрируется, и песочница поднимается, когда сессия впервые в ней нуждается (см. `shared/managed-agents-core.md` -> Seeding a session with `initial_events`). Макс. **999 файловых ресурсов** на сессию. Поддерживается несколько репозиториев GitHub на сессию. Для ресурсов `type: "memory_store"` (постоянная память между сессиями, макс. 8 на сессию) см. `shared/managed-agents-memory.md`.
 
-### File Uploads (input - host -> agent)
+### Загрузка файлов (вход: хост -> агент)
 
-Upload a file first via the Files API, then reference it by `file_id` (and optionally a `mount_path`):
+Сначала загрузите файл через Files API, затем сошлитесь на него по `file_id` (и необязательно `mount_path`):
 
 ```ts
 // 1. Upload
@@ -85,13 +85,13 @@ const session = await client.beta.sessions.create({
 });
 ```
 
-**A file's `mount_path` is rooted under `/mnt/session/uploads/`:** `mount_path: "/data.csv"` puts the file at `/mnt/session/uploads/data.csv`, not at `/data.csv`.
+**`mount_path` файла корнится под `/mnt/session/uploads/`:** `mount_path: "/data.csv"` кладёт файл в `/mnt/session/uploads/data.csv`, а не в `/data.csv`.
 
-`mount_path` is optional; when set, it should be absolute. Without it, the file lands at `/mnt/session/uploads/<file_id>`. A prompt that points the agent at the file should use the full `/mnt/session/uploads/...` path. Parent directories are created automatically. Agent working directory defaults to `/workspace`. Files are mounted read-only - the agent writes modified versions to new paths.
+`mount_path` необязателен; когда задан, должен быть абсолютным. Без него файл попадает в `/mnt/session/uploads/<file_id>`. Промпт, который указывает агенту на файл, должен использовать полный путь `/mnt/session/uploads/...`. Родительские каталоги создаются автоматически. Рабочий каталог агента по умолчанию `/workspace`. Файлы монтируются только для чтения: агент пишет изменённые версии по новым путям.
 
-### Session outputs (output - agent -> host)
+### Выходы сессии (выход: агент -> хост)
 
-The agent can write files to `/mnt/session/outputs/` during a session. These are automatically captured by the Files API and can be listed and downloaded afterwards:
+Агент может писать файлы в `/mnt/session/outputs/` во время сессии. Они автоматически захватываются Files API и могут быть перечислены и скачаны после:
 
 ```ts
 // After the turn completes, list output files scoped to this session:
@@ -106,43 +106,43 @@ for await (const f of client.beta.files.list({
 }
 ```
 
-**Requirements:**
-- A self-hosted sandbox has no `/mnt/session/outputs/`, and its worker doesn't upload deliverables. There, name an output directory under the working directory in the agent's system prompt (by its full path), and collect the files yourself.
-- The `write` tool (or `bash`) must be enabled for the agent to create output files.
-- Session-scoped `files.list` / `files.download` captures outputs written to `/mnt/session/outputs/`.
-- The filter parameter is **`scope_id`** (REST query param `?scope_id=<session_id>`). Filtering by `scope_id` requires the `managed-agents-2026-04-01` header, which `client.beta.files` does not add, so pass `betas: ["managed-agents-2026-04-01"]` explicitly (on raw HTTP, send `anthropic-beta: managed-agents-2026-04-01`); the list call uses the `beta` files namespace only to pass that header, and upload and download also work on `client.files`. Requires `@anthropic-ai/sdk` >= 0.88.0 / `anthropic` (Python) >= 0.92.0 - older versions don't type `scope_id`. In the `ant` CLI, use `ant beta:files list --scope-id <session_id> --beta managed-agents-2026-04-01`.
-- Pass the session ID returned by `sessions.create()` verbatim (e.g. `sesn_011CZx...`) - the API validates the prefix.
-- There's a brief indexing lag (~1-3s) between `session.status_idle` and output files appearing in `files.list`. Retry once or twice if empty.
+**Требования:**
+- У self-hosted sandbox нет `/mnt/session/outputs/`, и его worker не загружает deliverables. Там назовите выходной каталог под рабочим каталогом в system prompt агента (полным путём) и соберите файлы сами.
+- Инструмент `write` (или `bash`) должен быть включён, чтобы агент мог создавать выходные файлы.
+- `files.list` / `files.download` в области сессии захватывают выходы, записанные в `/mnt/session/outputs/`.
+- Параметр фильтра это **`scope_id`** (REST query param `?scope_id=<session_id>`). Фильтрация по `scope_id` требует заголовок `managed-agents-2026-04-01`, который `client.beta.files` не добавляет, поэтому явно передайте `betas: ["managed-agents-2026-04-01"]` (на сыром HTTP отправьте `anthropic-beta: managed-agents-2026-04-01`); вызов list использует пространство имён `beta` files только чтобы передать этот заголовок, а upload и download также работают на `client.files`. Требует `@anthropic-ai/sdk` >= 0.88.0 / `anthropic` (Python) >= 0.92.0: более старые версии не типизируют `scope_id`. В CLI `ant` используйте `ant beta:files list --scope-id <session_id> --beta managed-agents-2026-04-01`.
+- Передавайте ID сессии, возвращённый `sessions.create()`, дословно (например `sesn_011CZx...`): API проверяет префикс.
+- Есть небольшая задержка индексации (~1-3 с) между `session.status_idle` и появлением выходных файлов в `files.list`. Повторите один или два раза, если пусто.
 
-> **Fallback when `scope_id` filtering is unavailable** (older SDK, or endpoint returns an error): send a follow-up `user.message` asking the agent to `read` each file under `/mnt/session/outputs/` and return the contents. The agent streams the file bodies back as `agent.message` text. This works for text files only and costs output tokens - use it to unblock, not as the primary path.
+> **Запасной путь, когда фильтрация `scope_id` недоступна** (старый SDK или endpoint возвращает ошибку): отправьте follow-up `user.message`, прося агента сделать `read` каждого файла под `/mnt/session/outputs/` и вернуть содержимое. Агент стримит тела файлов обратно как текст `agent.message`. Это работает только для текстовых файлов и стоит выходных токенов: используйте, чтобы разблокировать, а не как основной путь.
 
-This gives you a bidirectional file bridge: upload reference data in, download agent artifacts out.
+Это даёт двунаправленный файловый мост: загружаете справочные данные внутрь, скачиваете артефакты агента наружу.
 
-### GitHub Repositories
+### Репозитории GitHub
 
-Clones a GitHub repository into the session container during initialization, before the agent begins execution. The agent can read, edit, commit, and push via `bash` (`git`). Multiple repositories per session are supported - add one `resources` entry per repo. Repositories are cached, so future sessions that use the same repository start faster.
+Клонирует репозиторий GitHub в контейнер сессии при инициализации, до начала выполнения агента. Агент может читать, править, коммитить и пушить через `bash` (`git`). Поддерживается несколько репозиториев на сессию: добавьте одну запись `resources` на репозиторий. Репозитории кэшируются, поэтому будущие сессии, использующие тот же репозиторий, стартуют быстрее.
 
-Mounting a repository also loads any skills stored in its root `.claude/skills` directory - discovered once per session, from the repository state checked out at session start (cloud sandboxes only). See `shared/managed-agents-tools.md` -> Skills from a GitHub repository.
+Монтирование репозитория также загружает любые skills, хранящиеся в его корневом каталоге `.claude/skills`: обнаружение один раз на сессию, из состояния репозитория, вычекаученного при старте сессии (только cloud sandboxes). См. `shared/managed-agents-tools.md` -> Skills from a GitHub repository.
 
-Repositories are attached for the lifetime of the session - to change which repositories are mounted, create a new session. You **can** rotate a repository's `authorization_token` on a running session via `client.beta.sessions.resources.update(resource_id, {session_id, authorization_token})`; the resource `id` is returned at session creation and by `resources.list()`.
+Репозитории прикрепляются на время жизни сессии: чтобы изменить, какие репозитории смонтированы, создайте новую сессию. Вы **можете** ротировать `authorization_token` репозитория на работающей сессии через `client.beta.sessions.resources.update(resource_id, {session_id, authorization_token})`; `id` ресурса возвращается при создании сессии и через `resources.list()`.
 
-**Fields:**
+**Поля:**
 
-| Field | Required | Notes |
+| Поле | Обязательно | Заметки |
 |---|---|---|
 | `type` | Yes | `"github_repository"` |
-| `url` | Yes | The GitHub repository URL |
-| `authorization_token` | Yes | GitHub Personal Access Token with repository access. **Never echoed in API responses.** |
-| `mount_path` | No | Path where the repository will be cloned. Defaults to `/workspace/<repo-name>`. |
-| `checkout` | No | `{type: "branch", name: "..."}` or `{type: "commit", sha: "..."}`. Defaults to the repo's default branch. |
+| `url` | Yes | URL репозитория GitHub |
+| `authorization_token` | Yes | GitHub Personal Access Token с доступом к репозиторию. **Никогда не эхоится в ответах API.** |
+| `mount_path` | No | Путь, куда будет клонирован репозиторий. По умолчанию `/workspace/<repo-name>`. |
+| `checkout` | No | `{type: "branch", name: "..."}` или `{type: "commit", sha: "..."}`. По умолчанию default branch репозитория. |
 
-**Token permission levels** (fine-grained PATs):
-- `Contents: Read` - clone only
-- `Contents: Read and write` - push changes and create pull requests
+**Уровни разрешений токена** (fine-grained PAT):
+- `Contents: Read`: только clone
+- `Contents: Read and write`: пушить изменения и создавать pull requests
 
-**How auth works:** `authorization_token` is never placed inside the container. `git pull` / `git push` and GitHub REST calls against the attached repository are routed through an Anthropic-side git proxy that injects the token after the request leaves the sandbox. Code running in the container - including anything the agent writes - cannot read or exfiltrate it.
+**Как работает аутентификация:** `authorization_token` никогда не помещается внутрь контейнера. `git pull` / `git push` и вызовы GitHub REST к прикреплённому репозиторию маршрутизируются через git proxy на стороне Anthropic, который подставляет токен после того, как запрос покидает песочницу. Код, работающий в контейнере, включая всё, что пишет агент, не может его прочитать или выгрузить.
 
-> Important: **To generate pull requests** you also need GitHub **MCP server** access - the `github_repository` resource gives filesystem + git access only. See `shared/managed-agents-tools.md` -> MCP Servers. The PR workflow is: edit files in the mounted repo -> push branch via `bash` (authenticated via the git proxy using `authorization_token`) -> create PR via the MCP `create_pull_request` tool (authenticated via the vault).
+> Важно: **Чтобы генерировать pull requests** вам также нужен доступ к GitHub **MCP server**: ресурс `github_repository` даёт только доступ к файловой системе + git. См. `shared/managed-agents-tools.md` -> MCP Servers. Рабочий процесс PR: править файлы в смонтированном репозитории -> пушить ветку через `bash` (аутентификация через git proxy с `authorization_token`) -> создать PR через инструмент MCP `create_pull_request` (аутентификация через vault).
 
 **TypeScript:**
 
@@ -228,14 +228,14 @@ session = client.beta.sessions.create(
 
 ## Files API
 
-Upload and manage files for use as session resources, and download files the agent wrote to `/mnt/session/outputs/`.
+Загружайте и управляйте файлами для использования как ресурсы сессии, и скачивайте файлы, которые агент записал в `/mnt/session/outputs/`.
 
-| Operation        | Method   | Path                                  | SDK |
+| Операция | Метод | Путь | SDK |
 | ---------------- | -------- | ------------------------------------- | --- |
-| Upload           | `POST`   | `/v1/files`                           | `client.beta.files.upload({ file })` |
-| List             | `GET`    | `/v1/files?scope_id=...`              | `client.beta.files.list({ scope_id, betas: ["managed-agents-2026-04-01"] })` |
-| Get Metadata     | `GET`    | `/v1/files/{id}`                      | `client.beta.files.retrieveMetadata(id)` |
-| Download         | `GET`    | `/v1/files/{id}/content`              | `client.beta.files.download(id)` -> `Response` |
-| Delete           | `DELETE` | `/v1/files/{id}`                      | `client.beta.files.delete(id)` |
+| Upload | `POST` | `/v1/files` | `client.beta.files.upload({ file })` |
+| List | `GET` | `/v1/files?scope_id=...` | `client.beta.files.list({ scope_id, betas: ["managed-agents-2026-04-01"] })` |
+| Get Metadata | `GET` | `/v1/files/{id}` | `client.beta.files.retrieveMetadata(id)` |
+| Download | `GET` | `/v1/files/{id}/content` | `client.beta.files.download(id)` -> `Response` |
+| Delete | `DELETE` | `/v1/files/{id}` | `client.beta.files.delete(id)` |
 
-The `scope_id` filter on List scopes the results to files written to `/mnt/session/outputs/` by that session. Without the filter, you get all files uploaded to your account.
+Фильтр `scope_id` на List ограничивает результаты файлами, записанными в `/mnt/session/outputs/` этой сессией. Без фильтра вы получаете все файлы, загруженные в ваш аккаунт.

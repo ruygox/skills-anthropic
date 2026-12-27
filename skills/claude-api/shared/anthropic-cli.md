@@ -1,19 +1,19 @@
 # Anthropic CLI (`ant`)
 
-The `ant` CLI exposes every Claude API resource as a shell subcommand. Compared to `curl`: request bodies are built from typed flags or YAML on stdin instead of hand-written JSON, `@path` inlines file contents into stdin bodies and structured flag values, `--transform` extracts fields with a GJSON path (no `jq`), list endpoints auto-paginate (cap total results with `--max-items N`; `--limit` only sets the server page size), and the `beta:` prefix auto-sets the right `anthropic-beta` header.
+CLI `ant` даёт каждый ресурс Claude API как подкоманду shell. По сравнению с `curl`: тела запросов собираются из типизированных флагов или YAML на stdin вместо рукописного JSON, `@path` вставляет содержимое файлов в тела stdin и структурированные значения флагов, `--transform` извлекает поля путём GJSON (без `jq`), list endpoints автопагинируют (ограничьте общее число результатов через `--max-items N`; `--limit` задаёт только размер страницы сервера), и префикс `beta:` автоматически ставит правильный заголовок `anthropic-beta`.
 
-## When to use the CLI vs the SDK
+## Когда использовать CLI vs SDK
 
-**CLI for the control plane, SDK for the data plane.** Agents and environments are relatively static resources you define, configure, and debug with `ant` - keep them as files in your repo, sync them with `ant apply` (by hand or from CI), inspect from a terminal. Sessions are dynamic and driven by your application through the SDK - create per task, stream events, react to tool calls, integrate into your product. Both hit the same API; the split is about where the call lives, not what's possible.
+**CLI для control plane, SDK для data plane.** Агенты и environments относительно статичные ресурсы, которые вы определяете, настраиваете и отлаживаете через `ant`: держите их как файлы в репозитории, синхронизируйте через `ant apply` (вручную или из CI), осматривайте из терминала. Сессии динамичны и управляются вашим приложением через SDK: создавайте на задачу, стримьте события, реагируйте на вызовы инструментов, интегрируйте в продукт. Оба попадают в один и тот же API; разделение про то, где живёт вызов, а не про то, что возможно.
 
 | | Control plane -> `ant` | Data plane -> SDK |
 |---|---|---|
-| Resources | agents, environments, skills, vaults, files | sessions, events |
-| Cadence | Once per deploy / ad-hoc | Every task / every turn |
-| Lives in | `agents/`, `environments/`, `claude-lock.json` in your repo + CI + terminal | Application code |
-| Typical calls | `ant apply`, `list`, `retrieve`, `archive`, `--debug` | `sessions.create()`, `events.stream()`, `events.send()` |
+| Ресурсы | agents, environments, skills, vaults, files | sessions, events |
+| Частота | Раз на deploy / ad-hoc | Каждая задача / каждый ход |
+| Живёт в | `agents/`, `environments/`, `claude-lock.json` в репозитории + CI + терминал | Код приложения |
+| Типичные вызовы | `ant apply`, `list`, `retrieve`, `archive`, `--debug` | `sessions.create()`, `events.stream()`, `events.send()` |
 
-## Install and auth
+## Установка и аутентификация
 
 ```sh
 # Linux, WSL and macOS - latest release, no sudo. Run it again to upgrade; end with `sh -s X.Y.Z` to pin a version
@@ -26,18 +26,18 @@ brew install anthropics/tap/ant
 go install github.com/anthropics/anthropic-cli/v2/cmd/ant@latest
 ```
 
-**Auth** - the CLI resolves credentials in this order (first match wins): `ANTHROPIC_API_KEY` or `--api-key-stdin`, then `ANTHROPIC_AUTH_TOKEN` or `--auth-token-stdin`, then the profile named by `--profile` or `ANTHROPIC_PROFILE`, then Workload Identity Federation env vars, then the Claude Models on Google Cloud (Anthropic managed) settings, then the Claude Platform on AWS settings (both below), then `ANTHROPIC_FOUNDRY_API_KEY`, `ANTHROPIC_FOUNDRY_AUTH_TOKEN` or `--foundry-resource` for Microsoft Foundry (`ant` 2.6.0 or later; `ANTHROPIC_FOUNDRY_RESOURCE` alone doesn't select it), then `ANTHROPIC_BEDROCK_REGION` or `--bedrock-region` for Amazon Bedrock (`ant` 2.15.0 or later), then the active or default profile on disk. Override the host with `ANTHROPIC_BASE_URL` or `--base-url`. From `ant` 2.17.0, `--profile <name>` makes a request ignore `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN` and `ANTHROPIC_BASE_URL`, and fail if that profile doesn't exist or isn't logged in (unless `--api-key-stdin` or `--auth-token-stdin` passes a credential). With `ANTHROPIC_PROFILE`, the three variables still win. `ant beta:worker` ignores `--profile`. Current SDKs follow the same order without `ant`'s platform steps; Python before 2.0, TypeScript before 1.0 and PHP before 1.0 try the active profile before federation (TypeScript a `default` profile too).
+**Auth**: CLI разрешает учётные данные в этом порядке (побеждает первое совпадение): `ANTHROPIC_API_KEY` или `--api-key-stdin`, затем `ANTHROPIC_AUTH_TOKEN` или `--auth-token-stdin`, затем профиль, названный `--profile` или `ANTHROPIC_PROFILE`, затем переменные Workload Identity Federation, затем настройки Claude Models on Google Cloud (Anthropic managed), затем настройки Claude Platform on AWS (оба ниже), затем `ANTHROPIC_FOUNDRY_API_KEY`, `ANTHROPIC_FOUNDRY_AUTH_TOKEN` или `--foundry-resource` для Microsoft Foundry (`ant` 2.6.0 или новее; один `ANTHROPIC_FOUNDRY_RESOURCE` его не выбирает), затем `ANTHROPIC_BEDROCK_REGION` или `--bedrock-region` для Amazon Bedrock (`ant` 2.15.0 или новее), затем активный или default профиль на диске. Переопределите хост через `ANTHROPIC_BASE_URL` или `--base-url`. С `ant` 2.17.0 `--profile <name>` заставляет запрос игнорировать `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN` и `ANTHROPIC_BASE_URL` и падать, если такого профиля нет или он не залогинен (если только `--api-key-stdin` или `--auth-token-stdin` не передаёт credential). С `ANTHROPIC_PROFILE` эти три переменные всё ещё побеждают. `ant beta:worker` игнорирует `--profile`. Текущие SDK следуют тому же порядку без платформенных шагов `ant`; Python до 2.0, TypeScript до 1.0 и PHP до 1.0 пробуют активный профиль до federation (TypeScript ещё и профиль `default`).
 
-- **API key**: set `ANTHROPIC_API_KEY` in the environment.
-- **OAuth profile** (no static key to manage): `ant auth login` opens a browser, exchanges for a short-lived token, and stores a profile under `$ANTHROPIC_CONFIG_DIR` (default `~/.config/anthropic/` on Linux/macOS, `%APPDATA%\Anthropic` on Windows - `configs/<profile>.json` for settings, `credentials/<profile>.json` for tokens). Subsequent `ant` (and SDK) calls pick it up automatically - a bare `Anthropic()` client works after login, but scripts that read `ANTHROPIC_API_KEY` directly do not. Claude Code and the Claude Agent SDK honor the same profile resolution, unless `CLAUDE_CONFIG_DIR` is set and that directory has a profile of its own (`claude-code-` and eight characters). `ant auth status` shows which credential source and profile won (it reports status only - don't script against its exit code as a health check); `env -u ANTHROPIC_BASE_URL ant auth logout` deletes the active profile's tokens (`--all` deletes every profile). From `ant` 2.9.0 it also revokes them, at the profile's saved `base_url` or else at `ANTHROPIC_BASE_URL`, so without `env -u` a proxy or gateway named there gets the tokens. PowerShell has no `env`: run `$env:ANTHROPIC_BASE_URL = $null; ant auth logout` in a new window, since it clears the variable there. With Claude Code's Bash sandbox on, a sandboxed call can't save a renewed token, and the user may then have to sign in again: once the `expires` time in `ant auth status` has passed, have the user type `! ant models list` first (`!` runs it outside the sandbox). On a remote host without a browser, `ant auth login --no-browser` prints the authorize URL and accepts the code back in the terminal.
-- **Non-interactive workloads** (CI, servers, containers): interactive login is for development on your own machine - use Workload Identity Federation instead (see the authentication docs via `shared/live-sources.md`).
-- **Claude Platform on AWS** (needs `ant` 1.42.0 or later, and a newer one for `ant apply`, given in its section below): set `AWS_REGION` and `ANTHROPIC_AWS_WORKSPACE_ID`, or pass `--aws-region` and `--aws-workspace-id`. Every command, `ant apply` included, then goes to the AWS gateway, SigV4-signed with whatever the AWS default credential chain finds (`AWS_PROFILE`, SSO, environment keys, a role). To use an API key generated in the AWS Console instead, set `ANTHROPIC_AWS_API_KEY` or pipe it to `--aws-api-key-stdin`. The workspace ID, `--aws-region` or an AWS API key selects AWS; `AWS_REGION` alone doesn't. `ant auth login` doesn't apply there. Unset `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN` and `ANTHROPIC_PROFILE`, leave out `--profile`, and set no federation variables, `ANTHROPIC_GOOGLE_CLOUD_PROJECT`, `ANTHROPIC_GOOGLE_CLOUD_WORKSPACE_ID` or `ANTHROPIC_GOOGLE_CLOUD_LOCATION`, since each outranks these settings, then confirm with `ant auth status` that AWS is the active credential. `--base-url` and `ANTHROPIC_BASE_URL` aren't used (`--aws-base-url` or `ANTHROPIC_AWS_BASE_URL` overrides the gateway URL), and `ant beta:worker` doesn't read these settings. Platform details: `shared/claude-platform-on-aws.md`.
-- **Claude Models on Google Cloud (Anthropic managed)**: set `ANTHROPIC_GOOGLE_CLOUD_PROJECT` and `ANTHROPIC_GOOGLE_CLOUD_WORKSPACE_ID`, or pass `--google-cloud-project` and `--google-cloud-workspace-id`. `ant auth login` doesn't apply there, and other credentials can outrank these settings: follow `shared/google-cloud-anthropic-managed.md` -> `ant` CLI.
-- **An SDK doesn't find the login, or finds an older one:** on Linux and macOS with `XDG_CONFIG_HOME` set, `ant` uses `$XDG_CONFIG_HOME/anthropic`, but the Python, Java, Ruby and PHP SDKs read `~/.config/anthropic/`. On Windows, the PHP SDK before 1.11.0 also reads a different folder from `ant`. A miss shows up as a 401 or a credential error. Have the user set `ANTHROPIC_CONFIG_DIR` to the `Config dir` in `ant auth status`.
+- **API key**: задайте `ANTHROPIC_API_KEY` в окружении.
+- **OAuth-профиль** (нет статического ключа для управления): `ant auth login` открывает браузер, обменивает на короткоживущий token и сохраняет профиль под `$ANTHROPIC_CONFIG_DIR` (по умолчанию `~/.config/anthropic/` на Linux/macOS, `%APPDATA%\Anthropic` на Windows: `configs/<profile>.json` для настроек, `credentials/<profile>.json` для токенов). Последующие вызовы `ant` (и SDK) подхватывают его автоматически: голый клиент `Anthropic()` работает после login, но скрипты, которые читают `ANTHROPIC_API_KEY` напрямую, нет. Claude Code и Claude Agent SDK чтят то же разрешение профиля, если не задан `CLAUDE_CONFIG_DIR` и в том каталоге есть свой профиль (`claude-code-` и восемь символов). `ant auth status` показывает, какой источник credential и профиль победили (он сообщает только статус: не пишите скрипты против его кода выхода как health check); `env -u ANTHROPIC_BASE_URL ant auth logout` удаляет токены активного профиля (`--all` удаляет каждый профиль). С `ant` 2.9.0 он также их отзывает, по сохранённому `base_url` профиля или иначе по `ANTHROPIC_BASE_URL`, поэтому без `env -u` прокси или шлюз, названный там, получает токены. У PowerShell нет `env`: выполните `$env:ANTHROPIC_BASE_URL = $null; ant auth logout` в новом окне, поскольку там это очищает переменную. С включённой песочницей Bash у Claude Code вызов в песочнице не может сохранить обновлённый token, и пользователю, возможно, придётся войти снова: когда время `expires` в `ant auth status` прошло, пусть пользователь сначала наберёт `! ant models list` (`!` запускает это вне песочницы). На удалённом хосте без браузера `ant auth login --no-browser` печатает URL авторизации и принимает код обратно в терминале.
+- **Неинтерактивные нагрузки** (CI, серверы, контейнеры): интерактивный login для разработки на своей машине, используйте вместо этого Workload Identity Federation (см. документацию по аутентификации через `shared/live-sources.md`).
+- **Claude Platform on AWS** (нужен `ant` 1.42.0 или новее, а для `ant apply` более новый, указанный в его разделе ниже): задайте `AWS_REGION` и `ANTHROPIC_AWS_WORKSPACE_ID` или передайте `--aws-region` и `--aws-workspace-id`. Каждая команда, включая `ant apply`, тогда идёт на шлюз AWS, подписанная SigV4 чем угодно, что находит цепочка учётных данных AWS по умолчанию (`AWS_PROFILE`, SSO, ключи окружения, роль). Чтобы вместо этого использовать API key, сгенерированный в AWS Console, задайте `ANTHROPIC_AWS_API_KEY` или передайте его в `--aws-api-key-stdin`. ID workspace, `--aws-region` или AWS API key выбирают AWS; один `AWS_REGION` нет. `ant auth login` там не применяется. Снимите `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN` и `ANTHROPIC_PROFILE`, не передавайте `--profile` и не задавайте переменные federation, `ANTHROPIC_GOOGLE_CLOUD_PROJECT`, `ANTHROPIC_GOOGLE_CLOUD_WORKSPACE_ID` или `ANTHROPIC_GOOGLE_CLOUD_LOCATION`, поскольку каждая из них важнее этих настроек, затем подтвердите через `ant auth status`, что AWS это активный credential. `--base-url` и `ANTHROPIC_BASE_URL` не используются (`--aws-base-url` или `ANTHROPIC_AWS_BASE_URL` переопределяет URL шлюза), и `ant beta:worker` эти настройки не читает. Детали платформы: `shared/claude-platform-on-aws.md`.
+- **Claude Models on Google Cloud (Anthropic managed)**: задайте `ANTHROPIC_GOOGLE_CLOUD_PROJECT` и `ANTHROPIC_GOOGLE_CLOUD_WORKSPACE_ID` или передайте `--google-cloud-project` и `--google-cloud-workspace-id`. `ant auth login` там не применяется, и другие учётные данные могут быть важнее этих настроек: следуйте `shared/google-cloud-anthropic-managed.md` -> `ant` CLI.
+- **SDK не находит login или находит более старый:** на Linux и macOS с заданным `XDG_CONFIG_HOME` `ant` использует `$XDG_CONFIG_HOME/anthropic`, но Python, Java, Ruby и PHP SDK читают `~/.config/anthropic/`. На Windows PHP SDK до 1.11.0 тоже читает другую папку, чем `ant`. Промах проявляется как 401 или ошибка credential. Пусть пользователь задаст `ANTHROPIC_CONFIG_DIR` в `Config dir` из `ant auth status`.
 
-> **The #1 auth trap:** a stale exported `ANTHROPIC_API_KEY` or `ANTHROPIC_AUTH_TOKEN` overrides every profile (from `ant` 2.17.0, all but one passed with `--profile`). `ant` says so in a note on stderr, and `ant auth status` shows which source won. To use the profile, **unset** the variable (per-command: `env -u ANTHROPIC_API_KEY -u ANTHROPIC_AUTH_TOKEN ant ...`) - an empty `ANTHROPIC_API_KEY=""` still wins its precedence slot and authenticates with an empty key.
+> **Ловушка auth номер 1:** устаревший экспортированный `ANTHROPIC_API_KEY` или `ANTHROPIC_AUTH_TOKEN` переопределяет каждый профиль (с `ant` 2.17.0 все, кроме переданного через `--profile`). `ant` говорит об этом заметкой в stderr, и `ant auth status` показывает, какой источник победил. Чтобы использовать профиль, **снимите** переменную (на команду: `env -u ANTHROPIC_API_KEY -u ANTHROPIC_AUTH_TOKEN ant ...`): пустой `ANTHROPIC_API_KEY=""` всё ещё занимает свой слот приоритета и аутентифицируется пустым ключом.
 
-**Named profiles** - an interactive-login token is bound to one organization and at most one workspace, and the API only shows resources belonging to that workspace. If an agent, session, or file you created "disappears", the usual cause is a token scoped to a different workspace than the one that created it (`ant auth status` shows the active workspace). Multi-workspace work means one profile per workspace:
+**Именованные профили**: token интерактивного login привязан к одной организации и не больше чем к одному workspace, и API показывает только ресурсы, принадлежащие этому workspace. Если созданный вами агент, сессия или файл «пропал», обычная причина это token, ограниченный другим workspace, чем тот, который его создал (`ant auth status` показывает активный workspace). Работа с несколькими workspace означает один профиль на workspace:
 
 ```sh
 ant auth login --profile <name>                  # creates the profile if it doesn't exist; org/workspace picker in browser
@@ -48,11 +48,11 @@ ant profile list                                 # inspect
 ant profile set workspace_id wrkspc_01... --profile <name>    # edit config keys (workspace_id, base_url, organization_id, ...)
 ```
 
-`ant profile set` edits an existing profile's config - it never creates one, and it does **not** rebind already-issued credentials; run `ant auth login` again under that profile to mint a token for the new target. In current SDKs, pointing `ANTHROPIC_PROFILE` at a profile that doesn't exist is an error, not a fall-through (TypeScript before 1.0 and PHP before 1.0 skip it). From `ant` 2.17.0 it is an error there too, unless `ANTHROPIC_API_KEY` or `ANTHROPIC_AUTH_TOKEN` is set. Before that, `ant` skips the profile with no note and doesn't try the active one, so with no key, token, federation or platform settings the request goes out with no credential. When a federation rule needs a workspace ID and you use `ant`, set `workspace_id` in a federation profile and set `ANTHROPIC_PROFILE` to its name: without a profile, `ant` doesn't pass `ANTHROPIC_WORKSPACE_ID` into the exchange. Refresh tokens eventually hard-expire (they don't slide with use) - when a previously working profile starts failing auth, re-run `ant auth login` before debugging anything else (on the Ruby gem, first see `ruby/claude-api/README.md`).
+`ant profile set` правит конфиг существующего профиля: он никогда не создаёт его и **не** перепривязывает уже выданные учётные данные; снова выполните `ant auth login` под этим профилем, чтобы выпустить token для новой цели. В текущих SDK указание `ANTHROPIC_PROFILE` на несуществующий профиль это ошибка, а не fall-through (TypeScript до 1.0 и PHP до 1.0 его пропускают). С `ant` 2.17.0 там тоже ошибка, если не задан `ANTHROPIC_API_KEY` или `ANTHROPIC_AUTH_TOKEN`. До этого `ant` пропускает профиль без заметки и не пробует активный, поэтому без ключа, token, federation или настроек платформы запрос уходит без credential. Когда правило federation нуждается в ID workspace и вы используете `ant`, задайте `workspace_id` в профиле federation и задайте `ANTHROPIC_PROFILE` в его имя: без профиля `ant` не передаёт `ANTHROPIC_WORKSPACE_ID` в обмен. Refresh-токены в конце концов жёстко истекают (они не скользят с использованием): когда ранее работавший профиль начинает падать на auth, сначала снова выполните `ant auth login`, прежде чем отлаживать что-либо ещё (на Ruby gem сначала см. `ruby/claude-api/README.md`).
 
-**Scopes** - a profile's OAuth scope set is requested at login (`--scope`) and persists on the profile (`scope` is also a `profile set` config key; like other config edits, changing it requires a fresh `ant auth login` to take effect). Privileged scopes - e.g. `org:admin` for organization-administration endpoints - are **not** in the default scope set. `ant auth login --profile admin --admin --base-url https://api.anthropic.com` (`ant` 1.39.0 or later; the last flag keeps the login off a proxy or gateway named in `ANTHROPIC_BASE_URL`) adds `org:admin` to the scopes a login already requests, so other commands keep working (unless the profile already stores `org:admin` alone); `--scope "org:admin"` replaces them and asks for that scope alone, which can't call Claude. The server grants a privileged scope only if your role actually has it. Because the scope set rides on every token the profile mints, keep privileged work on a dedicated profile (`admin` vs `default`) and do day-to-day inference on the unprivileged one, switching with `--profile`/`ANTHROPIC_PROFILE`. If `ANTHROPIC_BASE_URL` names a proxy or gateway, keep the privileged token from reaching it: start each command on that profile with `env -u ANTHROPIC_BASE_URL`. An existing profile keeps the base URL of its first login, so after logging in also run `ant profile set base_url https://api.anthropic.com --profile admin`. A login that names a profile also makes it the active profile. Before a privileged login, run `ant profile list`, which marks the active profile with `*`. Afterwards, run `ant profile activate <profile>` with the marked profile, or with another profile from that list if none was marked or the privileged one was. Only if there is no other profile, run `env -u ANTHROPIC_BASE_URL ant auth logout --all`, which removes every profile and credential, so the privileged one doesn't stay active. If Claude Code's sandbox refuses one of these commands, ask the user to type it after `!`. `ant auth status` shows what the active token carries.
+**Scopes**: набор OAuth scopes профиля запрашивается при login (`--scope`) и сохраняется на профиле (`scope` также ключ конфига `profile set`; как и другие правки конфига, изменение требует свежего `ant auth login`, чтобы вступить в силу). Привилегированные scopes, например `org:admin` для endpoints администрирования организации, **не** входят в набор scopes по умолчанию. `ant auth login --profile admin --admin --base-url https://api.anthropic.com` (`ant` 1.39.0 или новее; последний флаг держит login в стороне от прокси или шлюза, названного в `ANTHROPIC_BASE_URL`) добавляет `org:admin` к scopes, которые login уже запрашивает, поэтому другие команды продолжают работать (если профиль ещё не хранит один `org:admin`); `--scope "org:admin"` заменяет их и запрашивает только этот scope, который не может вызывать Claude. Сервер выдаёт привилегированный scope, только если ваша роль его действительно имеет. Поскольку набор scopes едет на каждом token, который профиль выпускает, держите привилегированную работу на выделенном профиле (`admin` vs `default`) и делайте повседневный inference на непривилегированном, переключаясь через `--profile`/`ANTHROPIC_PROFILE`. Если `ANTHROPIC_BASE_URL` называет прокси или шлюз, не дайте привилегированному token его достичь: начинайте каждую команду на том профиле с `env -u ANTHROPIC_BASE_URL`. Существующий профиль сохраняет base URL первого login, поэтому после login также выполните `ant profile set base_url https://api.anthropic.com --profile admin`. Login, который называет профиль, также делает его активным профилем. Перед привилегированным login выполните `ant profile list`, который помечает активный профиль символом `*`. После этого выполните `ant profile activate <profile>` с помеченным профилем или с другим профилем из того списка, если ни один не был помечен или помечен был привилегированный. Только если другого профиля нет, выполните `env -u ANTHROPIC_BASE_URL ant auth logout --all`, который удаляет каждый профиль и credential, чтобы привилегированный не оставался активным. Если песочница Claude Code отказывает одной из этих команд, попросите пользователя набрать её после `!`. `ant auth status` показывает, что несёт активный token.
 
-To hand the active credential to a subprocess or raw-HTTP script:
+Чтобы передать активный credential подпроцессу или скрипту сырого HTTP:
 
 ```sh
 # Bare access token - for curl's Authorization header
@@ -68,17 +68,17 @@ set -a; eval "$(ant auth print-credentials --env)"; set +a
 python my_script.py   # SDK picks up ANTHROPIC_AUTH_TOKEN
 ```
 
-OAuth tokens go on `Authorization: Bearer` (not `x-api-key:`) - converting a raw curl/httpx script from an API key is a header change, not a key swap. The docs' curl example calls `/v1/messages` with this token and no OAuth beta header. The Python and TypeScript SDKs add `anthropic-beta: oauth-2025-04-20` when they use an OAuth or federation token, so if a raw HTTP call answers 401, try adding it. The token is short-lived and not auto-refreshed when passed via env var, so re-run `print-credentials` before it expires for long-running scripts (`print-credentials` itself refreshes the token if needed). If both `ANTHROPIC_API_KEY` and `ANTHROPIC_AUTH_TOKEN` are set, the API key wins over the token, so unset `ANTHROPIC_API_KEY` before `eval`ing the `--env` output.
+OAuth-токены идут на `Authorization: Bearer` (не `x-api-key:`): перевод скрипта сырого curl/httpx с API key это смена заголовка, а не обмен ключа. Пример curl в документации вызывает `/v1/messages` с этим token и без OAuth beta-заголовка. Python и TypeScript SDK добавляют `anthropic-beta: oauth-2025-04-20`, когда используют OAuth или federation token, поэтому если сырой HTTP-вызов отвечает 401, попробуйте его добавить. Token короткоживущий и не обновляется автоматически, когда передаётся через переменную окружения, поэтому для долгоживущих скриптов снова выполните `print-credentials` до истечения (`print-credentials` сам обновляет token, если нужно). Если заданы и `ANTHROPIC_API_KEY`, и `ANTHROPIC_AUTH_TOKEN`, API key побеждает token, поэтому снимите `ANTHROPIC_API_KEY` до `eval` вывода `--env`.
 
-**Foot-gun:** `ant auth print-credentials` with **no flags** prints the entire credentials JSON, not the bare token - putting that in an `Authorization` header yields an empty response or HTTP/2 protocol error. Always use `--access-token` for headers (it always reads the named/active profile; a set `ANTHROPIC_API_KEY` doesn't override credential printing).
+**Foot-gun:** `ant auth print-credentials` **без флагов** печатает весь JSON credentials, а не голый token: помещение этого в заголовок `Authorization` даёт пустой ответ или ошибку протокола HTTP/2. Для заголовков всегда используйте `--access-token` (он всегда читает именованный/активный профиль; заданный `ANTHROPIC_API_KEY` не переопределяет печать credential).
 
-## Command structure
+## Структура команд
 
 ```
 ant <resource>[:<subresource>] <action> [flags]
 ```
 
-Beta resources (agents, sessions, environments, deployments, vaults, memory stores) live under `beta:` - the CLI auto-sends the right `anthropic-beta` header, so don't pass it yourself unless overriding with `--beta <header>`. For self-hosted environments, `ant beta:worker poll/run` and `ant beta:environments:work stats/stop` drive and monitor the work queue - see `shared/managed-agents-self-hosted-sandboxes.md`.
+Beta-ресурсы (agents, sessions, environments, deployments, vaults, memory stores) живут под `beta:`: CLI автоматически отправляет правильный заголовок `anthropic-beta`, поэтому не передавайте его сами, если не переопределяете через `--beta <header>`. Для self-hosted environments `ant beta:worker poll/run` и `ant beta:environments:work stats/stop` ведут и мониторят очередь работы: см. `shared/managed-agents-self-hosted-sandboxes.md`.
 
 ```sh
 ant models list
@@ -87,38 +87,38 @@ ant beta:agents retrieve --agent-id agent_01...
 ant beta:sessions:events list --session-id session_01...
 ```
 
-`ant --help` lists resources; append `--help` to any subcommand for its flags.
+`ant --help` перечисляет ресурсы; добавьте `--help` к любой подкоманде для её флагов.
 
-## Global flags
+## Глобальные флаги
 
-| Flag | Purpose |
+| Флаг | Назначение |
 | --- | --- |
-| `--format` | `auto` (default: indented JSON), `json`, `jsonl`, `yaml`, `pretty`, `raw`, `explore` (interactive TUI). In scripts, read lists and streams as `jsonl`: their `yaml` form changes in `ant` 2.17.0, to one YAML list. At a terminal with no `--format`, list and retrieve commands (and `stream` before 2.17.0) open `explore`, which on lists and streams ignores `--transform`, `-r` and `--max-items`. On a list, pass `--format json`. To see a live `stream`'s events as they arrive, pass `--format yaml` without `-r`. |
-| `--transform` | GJSON path applied to the response. On list endpoints it applies to each item, or with `--format raw` to the whole page. |
-| `-r`, `--raw-output` | If the transformed result is a string, print it without quotes (jq semantics). Pair with `--transform` for scalar capture. |
-| `--max-items` | Cap total results returned from auto-paginating list endpoints (distinct from `--limit`, which is the server page size). |
-| `--format-error` / `--transform-error` | Same as `--format`/`--transform`, applied to error responses. `-r` also unquotes a string picked with `--transform-error` (`ant` 2.7.0 or later). |
-| `--base-url` | Override API host |
-| `--debug` | Print HTTP requests and responses to stderr. `ant` redacts only a fixed list of request headers (`Authorization`, `X-Api-Key`, `Cookie` and a few others). Request and response bodies (prompts, uploaded files, vault secrets), response headers and other request headers (such as a token in `ANTHROPIC_CUSTOM_HEADERS`) print in full, so check the output before sharing it. |
+| `--format` | `auto` (по умолчанию: indented JSON), `json`, `jsonl`, `yaml`, `pretty`, `raw`, `explore` (интерактивный TUI). В скриптах читайте списки и потоки как `jsonl`: их форма `yaml` меняется в `ant` 2.17.0 на один YAML-список. На терминале без `--format` команды list и retrieve (и `stream` до 2.17.0) открывают `explore`, который на списках и потоках игнорирует `--transform`, `-r` и `--max-items`. На списке передайте `--format json`. Чтобы видеть события живого `stream` по мере поступления, передайте `--format yaml` без `-r`. |
+| `--transform` | Путь GJSON, применяемый к ответу. На list endpoints применяется к каждому элементу, или с `--format raw` ко всей странице. |
+| `-r`, `--raw-output` | Если преобразованный результат это строка, печатает её без кавычек (семантика jq). Сочетайте с `--transform` для захвата скаляра. |
+| `--max-items` | Ограничивает общее число результатов с автопагинирующих list endpoints (отличается от `--limit`, который это размер страницы сервера). |
+| `--format-error` / `--transform-error` | То же, что `--format`/`--transform`, применяется к ответам ошибок. `-r` также снимает кавычки со строки, выбранной через `--transform-error` (`ant` 2.7.0 или новее). |
+| `--base-url` | Переопределить хост API |
+| `--debug` | Печатать HTTP-запросы и ответы в stderr. `ant` редактирует только фиксированный список заголовков запроса (`Authorization`, `X-Api-Key`, `Cookie` и ещё несколько). Тела запроса и ответа (промпты, загруженные файлы, секреты vault), заголовки ответа и другие заголовки запроса (например token в `ANTHROPIC_CUSTOM_HEADERS`) печатаются целиком, поэтому проверьте вывод, прежде чем им делиться. |
 
-## Output - `--transform` + `--format`
+## Вывод: `--transform` + `--format`
 
-`--transform` takes a [GJSON path](https://github.com/tidwall/gjson/blob/master/SYNTAX.md). On list endpoints it runs **per item**, not on the envelope, except with `--format raw`.
+`--transform` принимает [путь GJSON](https://github.com/tidwall/gjson/blob/master/SYNTAX.md). На list endpoints он выполняется **на элемент**, не на оболочку, кроме как с `--format raw`.
 
 ```sh
 ant beta:agents list --transform '{id,name,model}' --format jsonl
 ```
 
-**Extract a scalar for shell use:** pair `--transform` with `-r` (`--raw-output` - prints strings unquoted, jq-style):
+**Извлечь скаляр для shell:** сочетайте `--transform` с `-r` (`--raw-output`: печатает строки без кавычек, в стиле jq):
 
 ```sh
 AGENT_ID=$(ant beta:agents create --name "My Agent" --model '{id: claude-sonnet-5-6}' \
   --transform id -r)
 ```
 
-## Input - flags, stdin, `@file`
+## Ввод: флаги, stdin, `@file`
 
-**Flags** - scalar fields map directly. Structured fields accept relaxed-YAML syntax (unquoted keys) or strict JSON. Repeatable flags build arrays (each `--tool`, `--event`, `--message` appends one element):
+**Флаги**: скалярные поля отображаются напрямую. Структурированные поля принимают relaxed-YAML синтаксис (ключи без кавычек) или строгий JSON. Повторяемые флаги собирают массивы (каждый `--tool`, `--event`, `--message` добавляет один элемент):
 
 ```sh
 # a research agent needs the web; otherwise set both to false
@@ -129,9 +129,9 @@ ant beta:agents create \
   --tool '{type: custom, name: search_docs, description: Search the docs, input_schema: {type: object, properties: {query: {type: string}}}}'
 ```
 
-**Stdin** - pass a full JSON or YAML body as a heredoc, a here-string (`<<<"$body"`, in bash and zsh) or `< file`, so it is ready when `ant` starts. Don't use output from a running command (`cmd | ant ...`, `ant ... < <(cmd)`): `ant` checks stdin once, waits at most 10 ms and doesn't read it at all if nothing has arrived by then. It then usually fails with a `Required flag` error if a required field is missing; otherwise it sends the request without the body and gives no warning, so a success doesn't show that the body arrived. To send a command's output, capture it first, with `&&` so that `ant` doesn't run if the command fails: `body=$(python3 gen.py) && ant ... <<<"$body"`. A here-string can put the body in a temp file, so when a required field holds a secret (`auth` on `beta:vaults:credentials create`), use `printf '%s' "$body" | ant ...` instead: if `ant` misses that body, it stops and sends nothing. If a body can hold text you don't control, escape a leading `@` in its strings (`\\@` in JSON), or `ant` sends the named local file (see `@file` references below).
+**Stdin**: передайте полное тело JSON или YAML как heredoc, here-string (`<<<"$body"`, в bash и zsh) или `< file`, чтобы оно было готово, когда `ant` стартует. Не используйте вывод работающей команды (`cmd | ant ...`, `ant ... < <(cmd)`): `ant` проверяет stdin один раз, ждёт не больше 10 мс и вообще его не читает, если к тому моменту ничего не пришло. Затем он обычно падает с ошибкой `Required flag`, если отсутствует обязательное поле; иначе отправляет запрос без тела и не даёт предупреждения, поэтому успех не показывает, что тело пришло. Чтобы отправить вывод команды, сначала захватите его, с `&&`, чтобы `ant` не запускался, если команда не удалась: `body=$(python3 gen.py) && ant ... <<<"$body"`. Here-string может положить тело во временный файл, поэтому когда обязательное поле держит секрет (`auth` на `beta:vaults:credentials create`), используйте вместо этого `printf '%s' "$body" | ant ...`: если `ant` пропустит это тело, он остановится и ничего не отправит. Если тело может держать текст, который вы не контролируете, экранируйте ведущий `@` в его строках (`\\@` в JSON), иначе `ant` отправит названный локальный файл (см. ссылки `@file` ниже).
 
-The body is merged with flags. A flag wins over the same top-level scalar or array field (any flag **replaces** the stdin array entirely - it does not append). Set an object, such as `model` on `beta:agents create`, in the body or in flags, not both: which side wins can depend on the `ant` version. Quote the heredoc delimiter (`<<'YAML'`) to disable shell expansion inside the body:
+Тело сливается с флагами. Флаг побеждает то же верхнеуровневое скалярное или массивное поле (любой флаг **заменяет** массив stdin целиком: не добавляет). Задавайте объект, например `model` на `beta:agents create`, в теле или во флагах, не в обоих: какая сторона побеждает, может зависеть от версии `ant`. Заключите разделитель heredoc в кавычки (`<<'YAML'`), чтобы отключить раскрытие shell внутри тела:
 
 ```sh
 ant beta:agents create <<'YAML'
@@ -148,7 +148,7 @@ tools:
 YAML
 ```
 
-**`@file` references** - in a stdin body or a structured flag value, a string that starts with `@` is replaced by the contents of the file it names (quote it: `system: "@./prompt.txt"`). Binary files are auto-base64'd; force with `@file://` (text) or `@data://` (base64). In those two places, write a literal leading `@` as `\@`, unquoted or in single quotes. A stdin body can't load a file into some nullable strings inside an object, such as `agent.system` on `beta:sessions create`: the path is sent as text. Pass that object as a flag instead: `--agent '{type: agent_with_overrides, id: ..., system: "@./prompt.txt"}'`. On plain scalar flags `@path` is not reliable: some, such as `--system` on `beta:agents` and `--content` on `beta:memory-stores:memories`, send it as written. To load a file into one of those fields, set the field in a stdin body instead:
+**Ссылки `@file`**: в теле stdin или структурированном значении флага строка, начинающаяся с `@`, заменяется содержимым файла, который она называет (заключите в кавычки: `system: "@./prompt.txt"`). Бинарные файлы автоматически кодируются в base64; принудительно через `@file://` (текст) или `@data://` (base64). В этих двух местах запишите литеральный ведущий `@` как `\@`, без кавычек или в одинарных кавычках. Тело stdin не может загрузить файл в некоторые nullable-строки внутри объекта, например `agent.system` на `beta:sessions create`: путь отправляется как текст. Передайте этот объект флагом вместо этого: `--agent '{type: agent_with_overrides, id: ..., system: "@./prompt.txt"}'`. На обычных скалярных флагах `@path` ненадёжен: некоторые, например `--system` на `beta:agents` и `--content` на `beta:memory-stores:memories`, отправляют его как написано. Чтобы загрузить файл в одно из тех полей, задайте поле в теле stdin вместо этого:
 
 ```sh
 ant beta:agents create --name "Researcher" --model '{id: claude-sonnet-5-6}' <<'YAML'
@@ -163,11 +163,11 @@ ant messages create --model claude-opus-5-6 --max-tokens 1024 \
   --transform 'content.#(type=="text").text' -r   # the first block can be thinking
 ```
 
-Flags that natively take a file path (e.g. `--file` on `files upload`) accept a bare path without `@`.
+Флаги, которые нативно принимают путь к файлу (например `--file` на `files upload`), принимают голый путь без `@`.
 
-## Version-controlled Managed Agents resources (`ant apply`)
+## Ресурсы Managed Agents под контролем версий (`ant apply`)
 
-This is the recommended flow for defining agents, environments, skills, memory stores, vaults and deployments: one file (or skill directory) per resource in your repo, synced with `ant apply` (needs `ant` 2.18.0 or later, because earlier versions can refuse to apply some agents and deployments - check `ant --version`). It prints a plan, creates or updates what differs, and records each resource's ID in `claude-lock.json`. See `shared/managed-agents-core.md` for the field reference, and the `ant apply` page in `shared/live-sources.md` for `--force`, `--prune`, `--lock-file`, renamed or deleted files and CI setup (written for a person at a terminal; the rules below still apply).
+Это рекомендуемый поток для определения agents, environments, skills, memory stores, vaults и deployments: один файл (или каталог skill) на ресурс в репозитории, синхронизируемый через `ant apply` (нужен `ant` 2.18.0 или новее, потому что более ранние версии могут отказаться применять некоторые агенты и deployments: проверьте `ant --version`). Он печатает план, создаёт или обновляет то, что отличается, и записывает ID каждого ресурса в `claude-lock.json`. См. `shared/managed-agents-core.md` для справочника полей и страницу `ant apply` в `shared/live-sources.md` для `--force`, `--prune`, `--lock-file`, переименованных или удалённых файлов и настройки CI (написано для человека у терминала; правила ниже всё ещё применяются).
 
 ```
 agents/summarizer.md          # YAML frontmatter = agent config, Markdown body = system prompt
@@ -207,20 +207,20 @@ ant apply agents/summarizer.md environments/cloud.yaml   # print the plan, then 
 ant apply   # later: reconcile every file claude-lock.json already tracks
 ```
 
-- **Name the files you wrote; pass `.` or a directory only when the user asks for the whole tree.** A directory is walked to any depth and everything that looks like a resource is applied: any file that has a top-level `type:`, sits directly in `agents/`, `environments/`, `memory_stores/`, `vaults/` or `deployments/`, or has a filename that is or starts with `agent`, `environment`, `memory_store` or `deployment` (`agent.md`, `environment_staging.yaml`; the kind has to lead, so `staging-environment.yaml` is not recognized), plus any directory holding a `SKILL.md`. A filename never makes a vault: outside `vaults/`, a vault file needs `type: vault`. Claude Code plugins, conda (`environment.yml`) and Kubernetes (`deployments/`) use the same names, and a cloned repo can hold files its user never read.
-- **Without a terminal (a coding agent's shell), `ant apply` prints the plan and exits; it applies only with `--yes`.** If you are a coding agent running this for a user, that flag is their approval, not yours: show them the dry-run plan and add `--yes` (or answer the prompt) only once they say go ahead. The plan also covers whatever `claude-lock.json` already tracks: if it would create or change anything you did not write, or a file you did not write sits at a path you need, stop and ask; never add `--force` or `--prune` on your own.
-- **Reference other resources by path, not ID** (relative to the file that names it): `skills: [../skills/pr-summary]` on an agent; `agent: ../agents/summarizer.md` and `environment_id: ../environments/cloud.yaml` on a deployment. `ant apply` also applies whatever the files you pass reference, in dependency order, and fills in the IDs. For a resource these files don't manage, write its ID (`agent_01...`, `env_01...`); anything else is sent as written.
-- **Commit `claude-lock.json`** (the first run writes it where you run the command - use the repo root). The next run uses it to update the same resources instead of creating duplicates. A resource created any other way (Console, `ant beta:agents create`, an SDK) cannot be adopted: a file describing it creates a second one.
-- **To change a resource, edit its file and run `ant apply` again** (an agent gets a new version; whatever references it is updated in the same run). If it refuses a deployment that nobody edited, update `ant` to 2.18.0 or later: some older versions read the `async_tools` field in the deployment's response as an edit. From 2.18.0, it refuses a deployment that was paused or unpaused since its last apply, even if the server paused it after a failed run. That apply needs `--force`: each time, have the user check that nobody made other changes to their resources, and add the flag only once they say go ahead.
-- **To change or reset a key inside a field, such as a toolset's `default_config` or the `permission_policy` inside it, write out the full value you want, even the default, rather than deleting the key or writing `{}`.** If you delete it, `ant apply` can report no change and keep the old value, and any other update to that resource can reset the key to its default without showing it in the plan. Deleting a `metadata` key does remove it.
-- **CI in the user's own repository:** run from the directory that holds `claude-lock.json` (normally the repo root) and name the resource directories the project has, not `.` (a walk of `.` also applies look-alike files elsewhere in the repo): `ant apply --dry-run agents environments` on pull requests, `ant apply --yes agents environments` only on push to the default branch (there the merge is the approval), then commit `claude-lock.json`.
-- **One directory per agent works too:** `agents/<agent-name>/agent.md` with `environment.yaml`, `vault.yaml` (`type: vault`) and `deployment-<name>.yaml` beside it. A file named for its kind alone takes the directory's name. Full layout: `shared/managed-agents-onboarding-from-url.md` §4.
-- **Vaults are managed as containers only.** The file creates and renames the vault; credentials are added separately (`ant beta:vaults:credentials create`, or an SDK) and are never read or diffed. `vault_ids` on a deployment takes `vlt_...` IDs, not paths: apply the vault first, then copy its ID from `claude-lock.json`. Removing a vault with `--prune` archives it, which purges its secrets.
-- **Not managed:** credentials, uploaded files, sessions.
+- **Называйте файлы, которые записали; передавайте `.` или каталог только когда пользователь просит всё дерево.** Каталог обходится на любую глубину, и применяется всё, что похоже на ресурс: любой файл с верхнеуровневым `type:`, лежащий непосредственно в `agents/`, `environments/`, `memory_stores/`, `vaults/` или `deployments/`, или с именем файла, которое есть или начинается с `agent`, `environment`, `memory_store` или `deployment` (`agent.md`, `environment_staging.yaml`; вид должен быть ведущим, поэтому `staging-environment.yaml` не распознаётся), плюс любой каталог, держащий `SKILL.md`. Имя файла никогда не делает vault: вне `vaults/` файлу vault нужен `type: vault`. Плагины Claude Code, conda (`environment.yml`) и Kubernetes (`deployments/`) используют те же имена, и клонированный репозиторий может держать файлы, которые его пользователь никогда не читал.
+- **Без терминала (shell кодирующего агента) `ant apply` печатает план и выходит; применяется только с `--yes`.** Если вы кодирующий агент, запускающий это для пользователя, этот флаг их одобрение, а не ваше: покажите им план dry-run и добавляйте `--yes` (или отвечайте на prompt) только когда они сказали продолжать. План также покрывает всё, что уже отслеживает `claude-lock.json`: если он создал бы или изменил что-то, чего вы не писали, или файл, которого вы не писали, лежит по пути, который вам нужен, остановитесь и спросите; никогда не добавляйте `--force` или `--prune` по собственной инициативе.
+- **Ссылайтесь на другие ресурсы по пути, не по ID** (относительно файла, который их называет): `skills: [../skills/pr-summary]` на агенте; `agent: ../agents/summarizer.md` и `environment_id: ../environments/cloud.yaml` на deployment. `ant apply` также применяет всё, на что ссылаются переданные вами файлы, в порядке зависимостей, и заполняет ID. Для ресурса, которым эти файлы не управляют, запишите его ID (`agent_01...`, `env_01...`); всё остальное отправляется как написано.
+- **Закоммитьте `claude-lock.json`** (первый запуск пишет его туда, где вы запускаете команду: используйте корень репозитория). Следующий запуск использует его, чтобы обновить те же ресурсы вместо создания дубликатов. Ресурс, созданный любым другим способом (Console, `ant beta:agents create`, SDK), нельзя усыновить: файл, описывающий его, создаёт второй.
+- **Чтобы изменить ресурс, отредактируйте его файл и снова выполните `ant apply`** (агент получает новую версию; всё, что на него ссылается, обновляется в том же запуске). Если он отказывается от deployment, которого никто не редактировал, обновите `ant` до 2.18.0 или новее: некоторые более старые версии читают поле `async_tools` в ответе deployment как правку. С 2.18.0 он отказывается от deployment, который был поставлен на паузу или снят с паузы с последнего apply, даже если сервер поставил его на паузу после неудачного прогона. Тому apply нужен `--force`: каждый раз пусть пользователь проверит, что никто не вносил другие изменения в их ресурсы, и добавляйте флаг только когда они сказали продолжать.
+- **Чтобы изменить или сбросить ключ внутри поля, например `default_config` toolset или `permission_policy` внутри него, выпишите полное значение, которое хотите, даже умолчание, а не удаляйте ключ и не пишите `{}`.** Если вы его удалите, `ant apply` может сообщить отсутствие изменения и оставить старое значение, и любой другой update того ресурса может сбросить ключ к умолчанию, не показывая это в плане. Удаление ключа `metadata` его всё же убирает.
+- **CI в собственном репозитории пользователя:** запускайте из каталога, который держит `claude-lock.json` (обычно корень репозитория), и называйте каталоги ресурсов, которые есть у проекта, не `.` (обход `.` также применяет похожие файлы в других местах репозитория): `ant apply --dry-run agents environments` на pull requests, `ant apply --yes agents environments` только на push в default branch (там merge это одобрение), затем закоммитьте `claude-lock.json`.
+- **Один каталог на агента тоже работает:** `agents/<agent-name>/agent.md` с `environment.yaml`, `vault.yaml` (`type: vault`) и `deployment-<name>.yaml` рядом. Файл, названный только по виду, берёт имя каталога. Полная раскладка: `shared/managed-agents-onboarding-from-url.md` §4.
+- **Vaults управляются только как контейнеры.** Файл создаёт и переименовывает vault; учётные данные добавляются отдельно (`ant beta:vaults:credentials create` или SDK) и никогда не читаются и не diffятся. `vault_ids` на deployment принимает ID `vlt_...`, не пути: сначала примените vault, затем скопируйте его ID из `claude-lock.json`. Удаление vault через `--prune` архивирует его, что очищает его секреты.
+- **Не управляется:** учётные данные, загруженные файлы, сессии.
 
-**One-off provisioning** can still use `ant beta:agents create <<'YAML'` (see Input above) and `ant beta:agents update --agent-id ... --version N`; you keep track of the IDs yourself.
+**Разовое выделение** всё ещё может использовать `ant beta:agents create <<'YAML'` (см. Input выше) и `ant beta:agents update --agent-id ... --version N`; ID вы отслеживаете сами.
 
-Start a session with the IDs from `claude-lock.json` (each `resources` key is the file's path as the plan prints it):
+Запустите сессию с ID из `claude-lock.json` (каждый ключ `resources` это путь файла, как печатает план):
 
 ```sh
 AGENT_ID=$(jq -r '.resources["./agents/summarizer.md"].id' claude-lock.json)
@@ -231,34 +231,34 @@ ant beta:sessions:events send --session-id "$SID" \
 ant beta:sessions:events list --session-id "$SID" --transform 'content.0.text' -r --format json
 ```
 
-To watch a session live, open the stream before you send: see "Interactive session loop" below.
+Чтобы смотреть сессию живьём, откройте поток до отправки: см. «Interactive session loop» ниже.
 
-### Attach a terminal to a session (`ant beta:sessions connect`)
+### Присоединить терминал к сессии (`ant beta:sessions connect`)
 
-`ant beta:sessions connect <session-id>` attaches your terminal to an existing session: it loads the transcript, follows it live, and lets you step in - send a message, interrupt, or allow/deny a tool call that is waiting for approval. Ctrl+C detaches; the session keeps running, and reconnecting reloads the full history. Read-only if the session is `terminated` or archived.
+`ant beta:sessions connect <session-id>` присоединяет ваш терминал к существующей сессии: загружает транскрипт, следует за ним живьём и позволяет вмешаться: отправить сообщение, прервать или разрешить/запретить вызов инструмента, который ждёт одобрения. Ctrl+C отсоединяет; сессия продолжает работать, и переподключение перезагружает полную историю. Только для чтения, если сессия `terminated` или архивирована.
 
 ```sh
 ant beta:sessions connect sesn_011CZkZAtmR3yMPDzynEDxu7          # terminal view
 ant beta:sessions connect sesn_011CZkZAtmR3yMPDzynEDxu7 --web    # Console session viewer, served locally
 ```
 
-| Key | Action |
+| Клавиша | Действие |
 |---|---|
-| Enter | Send input as a `user.message` (Alt+Enter / Ctrl+J for a newline) |
-| Esc | Interrupt the running agent (`user.interrupt`) |
-| Ctrl+O | Toggle detail: tool inputs/results, token usage, status events (`--verbose` / `-v` starts expanded) |
-| PgUp / PgDn | Scroll; scrolling up pauses following, End resumes |
-| Ctrl+C (or Ctrl+D on empty input) | Detach |
+| Enter | Отправить ввод как `user.message` (Alt+Enter / Ctrl+J для новой строки) |
+| Esc | Прервать работающего агента (`user.interrupt`) |
+| Ctrl+O | Переключить деталь: вводы/результаты инструментов, использование токенов, события статуса (`--verbose` / `-v` стартует развёрнутым) |
+| PgUp / PgDn | Прокрутка; прокрутка вверх ставит следование на паузу, End возобновляет |
+| Ctrl+C (или Ctrl+D на пустом вводе) | Отсоединиться |
 
-When a call is waiting for approval (`always_ask`, or `auto` with no determination), the input line becomes **Allow tool call?** with **Yes** / **No** / **No, and tell the agent why** - the CLI sends `user.tool_confirmation`, with your typed reason as `deny_message`. In multiagent sessions the terminal view follows the primary thread only (which includes coordinator<->subagent messages).
+Когда вызов ждёт одобрения (`always_ask`, или `auto` без решения), строка ввода становится **Allow tool call?** с **Yes** / **No** / **No, and tell the agent why**: CLI отправляет `user.tool_confirmation`, с вашей набранной причиной как `deny_message`. В multiagent-сессиях вид терминала следует только primary thread (включая сообщения coordinator<->subagent).
 
-`--web` serves the Console's session viewer from a local server on `127.0.0.1`, prints the URL, and opens the browser (`--no-browser` to skip). The URL works once, within two minutes (reloading that tab is fine; to open it elsewhere, run the command again). The page talks only to the local `ant` process, which makes the API calls, so credentials never leave the CLI; the server runs until Ctrl+C. Unlike the terminal view, the browser viewer follows every thread of a multiagent session.
+`--web` отдаёт просмотрщик сессий Console с локального сервера на `127.0.0.1`, печатает URL и открывает браузер (`--no-browser`, чтобы пропустить). URL работает один раз, в течение двух минут (перезагрузка той вкладки в порядке; чтобы открыть его в другом месте, снова выполните команду). Страница говорит только с локальным процессом `ant`, который делает вызовы API, поэтому учётные данные никогда не покидают CLI; сервер работает до Ctrl+C. В отличие от вида терминала, браузерный просмотрщик следует каждому thread multiagent-сессии.
 
-Needs an interactive terminal (except `--web`) - for scripts use `ant beta:sessions:events stream` / `send`, below.
+Нужен интерактивный терминал (кроме `--web`): для скриптов используйте `ant beta:sessions:events stream` / `send`, ниже.
 
-### Interactive session loop (stream-before-send)
+### Интерактивный цикл сессии (stream-before-send)
 
-`ant beta:sessions:events stream` only delivers events emitted *after* the stream opens - so open it **before** sending the kickoff to avoid missing early events. Use process substitution to hold the stream on a file descriptor, give it a moment to connect, send, then read (needs `ant` 2.14.1 or later and `jq`):
+`ant beta:sessions:events stream` доставляет только события, выпущенные *после* открытия потока, поэтому открывайте его **до** отправки старта, чтобы не пропустить ранние события. Используйте process substitution, чтобы держать поток на файловом дескрипторе, дайте ему момент на соединение, отправьте, затем читайте (нужен `ant` 2.14.1 или новее и `jq`):
 
 ```sh
 exec {stream}< <(ant beta:sessions:events stream --session-id "$SID" \
@@ -283,23 +283,23 @@ done
 exec {stream}<&-
 ```
 
-This works for interactive exploration and demos; it stops at `session.status_terminated` or the first `session.status_idle`, even one that is waiting on you (`stop_reason.type: requires_action`, such as a call paused for approval - answer it with `ant beta:sessions connect`). For application code that needs to react to `agent.tool_use` / `agent.custom_tool_use` events, reconnect after drops, or dedup against `events.list`, use the SDK - see `shared/managed-agents-client-patterns.md`.
+Это работает для интерактивного исследования и демо; оно останавливается на `session.status_terminated` или первом `session.status_idle`, даже том, который ждёт вас (`stop_reason.type: requires_action`, например вызов, поставленный на паузу для одобрения: ответьте через `ant beta:sessions connect`). Для кода приложения, которому нужно реагировать на события `agent.tool_use` / `agent.custom_tool_use`, переподключаться после обрывов или дедуплицировать против `events.list`, используйте SDK: см. `shared/managed-agents-client-patterns.md`.
 
-## Scripting patterns
+## Паттерны скриптов
 
-`--transform id -r` on a list endpoint emits one bare ID per line - compose with `xargs`, or use `--max-items N` to bound the result set without piping through `head`:
+`--transform id -r` на list endpoint выпускает один голый ID на строку: составляйте с `xargs` или используйте `--max-items N`, чтобы ограничить набор результатов без пайпа через `head`:
 
 ```sh
 FIRST=$(ant beta:agents list --transform id -r --max-items 1)
 ant beta:agents:versions list --agent-id "$FIRST" --transform '{version,created_at}' --format jsonl
 ```
 
-Error shaping mirrors the success path. The method, URL and status go to stderr, and so does the message from `ant` 2.17.0 (before that, to stdout):
+Формирование ошибок зеркалит успешный путь. Метод, URL и статус идут в stderr, и так же сообщение с `ant` 2.17.0 (до этого в stdout):
 
 ```sh
 ant beta:agents retrieve --agent-id bogus --transform-error error.message -r
 ```
 
-Shell completion: `ant '@completion' {zsh|bash|fish|pwsh}` (keep the quotes: without them, PowerShell treats `@completion` as a variable and drops it).
+Дополнение shell: `ant '@completion' {zsh|bash|fish|pwsh}` (сохраняйте кавычки: без них PowerShell считает `@completion` переменной и отбрасывает).
 
-For the full, always-current reference (including per-endpoint flags), fetch the **Anthropic CLI** URL in `shared/live-sources.md`.
+Для полного, всегда актуального справочника (включая флаги по endpoint) получите URL **Anthropic CLI** в `shared/live-sources.md`.

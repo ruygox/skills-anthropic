@@ -2,7 +2,7 @@
 
 ## Streaming
 
-The SDK builds the final `Message` (content, tool inputs, stop reason, usage), so don't assemble it from deltas. If that's all you need, `await client.Messages.CreateStreaming(parameters).Aggregate()`. To handle events too, collect them as you read (`BetaMessageContentAggregator` for `client.Beta.Messages`). Pick one: each pass over a stream sends a new request.
+SDK собирает итоговый `Message` (содержимое, входы инструментов, stop reason, usage), поэтому не собирайте его из дельт. Если нужно только это, достаточно `await client.Messages.CreateStreaming(parameters).Aggregate()`. Чтобы обрабатывать и события, собирайте их по мере чтения (`BetaMessageContentAggregator` для `client.Beta.Messages`). Выберите один вариант: каждый проход по потоку отправляет новый запрос.
 
 ```csharp
 using Anthropic;
@@ -28,7 +28,6 @@ await foreach (RawMessageStreamEvent streamEvent in client.Messages.CreateStream
 Message message = aggregator.Message();
 ```
 
-**`RawMessageStreamEvent` TryPick methods** (naming drops the `Message`/`Raw` prefix): `TryPickStart`, `TryPickDelta`, `TryPickStop`, `TryPickContentBlockStart`, `TryPickContentBlockDelta`, `TryPickContentBlockStop`. There is no `TryPickMessageStop` - use `TryPickStop`.
+**Методы TryPick у `RawMessageStreamEvent`** (в именах опущен префикс `Message`/`Raw`): `TryPickStart`, `TryPickDelta`, `TryPickStop`, `TryPickContentBlockStart`, `TryPickContentBlockDelta`, `TryPickContentBlockStop`. Метода `TryPickMessageStop` нет: используйте `TryPickStop`.
 
 ---
-

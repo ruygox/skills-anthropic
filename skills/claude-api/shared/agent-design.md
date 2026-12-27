@@ -1,101 +1,101 @@
-# Agent Design Patterns
+# Паттерны дизайна агента
 
-This file covers decision heuristics for building agents on the Claude API: which primitives to reach for, how to design your tool surface, and how to manage context and cost over long runs. For per-tool mechanics and code examples, see `tool-use-concepts.md` and the language-specific folders.
+Этот файл покрывает эвристики решений при сборке агентов на Claude API: к каким примитивам обращаться, как проектировать поверхность инструментов и как управлять контекстом и стоимостью на длинных прогонах. Механика по инструментам и примеры кода: см. `tool-use-concepts.md` и папки языка.
 
 ---
 
-## Model Parameters
+## Параметры модели
 
-| Parameter | When to use it | What to expect |
+| Параметр | Когда использовать | Чего ожидать |
 | --- | --- | --- |
-| **Adaptive thinking** (`thinking: {type: "adaptive"}`) | When you want Claude to control when and how much to think. | Claude determines thinking depth per request and automatically interleaves thinking between tool calls. No token budget to tune. |
-| **Effort** (`output_config: {effort: ...}`) | When adjusting the tradeoff between thoroughness and token efficiency. | Lower effort -> fewer and more-consolidated tool calls, less preamble, terser confirmations. `medium` is often a favorable balance. Use `max` when correctness matters more than cost. |
+| **Adaptive thinking** (`thinking: {type: "adaptive"}`) | Когда нужно, чтобы Claude сам решал, когда и сколько думать. | Claude определяет глубину thinking на каждый запрос и автоматически вставляет thinking между вызовами инструментов. Нет бюджета токенов для настройки. |
+| **Effort** (`output_config: {effort: ...}`) | Когда нужно настроить компромисс между тщательностью и эффективностью токенов. | Более низкий effort: меньше и более сгруппированных вызовов инструментов, меньше преамбулы, более короткие подтверждения. `medium` часто благоприятный баланс. Используйте `max`, когда корректность важнее стоимости. |
 
-See `SKILL.md` §Thinking & Effort for model support and parameter details.
-
----
-
-## Designing Your Tool Surface
-
-### Bash vs. dedicated tools
-
-Claude doesn't know your application's security boundary, approval policy, or UX surface. Claude emits tool calls; your harness handles them. The shape of those tool calls determines what the harness can do.
-
-A **bash tool** gives Claude broad programmatic leverage - it can perform almost any action. But it gives the harness only an opaque command string, the same shape for every action. Promoting an action to a **dedicated tool** gives the harness an action-specific hook with typed arguments it can intercept, gate, render, or audit.
-
-**When to promote an action to a dedicated tool:**
-
-- **Security boundary.** Actions that require gating are natural candidates. Reversibility is a useful criterion: hard-to-reverse actions (external API calls, sending messages, deleting data) can be gated behind user confirmation. A `send_email` tool is easy to gate; `bash -c "curl -X POST ..."` is not.
-- **Staleness checks.** A dedicated `edit` tool can reject writes if the file changed since Claude last read it. Bash can't enforce that invariant.
-- **Rendering.** Some actions benefit from custom UI. Claude Code promotes question-asking to a tool so it can render as a modal, present options, and block the agent loop until answered.
-- **Scheduling.** Read-only tools like `glob` and `grep` can be marked parallel-safe. When the same actions run through bash, the harness can't tell a parallel-safe `grep` from a parallel-unsafe `git push`, so it must serialize.
-
-**Rule of thumb:** Start with bash for breadth. Promote to dedicated tools when you need to gate, render, audit, or parallelize the action.
+Поддержку моделей и детали параметров см. в `SKILL.md` §Thinking & Effort.
 
 ---
 
-## Anthropic-Provided Tools
+## Проектирование поверхности инструментов
 
-| Tool | Side | When to use it | What to expect |
+### Bash против выделенных инструментов
+
+Claude не знает границу безопасности вашего приложения, политику одобрения или поверхность UX. Claude выдаёт вызовы инструментов; ваш harness их обрабатывает. Форма этих вызовов определяет, что harness может сделать.
+
+**Инструмент bash** даёт Claude широкий программный рычаг: он может выполнить почти любое действие. Но он даёт harness только непрозрачную строку команды, одну и ту же форму для каждого действия. Повышение действия до **выделенного инструмента** даёт harness хук, специфичный для действия, с типизированными аргументами, которые можно перехватить, гейтить, отрисовать или проверить.
+
+**Когда повышать действие до выделенного инструмента:**
+
+- **Граница безопасности.** Действия, которым нужен гейт, естественные кандидаты. Обратимость полезный критерий: труднообратимые действия (вызовы внешних API, отправка сообщений, удаление данных) можно гейтить за подтверждением пользователя. Инструмент `send_email` легко гейтить; `bash -c "curl -X POST ..."` нет.
+- **Проверки устаревания.** Выделенный инструмент `edit` может отвергнуть записи, если файл изменился с тех пор, как Claude его последний раз читал. Bash этот инвариант не обеспечить.
+- **Отрисовка.** Некоторым действиям полезен свой UI. Claude Code повышает задавание вопроса до инструмента, чтобы отрисовать его как модальное окно, показать варианты и блокировать цикл агента, пока не ответят.
+- **Планирование.** Инструменты только для чтения вроде `glob` и `grep` можно пометить как безопасные для параллели. Когда те же действия идут через bash, harness не может отличить безопасный для параллели `grep` от небезопасного `git push`, поэтому вынужден сериализовать.
+
+**Правило большого пальца:** начните с bash ради широты. Повышайте до выделенных инструментов, когда нужно гейтить, отрисовывать, проверять или распараллеливать действие.
+
+---
+
+## Инструменты, которые предоставляет Anthropic
+
+| Инструмент | Сторона | Когда использовать | Чего ожидать |
 | --- | --- | --- | --- |
-| **Bash** | Client | Claude needs to execute shell commands. | Claude emits commands; your harness executes them. Reference implementation provided. |
-| **Text editor** | Client | Claude needs to read or edit files. | Claude views, creates, and edits files via your implementation. Reference implementation provided. |
-| **Computer use** | Client or Server | Claude needs to interact with GUIs, web apps, or visual interfaces. | Claude takes screenshots and issues mouse/keyboard commands. Can be self-hosted (you run the environment) or Anthropic-hosted. |
-| **Code execution** | Server | Claude needs to run code in a sandbox you don't want to manage. | Anthropic-hosted container with built-in file and bash sub-tools. No client-side execution. |
-| **Web search / fetch** | Server | Claude needs information past its training cutoff (news, current events, recent docs) or the content of a specific URL. | Claude issues a query or URL; Anthropic executes it and returns results with citations. |
-| **Memory** | Client | Claude needs to save context across sessions. | Claude reads/writes a `/memories` directory. You implement the storage backend. |
+| **Bash** | Клиент | Claude нужно выполнять shell-команды. | Claude выдаёт команды; ваш harness их выполняет. Даётся референсная реализация. |
+| **Text editor** | Клиент | Claude нужно читать или править файлы. | Claude просматривает, создаёт и правит файлы через вашу реализацию. Даётся референсная реализация. |
+| **Computer use** | Клиент или сервер | Claude нужно взаимодействовать с GUI, веб-приложениями или визуальными интерфейсами. | Claude делает скриншоты и выдаёт команды мыши/клавиатуры. Может быть self-hosted (вы запускаете окружение) или hosted Anthropic. |
+| **Code execution** | Сервер | Claude нужно выполнить код в песочнице, которой вы не хотите управлять. | Контейнер, который хостит Anthropic, со встроенными подчинёнными инструментами файлов и bash. Нет клиентского выполнения. |
+| **Web search / fetch** | Сервер | Claude нужна информация после даты отсечения обучения (новости, текущие события, свежая документация) или содержимое конкретного URL. | Claude выдаёт запрос или URL; Anthropic выполняет его и возвращает результаты с цитатами. |
+| **Memory** | Клиент | Claude нужно сохранять контекст между сессиями. | Claude читает и пишет каталог `/memories`. Хранилище реализуете вы. |
 
-**Client-side** tools are defined by Anthropic (name, schema, Claude's usage pattern) but executed by your harness. Anthropic provides reference implementations. **Server-side** tools run entirely on Anthropic infrastructure - declare them in `tools` and Claude handles the rest.
+**Клиентские** инструменты определяет Anthropic (имя, схема, паттерн использования Claude), но выполняет ваш harness. Anthropic даёт референсные реализации. **Серверные** инструменты целиком работают на инфраструктуре Anthropic: объявите их в `tools`, остальное берёт на себя Claude.
 
 ---
 
-## Composing Tool Calls: Programmatic Tool Calling
+## Композиция вызовов инструментов: Programmatic Tool Calling
 
-With standard tool use, each tool call is a round trip: Claude calls the tool, the result lands in Claude's context, Claude reasons about it, then calls the next tool. Three sequential actions (read profile -> look up orders -> check inventory) means three round trips. Each adds latency and tokens, and most of the intermediate data is never needed again.
+При обычном tool use каждый вызов инструмента это round trip: Claude вызывает инструмент, результат попадает в контекст Claude, Claude рассуждает о нём, затем вызывает следующий инструмент. Три последовательных действия (прочитать профиль -> найти заказы -> проверить остатки) значат три round trip. Каждый добавляет задержку и токены, и большая часть промежуточных данных больше не нужна.
 
-**Programmatic tool calling (PTC)** lets Claude compose those calls into a script instead. The script runs in the code execution container. When the script calls a tool, the container pauses, the call is executed (client-side or server-side), and the result returns to the running code - not to Claude's context. The script processes it with normal control flow (loops, filters, branches). Only the script's final output returns to Claude.
+**Programmatic tool calling (PTC)** позволяет Claude вместо этого скомпоновать эти вызовы в скрипт. Скрипт выполняется в контейнере code execution. Когда скрипт вызывает инструмент, контейнер приостанавливается, вызов выполняется (клиентски или серверно), и результат возвращается в работающий код, а не в контекст Claude. Скрипт обрабатывает его обычным потоком управления (циклы, фильтры, ветвления). Только финальный вывод скрипта возвращается Claude.
 
-| When to use it | What to expect |
+| Когда использовать | Чего ожидать |
 | --- | --- |
-| Many sequential tool calls, or large intermediate results you want filtered before they hit the context window. | Claude writes code that invokes tools as functions. Runs in the code execution container. Token cost scales with final output, not intermediate results. |
+| Много последовательных вызовов инструментов или большие промежуточные результаты, которые нужно отфильтровать до попадания в окно контекста. | Claude пишет код, который вызывает инструменты как функции. Выполняется в контейнере code execution. Стоимость токенов растёт с финальным выводом, а не с промежуточными результатами. |
 
 ---
 
-## Scaling the Tool and Instruction Set
+## Масштабирование набора инструментов и инструкций
 
-| Feature | When to use it | What to expect |
+| Возможность | Когда использовать | Чего ожидать |
 | --- | --- | --- |
-| **Tool search** | Many tools available, but only a few relevant per request. Don't want all schemas in context upfront. | Claude searches the tool set and loads only relevant schemas. Tool definitions are appended, not swapped - preserves cache (see Caching below). |
-| **Skills** | Task-specific instructions Claude should load only when relevant. | Each skill is a folder with a `SKILL.md`. The skill's description sits in context by default; Claude reads the full file when the task calls for it. |
+| **Tool search** | Много доступных инструментов, но на запрос релевантны лишь несколько. Не хотите все схемы в контексте заранее. | Claude ищет в наборе инструментов и загружает только релевантные схемы. Определения инструментов добавляются, а не подменяются: кэш сохраняется (см. Кэширование ниже). |
+| **Skills** | Инструкции под задачу, которые Claude должен загружать только когда они релевантны. | Каждый skill это папка с `SKILL.md`. Описание skill лежит в контексте по умолчанию; Claude читает полный файл, когда задача этого требует. |
 
-Both patterns keep the fixed context small and load detail on demand.
+Оба паттерна держат фиксированный контекст небольшим и загружают детали по запросу.
 
 ---
 
-## Long-Running Agents: Managing Context
+## Долгоживущие агенты: управление контекстом
 
-| Pattern | When to use it | What to expect |
+| Паттерн | Когда использовать | Чего ожидать |
 | --- | --- | --- |
-| **Context editing** | Context grows stale over many turns (old tool results, completed thinking). | Tool results and thinking blocks are cleared based on configurable thresholds. Keeps the transcript lean without summarizing. |
-| **Compaction** | Conversation likely to reach or exceed the context window limit. | Earlier context is summarized into a compaction block server-side. See `SKILL.md` §Compaction for the critical `response.content` handling. |
-| **Memory** | State must persist across sessions (not just within one conversation). | Claude reads/writes files in a memory directory. Survives process restarts. |
+| **Context editing** | Контекст устаревает за много ходов (старые результаты инструментов, завершённый thinking). | Результаты инструментов и thinking blocks очищаются по настраиваемым порогам. Транскрипт остаётся компактным без суммаризации. |
+| **Compaction** | Разговор, вероятно, достигнет или превысит лимит окна контекста. | Более ранний контекст суммаризируется в блок compaction на сервере. Критическую обработку `response.content` см. в `SKILL.md` §Compaction. |
+| **Memory** | Состояние должно сохраняться между сессиями (не только внутри одного разговора). | Claude читает и пишет файлы в каталоге памяти. Переживает перезапуск процесса. |
 
-**Choosing between them:** Context editing and compaction operate within a session - editing prunes stale turns, compaction summarizes when you're near the limit. Memory is for cross-session persistence. Many long-running agents use all three.
+**Как выбирать:** context editing и compaction работают внутри сессии: editing обрезает устаревшие ходы, compaction суммаризирует, когда вы близко к лимиту. Memory для сохранения между сессиями. Многие долгоживущие агенты используют все три.
 
 ---
 
-## Caching for Agents
+## Кэширование для агентов
 
-**Read `prompt-caching.md` first.** It covers the prefix-match invariant, breakpoint placement, the silent-invalidator audit, and why changing tools or models mid-session breaks the cache. This section covers only the agent-specific workarounds for those constraints.
+**Сначала прочитайте `prompt-caching.md`.** Он покрывает инвариант совпадения префикса, расстановку breakpoint, аудит тихих инвалидаторов и почему смена инструментов или модели посередине сессии ломает кэш. Этот раздел покрывает только агентские обходы этих ограничений.
 
-| Constraint (from `prompt-caching.md`) | Agent-specific workaround |
+| Ограничение (из `prompt-caching.md`) | Обход, специфичный для агента |
 | --- | --- |
-| Editing the system prompt mid-session invalidates the cache. | Append a `{"role": "system", ...}` message to `messages[]` instead (no beta header; on supporting models - see `prompt-caching.md` § Mid-conversation system messages). The cached prefix stays intact, and the model treats it as an operator-authority instruction rather than user text. On models that don't support it, fall back to a `<system-reminder>` text block in the user turn. |
-| Switching models mid-session invalidates the cache. | Spawn a **subagent** with the cheaper model for the sub-task; keep the main loop on one model. On Managed Agents that is a `multiagent` roster entry - see `managed-agents-multiagent.md`. |
-| Adding/removing tools mid-session invalidates the cache. | Use **tool search** for dynamic discovery - it appends tool schemas rather than swapping them, so the existing prefix is preserved. |
+| Правка system prompt посередине сессии инвалидирует кэш. | Вместо этого добавьте сообщение `{"role": "system", ...}` в `messages[]` (без beta-заголовка; на поддерживающих моделях: см. `prompt-caching.md` § Mid-conversation system messages). Кэшированный префикс остаётся целым, и модель считает это инструкцией с полномочиями оператора, а не пользовательским текстом. На моделях, которые это не поддерживают, откатитесь к текстовому блоку `<system-reminder>` в ходе user. |
+| Смена модели посередине сессии инвалидирует кэш. | Запустите **субагента** с более дешёвой моделью для подзадачи; основной цикл держите на одной модели. На Managed Agents это запись состава `multiagent`: см. `managed-agents-multiagent.md`. |
+| Добавление или удаление инструментов посередине сессии инвалидирует кэш. | Используйте **tool search** для динамического обнаружения: он добавляет схемы инструментов, а не подменяет их, поэтому существующий префикс сохраняется. |
 
-For multi-turn breakpoint placement, use the combination in `prompt-caching.md` § Automatic vs explicit breakpoints: one explicit breakpoint on the static system prefix plus top-level automatic caching for the conversation tail (where automatic caching is available).
+Для расстановки breakpoint на нескольких ходах используйте комбинацию из `prompt-caching.md` § Automatic vs explicit breakpoints: один явный breakpoint на статическом системном префиксе плюс верхнеуровневое автоматическое кэширование для хвоста разговора (где автоматическое кэширование доступно).
 
 ---
 
-For live documentation on any of these features, see `live-sources.md`.
+Живую документацию по любой из этих возможностей см. в `live-sources.md`.

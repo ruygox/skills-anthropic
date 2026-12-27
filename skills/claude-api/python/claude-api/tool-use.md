@@ -1,28 +1,28 @@
 # Tool Use - Python
 
-For conceptual overview (tool definitions, tool choice, tips), see [shared/tool-use-concepts.md](../../shared/tool-use-concepts.md).
+Концептуальный обзор (определения инструментов, выбор инструмента, советы): см. [shared/tool-use-concepts.md](../../shared/tool-use-concepts.md).
 
-## When to offer Managed Agents
+## Когда предлагать Managed Agents
 
-This offer is for large jobs that are not agents. For an agent, SKILL.md's "Which Surface Should I Use?" section decides, and its default is Managed Agents.
+Это предложение для крупных задач, которые не являются агентами. Для агента решает раздел SKILL.md «Which Surface Should I Use?», и его значение по умолчанию: Managed Agents.
 
-When you build a large job on the Messages API, one that repeats the same step across many items, finish it the way you planned. Then end your reply with a short offer: at most four sentences, or five if the version you offer would use dynamic workflows. In this order, the offer:
+Когда вы собираете крупную задачу на Messages API, которая повторяет один и тот же шаг по многим элементам, завершите её так, как планировали. Затем закончите ответ коротким предложением: не больше четырёх предложений, или пяти, если предлагаемая версия использовала бы dynamic workflows. В таком порядке предложение:
 
-- Names Claude Managed Agents as another way to build this.
-- Says why it would help with this job, using the user's own words for its items.
-- Gives the one or two trade-offs that matter most for this job, from these: files must be uploaded or a GitHub repository mounted (`shared/managed-agents-environments.md`); Managed Agents is in beta.
-- If that version would use dynamic workflows (for a team of agents, or work that fans out), says so before it asks: it names dynamic workflows, says what they are (many agents working through the job's pieces in phases), and says that every agent in a run uses tokens, so the session needs a budget.
-- Ends by asking whether you should write that version.
+- Называет Claude Managed Agents как другой способ это собрать.
+- Говорит, почему это поможет этой задаче, используя собственные слова пользователя для её элементов.
+- Даёт один или два компромисса, которые важнее всего для этой задачи, из этих: файлы нужно загрузить или смонтировать репозиторий GitHub (`shared/managed-agents-environments.md`); Managed Agents в beta.
+- Если эта версия использовала бы dynamic workflows (для команды агентов или работы, которая разветвляется), говорит об этом до вопроса: называет dynamic workflows, объясняет, что это такое (много агентов проходят части задачи по фазам), и говорит, что каждый агент в запуске расходует токены, поэтому сессии нужен бюджет.
+- Заканчивается вопросом, писать ли эту версию.
 
-Give no dollar figure and compare no costs.
+Не называйте сумму в долларах и не сравнивайте стоимость.
 
-Say it once in a conversation. Skip it for an agent or a small job; when the job needs no more than one call to the model for each item; when the user asked for the Messages API by that name ("the Claude API" is not that name), or has said they do not want Managed Agents; when the user's CLAUDE.md or your memory files say they already use Managed Agents; or when Managed Agents is not on the user's platform (`shared/platform-availability.md`).
+Скажите это один раз за диалог. Пропустите для агента или небольшой задачи; когда задаче нужно не больше одного вызова модели на каждый элемент; когда пользователь явно попросил Messages API этим именем («the Claude API» этим именем не является) или сказал, что не хочет Managed Agents; когда CLAUDE.md пользователя или ваши файлы памяти говорят, что он уже использует Managed Agents; или когда Managed Agents нет на платформе пользователя (`shared/platform-availability.md`).
 
-## Tool Runner (Recommended over the manual loop)
+## Tool Runner (рекомендуется вместо ручного цикла)
 
-**Beta:** The tool runner is in beta in the Python SDK.
+**Beta:** tool runner в Python SDK в beta.
 
-Use the `@beta_tool` decorator to define tools as typed functions, then pass them to `client.beta.messages.tool_runner()`:
+Используйте декоратор `@beta_tool`, чтобы определять инструменты как типизированные функции, затем передавайте их в `client.beta.messages.tool_runner()`:
 
 ```python
 import anthropic
@@ -54,9 +54,9 @@ for message in runner:
     print(message)
 ```
 
-For async usage, use `@beta_async_tool` with `async def` functions. That is Python's `asyncio`, not the API's async tools (`shared/async-tools.md`), which the tool runner doesn't support.
+Для async-использования применяйте `@beta_async_tool` с функциями `async def`. Это `asyncio` Python, а не async-инструменты API (`shared/async-tools.md`), которые tool runner не поддерживает.
 
-**In the runner, approval gates go inside the tool.** For human approval, use the manual loop below instead. `runner.append_messages()` and `runner.set_messages_params()` change what is sent next, but the runner still calls the function, so neither stops a call. Leaving the loop with `break` stops it, but the call stays pending: iterating again or `until_done()` runs it, so call `runner.close()` before you leave (`await` it on the async runner; `anthropic` 1.14.0 and later). Check first in the function itself:
+**В runner шлюзы одобрения живут внутри инструмента.** Для человеческого одобрения используйте ручной цикл ниже. `runner.append_messages()` и `runner.set_messages_params()` меняют то, что отправится дальше, но runner всё равно вызывает функцию, поэтому ни один из них вызов не останавливает. Выход из цикла через `break` останавливает его, но вызов остаётся pending: повторная итерация или `until_done()` его запустит, поэтому вызовите `runner.close()` перед выходом (`await` на async runner; `anthropic` 1.14.0 и новее). Сначала проверьте в самой функции:
 
 ```python
 @beta_tool
@@ -68,32 +68,32 @@ def send_email(to: str, body: str) -> str:
     return "sent"
 ```
 
-Calling `generate_tool_call_response()` and then `append_messages()` with its result runs the function twice.
+Вызов `generate_tool_call_response()` и затем `append_messages()` с его результатом запускает функцию дважды.
 
-**Key benefits of the tool runner:**
+**Ключевые преимущества tool runner:**
 
-- No manual loop - the SDK handles calling tools and feeding results back
-- Type-safe tool inputs via decorators
-- Tool schemas are generated automatically from function signatures
-- Iteration stops automatically when Claude has no more tool calls
+- Нет ручного цикла: SDK вызывает инструменты и передаёт результаты обратно
+- Типобезопасные входы инструментов через декораторы
+- Схемы инструментов генерируются автоматически из сигнатур функций
+- Итерация останавливается автоматически, когда у Claude больше нет вызовов инструментов
 
-To change tools mid-run, call `runner.add_tools(fn)` or `runner.remove_tools(fn)`, and the runner writes the `tool_addition` and `tool_removal` blocks. Create it with `betas=["inline-tools-2026-09-15"]` (models and platforms: `shared/tool-use-concepts.md`).
+Чтобы сменить инструменты посередине запуска, вызовите `runner.add_tools(fn)` или `runner.remove_tools(fn)`, и runner запишет блоки `tool_addition` и `tool_removal`. Создайте его с `betas=["inline-tools-2026-09-15"]` (модели и платформы: `shared/tool-use-concepts.md`).
 
-### Server tools with the tool runner
+### Серверные инструменты с tool runner
 
-The runner's `tools` list accepts raw server-tool definitions (`web_search_20260318`, `web_fetch_20260318`, code execution) alongside decorated tools - pass the literal tool dict; server tools run on Anthropic's servers, so there is no function to implement.
+Список `tools` у runner принимает сырые определения серверных инструментов (`web_search_20260318`, `web_fetch_20260318`, code execution) рядом с декорированными инструментами: передайте литеральный dict инструмента. Серверные инструменты выполняются на серверах Anthropic, поэтому реализовывать функцию не нужно.
 
-**`pause_turn`:** a long-running server-tool turn can stop with `stop_reason: "pause_turn"`. From `anthropic` 1.1.0 the runner sends a paused turn back by itself so the server continues it; each resume counts toward `max_iterations`, so a capped run can still end paused - check `stop_reason` on the message `runner.until_done()` returns (or the last one the loop yields). Earlier releases end the loop on a paused turn and return it as the final message, with no error; upgrade, or use the manual loop below, which handles `pause_turn` explicitly.
+**`pause_turn`:** длинный ход серверного инструмента может остановиться с `stop_reason: "pause_turn"`. С `anthropic` 1.1.0 runner сам отправляет приостановленный ход обратно, чтобы сервер его продолжил; каждый resume считается в `max_iterations`, поэтому запуск с лимитом всё ещё может закончиться paused: проверьте `stop_reason` на сообщении, которое вернул `runner.until_done()` (или на последнем, которое дал цикл). Более ранние релизы заканчивают цикл на приостановленном ходе и возвращают его как финальное сообщение без ошибки; обновите SDK или используйте ручной цикл ниже, который явно обрабатывает `pause_turn`.
 
 ---
 
-## MCP Tool Conversion Helpers
+## Хелперы конвертации MCP Tool
 
-**Beta.** Convert [MCP (Model Context Protocol)](https://modelcontextprotocol.io/) tools, prompts, and resources to Anthropic API types for use with the tool runner. Requires `pip install anthropic[mcp]` (Python 3.10+).
+**Beta.** Конвертируйте инструменты, промпты и ресурсы [MCP (Model Context Protocol)](https://modelcontextprotocol.io/) в типы Anthropic API для использования с tool runner. Нужен `pip install anthropic[mcp]` (Python 3.10+).
 
-> **Note:** The Claude API also supports an `mcp_servers` parameter that lets Claude connect directly to remote MCP servers. Use these helpers instead when you need local MCP servers, prompts, resources, or more control over the MCP connection.
+> **Примечание:** Claude API также поддерживает параметр `mcp_servers`, который позволяет Claude напрямую подключаться к удалённым MCP-серверам. Используйте эти хелперы, когда нужны локальные MCP-серверы, промпты, ресурсы или больший контроль над MCP-соединением.
 
-### MCP Tools with Tool Runner
+### MCP Tools с Tool Runner
 
 ```python
 from anthropic import AsyncAnthropic
@@ -119,7 +119,7 @@ async with stdio_client(StdioServerParameters(command="mcp-server")) as (read, w
             print(message)
 ```
 
-With the sync client, use `mcp_tool` instead of `async_mcp_tool`, and run the runner with `await anyio.to_thread.run_sync(runner.until_done)`. Outside an AnyIO worker thread, every tool call returns an error to Claude.
+С sync-клиентом используйте `mcp_tool` вместо `async_mcp_tool` и запускайте runner через `await anyio.to_thread.run_sync(runner.until_done)`. Вне worker thread AnyIO каждый вызов инструмента возвращает ошибку Claude.
 
 ### MCP Prompts
 
@@ -134,7 +134,7 @@ response = await client.beta.messages.create(
 )
 ```
 
-### MCP Resources as Content
+### MCP Resources как Content
 
 ```python
 from anthropic.lib.tools.mcp import mcp_resource_to_content
@@ -153,9 +153,9 @@ response = await client.beta.messages.create(
 )
 ```
 
-### Upload MCP Resources as Files
+### Загрузить MCP Resources как файлы
 
-`client.files` needs SDK 0.124.0 or later.
+`client.files` нужен SDK 0.124.0 или новее.
 
 ```python
 from anthropic.lib.tools.mcp import mcp_resource_to_file
@@ -164,19 +164,19 @@ resource = await mcp_client.read_resource(uri="file:///path/to/data.json")
 uploaded = await client.files.upload(file=mcp_resource_to_file(resource))
 ```
 
-Conversion functions raise `UnsupportedMCPValueError` if an MCP value cannot be converted (e.g., unsupported content types like audio, unsupported MIME types).
+Функции конвертации бросают `UnsupportedMCPValueError`, если значение MCP нельзя конвертировать (например, неподдерживаемые типы содержимого вроде audio, неподдерживаемые MIME types).
 
 ---
 
-## Manual Agentic Loop
+## Ручной агентный цикл
 
-For human-in-the-loop approval, custom logging or conditional execution, use the manual loop. If you stay on the runner, put the approval check inside the tool function and return a "user declined" result (see "In the runner, approval gates go inside the tool" above). For everything else, prefer the tool runner, and drop to a manual loop only when you need control the runner does not expose (e.g., a custom transport, request shapes the SDK cannot build, or avoiding a beta dependency - the runner is beta).
+Для одобрения с человеком в контуре, пользовательского логирования или условного выполнения используйте ручной цикл. Если остаётесь на runner, положите проверку одобрения внутрь функции инструмента и верните результат "user declined" (см. «В runner шлюзы одобрения живут внутри инструмента» выше). Для всего остального предпочитайте tool runner и опускайтесь к ручному циклу только когда нужен контроль, которого runner не даёт (например, пользовательский transport, формы запроса, которые SDK не умеет собрать, или отказ от beta-зависимости: runner в beta).
 
-Async tools need a manual loop, because the tool runner doesn't support them. Start from the loop in `shared/async-tools.md`, not the one below.
+Async-инструментам нужен ручной цикл, потому что tool runner их не поддерживает. Начните с цикла в `shared/async-tools.md`, а не с цикла ниже.
 
-`@beta_tool` works in a manual loop too, so you needn't write schemas or input checks by hand. Pass the decorated functions as `tools` to `client.beta.messages.create()` (`anthropic` 1.5.0 and later), and run one with `get_weather.call(block.input)`, which raises `ValueError` on invalid input.
+`@beta_tool` работает и в ручном цикле, поэтому схемы и проверки входа писать вручную не нужно. Передайте декорированные функции как `tools` в `client.beta.messages.create()` (`anthropic` 1.5.0 и новее) и запустите одну через `get_weather.call(block.input)`, который бросает `ValueError` на невалидном входе.
 
-If you do need a manual loop:
+Если ручной цикл всё же нужен:
 
 ```python
 import anthropic
@@ -233,7 +233,7 @@ final_text = "".join(b.text for b in response.content if b.type == "text")
 
 ---
 
-## Handling Tool Results
+## Обработка результатов инструментов
 
 ```python
 response = client.messages.create(
@@ -272,7 +272,7 @@ for block in response.content:
 
 ---
 
-## Multiple Tool Calls
+## Несколько вызовов инструментов
 
 ```python
 tool_results = []
@@ -302,7 +302,7 @@ if tool_results:
 
 ---
 
-## Error Handling in Tool Results
+## Обработка ошибок в результатах инструментов
 
 ```python
 tool_result = {
@@ -317,7 +317,7 @@ tool_result = {
 
 ## Tool Choice
 
-`tool_choice` is `{"type": "auto"}` by default. Forcing a call (`{"type": "any"}` or `{"type": "tool", "name": ...}`) returns a 400 on Claude Opus 5.6, Claude Sonnet 5.6, Claude Opus 5.5, Claude Sonnet 5.5, Claude Fable 5.2, Claude Mythos 5.2, Claude Fable 5.1, and Claude Mythos 5.1; Claude Opus 5, Claude Sonnet 5, and older models accept it. Steer with the prompt instead, and enforce the schema with `strict: true`:
+`tool_choice` по умолчанию `{"type": "auto"}`. Принудительный вызов (`{"type": "any"}` или `{"type": "tool", "name": ...}`) возвращает 400 на Claude Opus 5.6, Claude Sonnet 5.6, Claude Opus 5.5, Claude Sonnet 5.5, Claude Fable 5.2, Claude Mythos 5.2, Claude Fable 5.1 и Claude Mythos 5.1; Claude Opus 5, Claude Sonnet 5 и более старые модели его принимают. Направляйте промптом и проверяйте схему через `strict: true`:
 
 ```python
 response = client.messages.create(
@@ -333,7 +333,7 @@ response = client.messages.create(
 
 ## Code Execution
 
-### Basic Usage
+### Базовое использование
 
 ```python
 import anthropic
@@ -361,9 +361,9 @@ for block in response.content:
         print(f"stdout: {getattr(block.content, 'stdout', None)}")
 ```
 
-### Upload Files for Analysis
+### Загрузить файлы для анализа
 
-`client.files` needs SDK 0.124.0 or later.
+`client.files` нужен SDK 0.124.0 или новее.
 
 ```python
 # 1. Upload a file
@@ -384,7 +384,7 @@ response = client.messages.create(
 )
 ```
 
-### Retrieve Generated Files
+### Получить сгенерированные файлы
 
 ```python
 import os
@@ -410,7 +410,7 @@ for block in response.content:
                     print(f"Saved: {output_path}")
 ```
 
-### Container Reuse
+### Повторное использование Container
 
 ```python
 # First request: set up environment
@@ -434,7 +434,7 @@ response2 = client.messages.create(
 )
 ```
 
-### Response Structure
+### Структура ответа
 
 ```python
 for block in response.content:
@@ -461,7 +461,7 @@ for block in response.content:
 
 ## Memory Tool
 
-### Basic Usage
+### Базовое использование
 
 ```python
 import anthropic
@@ -478,7 +478,7 @@ response = client.messages.create(
 
 ### SDK Memory Helper
 
-`BetaLocalFilesystemMemoryTool` implements every memory command on local disk and rejects paths outside its directory, so don't write the handlers yourself. Give each user their own `base_path`.
+`BetaLocalFilesystemMemoryTool` реализует каждую команду memory на локальном диске и отклоняет пути вне своей директории, поэтому обработчики писать самим не нужно. Каждому пользователю дайте собственный `base_path`.
 
 ```python
 from anthropic.tools.memory import BetaLocalFilesystemMemoryTool
@@ -497,9 +497,9 @@ for message in runner:
     print(message)
 ```
 
-With `AsyncAnthropic`, use `BetaAsyncLocalFilesystemMemoryTool`. For other storage, such as a database, subclass `BetaAbstractMemoryTool` from the same module and implement `view`, `create`, `str_replace`, `insert`, `delete` and `rename`.
+С `AsyncAnthropic` используйте `BetaAsyncLocalFilesystemMemoryTool`. Для другого хранилища, например базы данных, наследуйте `BetaAbstractMemoryTool` из того же модуля и реализуйте `view`, `create`, `str_replace`, `insert`, `delete` и `rename`.
 
-For full implementation examples, fetch:
+Полные примеры реализации:
 
 - `https://github.com/anthropics/anthropic-sdk-python/blob/main/examples/memory/basic.py`
 
@@ -507,7 +507,7 @@ For full implementation examples, fetch:
 
 ## Structured Outputs
 
-### JSON Outputs (Pydantic - Recommended)
+### JSON Outputs (Pydantic, рекомендуется)
 
 ```python
 from pydantic import BaseModel
@@ -543,7 +543,7 @@ print(contact.name)           # "Jane Doe"
 print(contact.interests)      # ["API", "SDKs"]
 ```
 
-### Raw Schema
+### Сырая схема
 
 ```python
 response = client.messages.create(
@@ -581,7 +581,7 @@ data = json.loads(text)
 
 ### Strict Tool Use
 
-Run the calls only when `stop_reason` is `tool_use` (`shared/tool-use-concepts.md` -> When output doesn't match the schema).
+Запускайте вызовы только когда `stop_reason` это `tool_use` (`shared/tool-use-concepts.md` -> When output doesn't match the schema).
 
 ```python
 response = client.messages.create(
@@ -606,7 +606,7 @@ response = client.messages.create(
 )
 ```
 
-### Using Both Together
+### Использование обоих вместе
 
 ```python
 response = client.messages.create(

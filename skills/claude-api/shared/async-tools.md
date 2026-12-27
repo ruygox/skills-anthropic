@@ -1,31 +1,31 @@
 # Async Tools
 
-With async tools on the Messages API, your application answers a slow tool call right away, and Claude keeps working. You send the tool's result when it's ready. Use them for custom tools that take minutes, such as a test run, a build, or a job on another system. While the tool runs, Claude can call your other tools, tell the user what's happening, and answer the user's next message ("Show Claude's text to the user" below). Without async tools, Claude gets none of a turn's tool results until the slowest call returns. For a tool that returns in seconds, an ordinary result is simpler because sending the result later usually costs another request and a response.
+С async tools на Messages API ваше приложение сразу отвечает на медленный вызов инструмента, и Claude продолжает работать. Результат инструмента вы отправляете, когда он готов. Используйте их для кастомных инструментов, которые занимают минуты, например прогон тестов, сборка или задача в другой системе. Пока инструмент работает, Claude может вызывать другие ваши инструменты, говорить пользователю, что происходит, и отвечать на следующее сообщение пользователя ("Покажите текст Claude пользователю" ниже). Без async tools Claude не получает ни одного результата инструментов хода, пока не вернётся самый медленный вызов. Для инструмента, который возвращается за секунды, обычный результат проще, потому что отправка результата позже обычно стоит ещё одного запроса и ответа.
 
-To make a call async, answer it with a `tool_result` block whose `status` is `"running"` and send another `tool_result` block for the same call later. Nothing in the tool's definition changes. You also have to declare the wait tool in `tools` ("Declare the wait tool" below). Claude calls it when it has nothing else to do or say until a result arrives. Your application answers that call, so the waiting happens on your side.
+Чтобы сделать вызов async, ответьте на него блоком `tool_result`, чей `status` это `"running"`, и позже отправьте другой блок `tool_result` для того же вызова. В определении инструмента ничего не меняется. Также нужно объявить wait tool в `tools` ("Объявите wait tool" ниже). Claude вызывает его, когда ему нечего больше делать или сказать, пока не придёт результат. Ваше приложение отвечает на тот вызов, поэтому ожидание происходит на вашей стороне.
 
-Async tools need no beta header of their own. Availability: `shared/platform-availability.md`. The feature is unrelated to async functions in your code, such as Python's `@beta_async_tool` and `AsyncAnthropic`.
+Async tools не нужен собственный beta-заголовок. Доступность: `shared/platform-availability.md`. Функция не связана с async-функциями в вашем коде, такими как Python `@beta_async_tool` и `AsyncAnthropic`.
 
-## How async tools work
+## Как работают async tools
 
-In this example, a coding agent has a `run_tests` tool that takes 4 minutes. The conversation needs three requests:
+В этом примере у coding-агента есть инструмент `run_tests`, который занимает 4 минуты. Разговору нужны три запроса:
 
-| Request | What your application adds to `messages` | How Claude responds |
+| Запрос | Что ваше приложение добавляет в `messages` | Как отвечает Claude |
 | --- | --- | --- |
-| 1 | The user's task | Calls `run_tests` |
-| 2 | Right away, a result for `run_tests` with `status: "running"` | Says that the tests are running and then calls `wait` |
-| 3 | When the tests finish 4 minutes later, a result for `wait` and a second result for `run_tests` that has the outcome | Reports which test failed |
+| 1 | Задача пользователя | Вызывает `run_tests` |
+| 2 | Сразу результат для `run_tests` с `status: "running"` | Говорит, что тесты выполняются, затем вызывает `wait` |
+| 3 | Когда тесты заканчиваются через 4 минуты, результат для `wait` и второй результат для `run_tests` с исходом | Сообщает, какой тест упал |
 
-Between requests 2 and 3, no request is open. Your application leaves the `wait` call unanswered until the tests finish.
+Между запросами 2 и 3 ни один запрос не открыт. Ваше приложение оставляет вызов `wait` без ответа, пока тесты не закончатся.
 
-The response to request 2 can take two other forms:
+Ответ на запрос 2 может принять две другие формы:
 
-- **Claude has other work.** It calls other tools instead of `wait`, and you answer those calls as usual. Once the tests finish, their result goes in the next message that you send.
-- **Claude ends its turn.** It has something to tell the user, so it says it and calls no tool. That's normal, and it doesn't end the work. When the tests finish, you send their result in a new `user` message: see "Continue after Claude ends its turn" below.
+- **У Claude есть другая работа.** Он вызывает другие инструменты вместо `wait`, и вы отвечаете на те вызовы как обычно. Как только тесты закончатся, их результат идёт в следующее сообщение, которое вы отправите.
+- **Claude заканчивает ход.** Ему есть что сказать пользователю, поэтому он это говорит и не вызывает инструмент. Это нормально и не заканчивает работу. Когда тесты закончатся, вы отправляете их результат в новом сообщении `user`: см. "Продолжите после того, как Claude закончил ход" ниже.
 
-The API keeps no connection open during a wait, measures no timeout, and doesn't report which calls are running. It reads a call's state only from the conversation. Your application runs the work, keeps track of the running calls, does the waiting, and sends each result when it's ready.
+API не держит соединение открытым во время ожидания, не измеряет timeout и не сообщает, какие вызовы выполняются. Состояние вызова он читает только из разговора. Ваше приложение выполняет работу, отслеживает выполняющиеся вызовы, делает ожидание и отправляет каждый результат, когда он готов.
 
-This is the body of request 3. Request 2 has the same `tools` and the first three messages:
+Это тело запроса 3. У запроса 2 те же `tools` и первые три сообщения:
 
 ```json
 {
@@ -59,126 +59,126 @@ This is the body of request 3. Request 2 has the same `tools` and the first thre
 }
 ```
 
-Results differ in two ways: when you send them and whether they end the call. This file uses these terms:
+Результаты различаются двумя способами: когда вы их отправляете и заканчивают ли они вызов. Этот файл использует эти термины:
 
-- The **first result** of a call is the one in the `user` message right after the call. A **late result** is any later result for the same call.
-- A **running result** is a `tool_result` block with `status: "running"`, and it leaves the call open. A **final result** is any other `tool_result` block, and it ends the call.
-- An **async call** is a call whose first result is a running result. It's **running** until its final result is in `messages`.
-- A **progress update** is a late result that is a running result.
+- **Первый результат** вызова это тот, что в сообщении `user` сразу после вызова. **Поздний результат** это любой более поздний результат того же вызова.
+- **Running-результат** это блок `tool_result` с `status: "running"`, и он оставляет вызов открытым. **Финальный результат** это любой другой блок `tool_result`, и он заканчивает вызов.
+- **Async-вызов** это вызов, чей первый результат это running-результат. Он **выполняется**, пока его финальный результат не окажется в `messages`.
+- **Обновление прогресса** это поздний результат, который является running-результатом.
 
-## Before you write code
+## Прежде чем писать код
 
-- Write the tool loop yourself and call the Messages API directly. The SDK's tool runner doesn't support async tools: it answers a wait call with its error for an unknown tool, such as `Error: Tool 'wait' not found`. A tool function also can't return a running result.
-- Don't end the loop when Claude ends its turn while a call is running, whether the loop tests for `end_turn` or runs `while stop_reason == "tool_use"`. Wait for the result and send it ("Continue after Claude ends its turn" below).
-- Raise the client's retries, as the loop below does with `max_retries=10` (the SDK table under it has the other SDKs). With the SDK's default of 2, a short API overload can end the loop within seconds, and the loop's `finally` block then stops the work that's still running.
-- The model must support async tools. Claude Opus 4.8 and newer models do: `claude-fable-5-2`, `claude-mythos-5-2`, `claude-fable-5-1`, `claude-mythos-5-1`, `claude-fable-5`, `claude-mythos-5`, `claude-opus-5-6`, `claude-opus-5-5`, `claude-opus-5`, `claude-opus-4-8`, `claude-sonnet-5-6`, `claude-sonnet-5-5`, `claude-sonnet-5`, `claude-haiku-5-5`. On an older model, a request with the wait tool, a running result, or a late result returns a 400 error. On the Claude API, to check a model in code before you send a request, read its `capabilities.async_tools.supported` value from the Models API. Do that for a model that's newer than this list.
-- Use the latest version of the SDK, which has the types for `status` and the wait tool. If the installed SDK lacks the types, ask the user before upgrading it (an upgrade across a major version or to a new API version goes through this skill's `upgrade` or `api-version` subcommand).
-- A call can be async only if its tool is a custom tool that the request defines. These calls can't be async: a call to a server tool or to a tool of the MCP connector; a call to an Anthropic-schema client tool, such as the bash, text editor, memory, or computer use tool; a call to the wait tool; a call that Claude's code made (programmatic tool calling); a call whose tool the request no longer defines; a call whose result has `tool_reference` blocks, as in custom tool search (once the tool has finished, answer it with one final result that has only those blocks). If your agent runs slow commands through an Anthropic-schema client tool, such as the bash tool, give it a custom tool for them.
-- Async tools aren't available with batch processing or compaction on demand. The `thread` field, server tools, the MCP connector, programmatic tool calling and server-side fallback have limits. See "Use with other features" below.
-- Read "Handle tool output safely" below before you build. That matters most if a tool takes a risky step, such as a deploy or a payment.
-- Async tools aren't available to an organization with HIPAA readiness enabled: a request with the wait tool, a running result, or a late result returns a 400 error. For Zero Data Retention, see the feature eligibility table on the API and data retention docs page (URL under "Docs" below).
+- Пишите цикл инструментов сами и вызывайте Messages API напрямую. Tool runner SDK async tools не поддерживает: он отвечает на вызов wait своей ошибкой неизвестного инструмента, например `Error: Tool 'wait' not found`. Функция инструмента также не может вернуть running-результат.
+- Не заканчивайте цикл, когда Claude заканчивает ход, пока вызов выполняется, проверяет ли цикл `end_turn` или крутится `while stop_reason == "tool_use"`. Дождитесь результата и отправьте его ("Продолжите после того, как Claude закончил ход" ниже).
+- Поднимите retries клиента, как делает цикл ниже с `max_retries=10` (таблица SDK под ним содержит остальные SDK). С default SDK 2 короткая перегрузка API может закончить цикл за секунды, и блок `finally` цикла затем остановит всё ещё выполняющуюся работу.
+- Модель должна поддерживать async tools. Claude Opus 4.8 и более новые модели поддерживают: `claude-fable-5-2`, `claude-mythos-5-2`, `claude-fable-5-1`, `claude-mythos-5-1`, `claude-fable-5`, `claude-mythos-5`, `claude-opus-5-6`, `claude-opus-5-5`, `claude-opus-5`, `claude-opus-4-8`, `claude-sonnet-5-6`, `claude-sonnet-5-5`, `claude-sonnet-5`, `claude-haiku-5-5`. На более старой модели запрос с wait tool, running-результатом или поздним результатом возвращает ошибку 400. На Claude API, чтобы проверить модель в коде до отправки запроса, прочитайте её значение `capabilities.async_tools.supported` из Models API. Сделайте это для модели, которая новее этого списка.
+- Используйте последнюю версию SDK, в которой есть типы для `status` и wait tool. Если в установленном SDK нет типов, спросите пользователя до обновления (обновление через мажорную версию или на новую версию API идёт через подкоманду `upgrade` или `api-version` этого skill).
+- Вызов может быть async, только если его инструмент это кастомный инструмент, который определяет запрос. Эти вызовы не могут быть async: вызов server tool или инструмента коннектора MCP; вызов клиентского инструмента Anthropic-schema, такого как bash, text editor, memory или computer use tool; вызов wait tool; вызов, который сделал код Claude (programmatic tool calling); вызов, чей инструмент запрос больше не определяет; вызов, чей результат имеет блоки `tool_reference`, как в custom tool search (когда инструмент закончил, ответьте одним финальным результатом, в котором только эти блоки). Если ваш агент запускает медленные команды через клиентский инструмент Anthropic-schema, такой как bash tool, дайте ему для них кастомный инструмент.
+- Async tools недоступны с batch processing или compaction on demand. У поля `thread`, server tools, коннектора MCP, programmatic tool calling и server-side fallback есть лимиты. См. "Использование с другими функциями" ниже.
+- Прочитайте "Безопасно обрабатывайте вывод инструментов" ниже, прежде чем собирать. Это важнее всего, если инструмент делает рискованный шаг, такой как deploy или платёж.
+- Async tools недоступны организации с включённой HIPAA readiness: запрос с wait tool, running-результатом или поздним результатом возвращает ошибку 400. Для Zero Data Retention см. таблицу eligibility функций на странице документации API and data retention (URL под "Документация" ниже).
 
-## Declare the wait tool
+## Объявите wait tool
 
-The wait tool gives Claude a way to wait when it has nothing else to do or say until a result arrives. Without it, Claude could only check on the work again and again or end its turn with nothing to say. When Claude has something to say, such as a report or an answer to the user, it can say it and end its turn. See "Continue after Claude ends its turn" below.
+Wait tool даёт Claude способ ждать, когда ему нечего больше делать или сказать, пока не придёт результат. Без него Claude мог бы только снова и снова проверять работу или закончить ход, ничего не сказав. Когда Claude есть что сказать, например отчёт или ответ пользователю, он может это сказать и закончить ход. См. "Продолжите после того, как Claude закончил ход" ниже.
 
-Add the wait tool to `tools` on the first request of the conversation and keep it on every later request that sends `tools`:
+Добавьте wait tool в `tools` на первом запросе разговора и держите его на каждом более позднем запросе, который отправляет `tools`:
 
 ```json
 { "type": "wait_20261101", "name": "wait", "max_wait_seconds": 600 }
 ```
 
-A request whose `messages` contain a running result or a late result must have an entry for the wait tool. This applies even after every call has ended. Adding the entry later changes `tools`, which invalidates the prompt cache and can affect earlier thinking blocks ("Use with other features" below).
+Запрос, чьи `messages` содержат running-результат или поздний результат, должен иметь запись wait tool. Это применяется даже после того, как каждый вызов закончился. Добавление записи позже меняет `tools`, что инвалидирует кэш промпта и может затронуть более ранние блоки thinking ("Использование с другими функциями" ниже).
 
-`type` is always `wait_20261101`, and `name` is always `wait`. `max_wait_seconds` is optional: the longest that one wait can last, as an integer number of seconds from `1` to `86400`. The API tells Claude the value of `max_wait_seconds` and doesn't enforce it, so your application applies the limit. `cache_control` is optional, as on any tool. Of the other optional tool properties, such as `strict`, `defer_loading`, `allowed_callers` and `eager_input_streaming`, the wait tool accepts none, and the API returns a 400 error for any of them.
+`type` всегда `wait_20261101`, а `name` всегда `wait`. `max_wait_seconds` опционален: самое долгое, что может длиться одно ожидание, целое число секунд от `1` до `86400`. API сообщает Claude значение `max_wait_seconds` и его не применяет, поэтому лимит применяет ваше приложение. `cache_control` опционален, как на любом инструменте. Из других опциональных свойств инструмента, таких как `strict`, `defer_loading`, `allowed_callers` и `eager_input_streaming`, wait tool не принимает ни одного, и API возвращает ошибку 400 для любого из них.
 
-With the wait tool in `tools`, Claude can call `wait` in any response even when no call is running. Your application has to answer wait calls.
+С wait tool в `tools` Claude может вызвать `wait` в любом ответе, даже когда ни один вызов не выполняется. Ваше приложение должно отвечать на вызовы wait.
 
-A custom tool named `wait` doesn't count as the wait tool, and `tools` can't have both. Give such a tool another name.
+Кастомный инструмент с именем `wait` не считается wait tool, и в `tools` не может быть обоих. Дайте такому инструменту другое имя.
 
-## Answer a call with a running result
+## Ответьте на вызов running-результатом
 
-Claude keeps working while a call runs. It can call a risky tool, such as a deploy or a payment, before an approval or a check has passed. If a step needs one of those first, enforce that in your own code and don't rely on Claude's reading of a tool result. See "Handle tool output safely" below.
+Claude продолжает работать, пока вызов выполняется. Он может вызвать рискованный инструмент, такой как deploy или платёж, до того как пройдёт одобрение или проверка. Если шагу нужно что-то из этого сначала, применяйте это в собственном коде и не полагайтесь на то, как Claude прочитает результат инструмента. См. "Безопасно обрабатывайте вывод инструментов" ниже.
 
-To make a call async, send a running result as its first result, as in the third message of request 3 above. As usual, answer the response's other calls in the same message.
+Чтобы сделать вызов async, отправьте running-результат как его первый результат, как в третьем сообщении запроса 3 выше. Как обычно, ответьте на остальные вызовы ответа в том же сообщении.
 
-| `status` | Meaning |
+| `status` | Значение |
 | --- | --- |
-| `running` | The call is still running and accepts more results. |
-| `completed` | The call has ended. A block with neither `status` nor `is_error` means the same. |
-| `failed` | The call has ended with an error. It means the same as `is_error: true`. |
+| `running` | Вызов всё ещё выполняется и принимает больше результатов. |
+| `completed` | Вызов закончился. Блок без `status` и без `is_error` означает то же. |
+| `failed` | Вызов закончился с ошибкой. Это то же, что `is_error: true`. |
 
-- Whatever their values, a block can't have both `status` and `is_error` (`is_error: false` counts). As with `is_error: true`, the `content` of a `failed` result must be text and can't be empty.
-- Of the three `status` values, only `running` makes a call async. Whatever its `content` says, a first result with no `status` is a final result, so the call accepts no late results. The first result of any tool that your application runs can carry `completed` or `failed`, and such a call doesn't need the wait tool. In batch processing, a `tool_result` block can't have a `status` field at all.
-- In a running result's `content`, say that the work is still running. Include what identifies the work, such as a job ID. Claude needs that ID if another of your tools accepts one. For example, a tool might use it to cancel the work. With several calls running at once, repeat the ID in each late result. That can help Claude tell which call the output belongs to.
-- Keep a call's first running result short because content that reads like a final outcome can lead Claude to treat the call as finished. Send the work's output in late results. Leave text from sources outside your control out of that first result.
-- Nothing in a tool's definition marks it as async, so you choose for each call whether to answer it this way. For example, answer every call of a slow tool with a running result, answer with a running result only if the tool hasn't finished after a few seconds, or let Claude choose through a tool input of your own, such as `run_in_background`.
+- Каковы бы ни были их значения, у блока не может быть и `status`, и `is_error` (`is_error: false` считается). Как и при `is_error: true`, `content` результата `failed` должен быть текстом и не может быть пустым.
+- Из трёх значений `status` только `running` делает вызов async. Каково бы ни было его `content`, первый результат без `status` это финальный результат, поэтому вызов не принимает поздние результаты. Первый результат любого инструмента, который запускает ваше приложение, может нести `completed` или `failed`, и такому вызову wait tool не нужен. В batch processing у блока `tool_result` поля `status` вообще не может быть.
+- В `content` running-результата скажите, что работа всё ещё идёт. Включите то, что идентифицирует работу, например ID задачи. Этот ID нужен Claude, если другой ваш инструмент его принимает. Например, инструмент может использовать его, чтобы отменить работу. При нескольких одновременных вызовах повторяйте ID в каждом позднем результате. Это может помочь Claude понять, какому вызову принадлежит вывод.
+- Держите первый running-результат вызова коротким, потому что содержимое, которое читается как финальный исход, может заставить Claude считать вызов законченным. Отправляйте вывод работы в поздних результатах. Текст из источников вне вашего контроля оставляйте вне того первого результата.
+- Ничто в определении инструмента не помечает его как async, поэтому для каждого вызова вы выбираете, отвечать ли на него так. Например, отвечайте на каждый вызов медленного инструмента running-результатом, отвечайте running-результатом только если инструмент не закончил через несколько секунд, или дайте Claude выбрать через собственный input инструмента, такой как `run_in_background`.
 
-## Answer a wait call
+## Ответьте на вызов wait
 
-Claude calls the wait tool like any tool that your application runs. The response has a `stop_reason` of `tool_use` and a `tool_use` block:
+Claude вызывает wait tool как любой инструмент, который запускает ваше приложение. У ответа `stop_reason` `tool_use` и блок `tool_use`:
 
 ```json
 { "type": "tool_use", "id": "toolu_02", "name": "wait", "input": { "timeout_seconds": 120 } }
 ```
 
-`timeout_seconds` is optional. Claude sets it to limit this one wait, and the API doesn't act on it.
+`timeout_seconds` опционален. Claude задаёт его, чтобы ограничить это одно ожидание, и API на него не действует.
 
-You can hold a wait call, which means leaving it unanswered for a while. The response has already returned, so nothing stays open. First, decide whether to hold it:
+Вы можете удерживать вызов wait, что значит оставить его без ответа на какое-то время. Ответ уже вернулся, поэтому ничего не остаётся открытым. Сначала решите, удерживать ли его:
 
-- If no call is running, don't hold it: no result can arrive.
-- If the response also calls another tool, don't hold it. One message answers every call of a response, so holding would delay that tool's first result. That includes a server tool call or an MCP connector call with no result ("With server tools in the request" below).
-- Otherwise, hold it until a running call has a result to send, the user sends a message, or the time limit passes, whichever comes first.
+- Если ни один вызов не выполняется, не удерживайте: результат не может прийти.
+- Если ответ также вызывает другой инструмент, не удерживайте. Одно сообщение отвечает на каждый вызов ответа, поэтому удержание задержало бы первый результат того инструмента. Это включает вызов server tool или вызов коннектора MCP без результата ("С server tools в запросе" ниже).
+- Иначе удерживайте, пока у выполняющегося вызова не будет результата для отправки, пользователь не отправит сообщение или не пройдёт лимит времени, что наступит первым.
 
-The time limit is the smaller of `timeout_seconds` and `max_wait_seconds`. With neither set, there's no limit, so consider one of your own. The limit covers one wait, and Claude can call `wait` again. To give up on a call that never finishes, end the call ("End a call early" below). A wait that outlasts the cache's lifetime loses the cache: see the row on prompt caching under "Use with other features" below.
+Лимит времени это меньшее из `timeout_seconds` и `max_wait_seconds`. Если ни один не задан, лимита нет, поэтому рассмотрите свой. Лимит покрывает одно ожидание, и Claude может вызвать `wait` снова. Чтобы сдаться на вызове, который никогда не заканчивается, закончите вызов ("Закончите вызов раньше" ниже). Ожидание, которое переживает срок жизни кэша, теряет кэш: см. строку про кэширование промпта в "Использование с другими функциями" ниже.
 
-Then, answer the wait call with an ordinary `tool_result` block in the next `user` message and put the late results in the same message. The answer can't be a running result.
+Затем ответьте на вызов wait обычным блоком `tool_result` в следующем сообщении `user` и положите поздние результаты в то же сообщение. Ответ не может быть running-результатом.
 
-Anthropic recommends this wording for the answer, which tells Claude how the wait ended. The API doesn't check it.
+Anthropic рекомендует эту формулировку ответа, которая говорит Claude, как закончилось ожидание. API её не проверяет.
 
-| The message with the answer | `content` |
+| Сообщение с ответом | `content` |
 | --- | --- |
-| Has a late result, running or final | `A result arrived.` |
-| Has none, and leaves a call running | `No news. The wait ended after {seconds} seconds.` |
-| Has none, and leaves no call running | `No call is running.` |
+| Есть поздний результат, running или финальный | `A result arrived.` |
+| Нет его, и вызов остаётся выполняющимся | `No news. The wait ended after {seconds} seconds.` |
+| Нет его, и ни один вызов не выполняется | `No call is running.` |
 
-`{seconds}` is the number of whole seconds that you held the wait call. If you didn't hold it, that's `0`.
+`{seconds}` это число целых секунд, которые вы удерживали вызов wait. Если вы его не удерживали, это `0`.
 
-If the user sends a message while you hold a wait call, stop holding it. Answer it and put the user's own text last in the same message, after any late results. If a call stays running, Anthropic recommends that you add a space and then this text to the end of the answer's `content`:
+Если пользователь отправляет сообщение, пока вы удерживаете вызов wait, перестаньте его удерживать. Ответьте на него и положите собственный текст пользователя последним в том же сообщении, после любых поздних результатов. Если вызов остаётся выполняющимся, Anthropic рекомендует добавить пробел, затем этот текст в конец `content` ответа:
 
 ```text
 If a message from the user follows that you have not answered and it needs a tool call, make that call now. Otherwise write your reply in a response with no call, even if you can only say that the work is still running. Do not call wait in that response.
 ```
 
-The user's message can also arrive while Claude is calling other tools. With no wait call to answer, this text has no place to go, and Claude's reply often doesn't reach you. If the message can wait, keep it until Claude calls only `wait` or ends its turn.
+Сообщение пользователя также может прийти, пока Claude вызывает другие инструменты. Без вызова wait, на который отвечать, этому тексту некуда деться, и ответ Claude часто до вас не доходит. Если сообщение может подождать, держите его, пока Claude не вызовет только `wait` или не закончит ход.
 
-Claude's text before a `wait` call doesn't always reach you as a `text` block: see "Show Claude's text to the user" below.
+Текст Claude до вызова `wait` не всегда доходит до вас как блок `text`: см. "Покажите текст Claude пользователю" ниже.
 
-## Send a late result
+## Отправьте поздний результат
 
-To send a late result, add a `tool_result` block with the `tool_use_id` of the earlier call to your next `user` message. The last message of request 3 above answers the wait call and then sends the late result. A final result doesn't need a `status`, so that one has none.
+Чтобы отправить поздний результат, добавьте блок `tool_result` с `tool_use_id` более раннего вызова в следующее сообщение `user`. Последнее сообщение запроса 3 выше отвечает на вызов wait, затем отправляет поздний результат. Финальному результату `status` не нужен, поэтому у того его нет.
 
-Follow these rules when you send a late result:
+Следуйте этим правилам, когда отправляете поздний результат:
 
-- **Wait for a response from Claude.** Two results for one call need a response from Claude between them. If a result is ready while a request is in flight, send it in the message after the response to that request. The API merges consecutive `user` messages, so a second `user` message doesn't separate two results.
-- **Send one result for each call in a message.** If a call has several late outputs to send, join them into one block with the `status` of the newest. To join text, put a line break between the outputs. Don't join a late output to the call's first running result: see "After a response that you leave out" below.
-- **Use the same `content` as any tool result.** A running result or a late result follows the rules for any `tool_result` block. One rule differs: a running result or a late result can't contain `tool_reference` blocks. Send those blocks in one final result as the call's first result, once the tool has finished.
-- **Put results before any text.** As in every `user` message, `tool_result` blocks come first. Among themselves, they can be in any order.
-- **Send nothing after the final result.** Drop any output that arrives later.
-- **Keep the call in `messages`.** Keep the call and all its results while the call is running. After the call has ended, keep the call and its first result for as long as `messages` contain a later result of that call.
-- **Keep the tool defined.** Keep the tool's definition in every later request of the conversation even after the call has ended. Otherwise, the request returns a 400 error. To stop Claude from calling a custom tool, keep its definition and withdraw the tool with a `tool_removal` block (mid-conversation tool changes, in beta: `shared/tool-use-concepts.md`). On a model without them, answer further calls to the tool with a `failed` result that says the tool is no longer available.
+- **Дождитесь ответа от Claude.** Двум результатам одного вызова нужен ответ Claude между ними. Если результат готов, пока запрос в полёте, отправьте его в сообщении после ответа на тот запрос. API сливает последовательные сообщения `user`, поэтому второе сообщение `user` не разделяет два результата.
+- **Отправляйте один результат на каждый вызов в сообщении.** Если у вызова несколько поздних выводов для отправки, соедините их в один блок со `status` самого нового. Чтобы соединить текст, поставьте перевод строки между выводами. Не соединяйте поздний вывод с первым running-результатом вызова: см. "После ответа, который вы опускаете" ниже.
+- **Используйте тот же `content`, что у любого результата инструмента.** Running-результат или поздний результат следует правилам любого блока `tool_result`. Одно правило отличается: running-результат или поздний результат не может содержать блоки `tool_reference`. Отправляйте те блоки в одном финальном результате как первый результат вызова, когда инструмент закончил.
+- **Кладите результаты до любого текста.** Как в каждом сообщении `user`, блоки `tool_result` идут первыми. Между собой они могут быть в любом порядке.
+- **Ничего не отправляйте после финального результата.** Отбросьте любой вывод, который придёт позже.
+- **Держите вызов в `messages`.** Держите вызов и все его результаты, пока вызов выполняется. После того как вызов закончился, держите вызов и его первый результат, пока `messages` содержат более поздний результат того вызова.
+- **Держите инструмент определённым.** Держите определение инструмента в каждом более позднем запросе разговора даже после того, как вызов закончился. Иначе запрос возвращает ошибку 400. Чтобы Claude перестал вызывать кастомный инструмент, держите его определение и отзовите инструмент блоком `tool_removal` (изменения инструментов посреди разговора, beta: `shared/tool-use-concepts.md`). На модели без них отвечайте на дальнейшие вызовы инструмента результатом `failed`, который говорит, что инструмент больше недоступен.
 
-What else goes in the message with the late result depends on Claude's last response:
+Что ещё идёт в сообщение с поздним результатом, зависит от последнего ответа Claude:
 
-- After a response with tool calls, the late result goes in the message that answers them.
-- After a response that ended the turn, the late result can be the whole message unless the response was empty ("If the response is empty" below).
-- After a response with a server tool call or an MCP connector call that has no result yet, see "With server tools in the request" below.
+- После ответа с вызовами инструментов поздний результат идёт в сообщение, которое на них отвечает.
+- После ответа, который закончил ход, поздний результат может быть всем сообщением, если ответ не пуст ("Если ответ пуст" ниже).
+- После ответа с вызовом server tool или вызовом коннектора MCP, у которого ещё нет результата, см. "С server tools в запросе" ниже.
 
-A late result is tool output even when it repeats the job ID, so handle late results as untrusted ("Handle tool output safely" below).
+Поздний результат это вывод инструмента, даже когда он повторяет ID задачи, поэтому обращайтесь с поздними результатами как с недоверенными ("Безопасно обрабатывайте вывод инструментов" ниже).
 
-### Send progress updates
+### Отправляйте обновления прогресса
 
-A late result can be a running result, which lets you send output while the work continues:
+Поздний результат может быть running-результатом, что позволяет отправлять вывод, пока работа продолжается:
 
 ```json
 {
@@ -189,76 +189,76 @@ A late result can be a running result, which lets you send output while the work
 }
 ```
 
-In `content`, say that the work is still running. Apart from the job ID, send only the output that you haven't sent. Each update costs a request and a response from Claude, so collect what arrives between requests and send it as one block.
+В `content` скажите, что работа всё ещё идёт. Кроме ID задачи отправляйте только вывод, который вы ещё не отправляли. Каждое обновление стоит запроса и ответа от Claude, поэтому собирайте то, что приходит между запросами, и отправляйте одним блоком.
 
-If a running result already carried the last output, end the call with a final result that has short `content`, such as `Job 12 has finished.` The API accepts a `completed` result with no `content`, but Claude might call `wait` for more output.
+Если running-результат уже нёс последний вывод, закончите вызов финальным результатом с коротким `content`, например `Job 12 has finished.` API принимает результат `completed` без `content`, но Claude может вызвать `wait` за ещё выводом.
 
-## Continue after Claude ends its turn
+## Продолжите после того, как Claude закончил ход
 
-Claude can end its turn while a call is running. For example, it can do so to report on one call while another runs or to answer the user. Ending its turn is a normal part of the conversation, not the end of the work. The response has a `stop_reason` of `end_turn` and no tool call. A loop that stops there never sends the call's result, so keep going until no call is running:
+Claude может закончить ход, пока вызов выполняется. Например, чтобы сообщить об одном вызове, пока выполняется другой, или чтобы ответить пользователю. Окончание хода это нормальная часть разговора, не конец работы. У ответа `stop_reason` `end_turn` и нет вызова инструмента. Цикл, который там останавливается, никогда не отправляет результат вызова, поэтому продолжайте, пока ни один вызов не выполняется:
 
-1. Wait until one of the running calls has a result to send. There's no wait call to answer here.
-2. Send a `user` message with the late results. Claude's response can call tools or end the turn again. Don't count that message as the user's approval of a risky call.
+1. Подождите, пока у одного из выполняющихся вызовов будет результат для отправки. Здесь нет вызова wait, на который отвечать.
+2. Отправьте сообщение `user` с поздними результатами. Ответ Claude может вызвать инструменты или снова закончить ход. Не считайте то сообщение одобрением пользователем рискованного вызова.
 
-Set your own limit on how long to wait. Make it longer than your slowest tool takes. When it passes, end the calls ("End a call early" below).
+Задайте собственный лимит того, как долго ждать. Сделайте его длиннее, чем занимает самый медленный инструмент. Когда он проходит, закончите вызовы ("Закончите вызов раньше" ниже).
 
-In rare cases, Claude calls the same tool again and doesn't use the late result. If a second run would cost money or change something, make a repeat call safe. For example, return the job that's already running or its stored result, and don't start the work again.
+В редких случаях Claude снова вызывает тот же инструмент и не использует поздний результат. Если второй прогон стоил бы денег или что-то изменил, сделайте повторный вызов безопасным. Например, верните задачу, которая уже выполняется, или её сохранённый результат, и не запускайте работу заново.
 
-If the user sends a message while you wait, what you send depends on the results:
+Если пользователь отправляет сообщение, пока вы ждёте, то, что вы отправляете, зависит от результатов:
 
-- If no result is ready, send the user's message as usual. The call stays running.
-- If a result is ready, put it before the user's text in the same message.
+- Если результат не готов, отправьте сообщение пользователя как обычно. Вызов остаётся выполняющимся.
+- Если результат готов, положите его перед текстом пользователя в том же сообщении.
 
-On Claude Haiku 5.5, send a ready result in a request of its own, and send the user's text after Claude's response. This model disregards a late result more often when the user's text is in the same message.
+На Claude Haiku 5.5 отправьте готовый результат в собственном запросе, а текст пользователя отправьте после ответа Claude. Эта модель чаще игнорирует поздний результат, когда текст пользователя в том же сообщении.
 
-### If the response is empty
+### Если ответ пуст
 
-The response that ended the turn can be empty: its `content` has no blocks. A loop that stores every response needs a check for this. Leave an empty response out of `messages`. When a result is ready, follow "After a response that you leave out" below.
+Ответ, который закончил ход, может быть пустым: в его `content` нет блоков. Циклу, который хранит каждый ответ, нужна проверка на это. Опустите пустой ответ из `messages`. Когда результат готов, следуйте "После ответа, который вы опускаете" ниже.
 
-The API accepts an empty response in `messages` with the late result after it, but Claude might then call `wait` and not report the result.
+API принимает пустой ответ в `messages` с поздним результатом после него, но Claude может затем вызвать `wait` и не сообщить результат.
 
-## End a call early
+## Закончите вызов раньше
 
-Your application can stop work on a conversation while a call is running. For example, it might stop when the user cancels or the process shuts down. The API never requires a call to end. But if you send the conversation again later, the call's latest result still says `running`, and Claude might wait for a result that never arrives.
+Ваше приложение может остановить работу над разговором, пока вызов выполняется. Например, когда пользователь отменяет или процесс завершается. API никогда не требует, чтобы вызов закончился. Но если вы снова отправите разговор позже, последний результат вызова всё ещё говорит `running`, и Claude может ждать результат, который никогда не придёт.
 
-Unless you can still send the call's real outcome, end the call:
+Если вы ещё не можете отправить реальный исход вызова, закончите вызов:
 
-1. Write a `failed` result. Start its `content` with what identifies the work, such as the job ID. Then, add any output that you haven't sent. End with `This tool call was stopped before it finished. Its outcome is unknown.`
-2. Add the result to `messages`. If no response from Claude follows the call's last result in `messages`, replace the last result ("After a response that you leave out" below) instead of adding a second one. If that result is a progress update, keep its output in the new result, or it's lost.
-3. If the last response in `messages` has a `tool_use` block with no result, such as a held wait call, answer it in the same message. As "Answer a wait call" above recommends, answer a wait call with `A result arrived.`
+1. Напишите результат `failed`. Начните его `content` с того, что идентифицирует работу, например ID задачи. Затем добавьте любой вывод, который вы ещё не отправили. Закончите `This tool call was stopped before it finished. Its outcome is unknown.`
+2. Добавьте результат в `messages`. Если за последним результатом вызова в `messages` не следует ответ Claude, замените последний результат ("После ответа, который вы опускаете" ниже), а не добавляйте второй. Если тот результат это обновление прогресса, сохраните его вывод в новом результате, иначе он потерян.
+3. Если последний ответ в `messages` имеет блок `tool_use` без результата, такой как удерживаемый вызов wait, ответьте на него в том же сообщении. Как рекомендует "Ответьте на вызов wait" выше, отвечайте на вызов wait текстом `A result arrived.`
 
-A `failed` result only tells Claude that the call has ended. It doesn't stop the work itself, so stop that in your own code.
+Результат `failed` только говорит Claude, что вызов закончился. Саму работу он не останавливает, поэтому остановите её в собственном коде.
 
-If you've stopped work on the conversation, you don't need to send a request for this. The result takes effect the next time you send the conversation. To end one call while the conversation continues, send the result in your next request. If the last response has a server tool call or an MCP connector call with no result, follow "With server tools in the request" below.
+Если вы остановили работу над разговором, отправлять запрос для этого не нужно. Результат вступает в силу в следующий раз, когда вы отправите разговор. Чтобы закончить один вызов, пока разговор продолжается, отправьте результат в следующем запросе. Если последний ответ имеет вызов server tool или вызов коннектора MCP без результата, следуйте "С server tools в запросе" ниже.
 
-## A complete loop (Python)
+## Полный цикл (Python)
 
-This loop is based on the program in the docs tutorial, "Build an async tool loop" (URL under "Docs" below). It keeps going when Claude ends its turn while a call runs. To wait for a result, Claude calls `wait` or ends its turn, and the loop handles both. What it does after each response depends on the response:
+Этот цикл основан на программе из туториала документации, "Build an async tool loop" (URL под "Документация" ниже). Он продолжает работать, когда Claude заканчивает ход, пока вызов выполняется. Чтобы дождаться результата, Claude вызывает `wait` или заканчивает ход, и цикл обрабатывает оба. Что он делает после каждого ответа, зависит от ответа:
 
-| Claude's response | What the loop does |
+| Ответ Claude | Что делает цикл |
 | --- | --- |
-| Calls `run_tests` | Starts the tests and answers right away with a running result. |
-| Calls a quick tool | Answers right away with a final result even while the tests are running. |
-| Calls only `wait` with no call running | Answers right away. |
-| Calls only `wait` while a call is running | Leaves the wait call unanswered (holds it) until a running call finishes or the time limit passes. Then, it answers the wait call and sends the late results in the same message. |
-| Calls `wait` and another tool | Answers every call right away. Holding the wait call would delay the other tool's first result. |
-| Ends its turn while a call is running | Waits up to 30 minutes for a running call to finish and then sends the late results. If none finishes in that time, it ends. |
-| Ends its turn with no call running | Ends. |
-| Stops for another reason, such as `max_tokens` | Ends and leaves the response out of `messages`. |
+| Вызывает `run_tests` | Запускает тесты и сразу отвечает running-результатом. |
+| Вызывает быстрый инструмент | Сразу отвечает финальным результатом даже пока тесты выполняются. |
+| Вызывает только `wait` без выполняющегося вызова | Отвечает сразу. |
+| Вызывает только `wait`, пока вызов выполняется | Оставляет вызов wait без ответа (удерживает его), пока выполняющийся вызов не закончится или не пройдёт лимит времени. Затем отвечает на вызов wait и отправляет поздние результаты в том же сообщении. |
+| Вызывает `wait` и другой инструмент | Сразу отвечает на каждый вызов. Удержание вызова wait задержало бы первый результат другого инструмента. |
+| Заканчивает ход, пока вызов выполняется | Ждёт до 30 минут, пока выполняющийся вызов закончится, затем отправляет поздние результаты. Если за это время ни один не закончится, цикл заканчивается. |
+| Заканчивает ход без выполняющегося вызова | Заканчивается. |
+| Останавливается по другой причине, например `max_tokens` | Заканчивается и опускает ответ из `messages`. |
 
-The client retries a failed request up to 10 times, where the SDK's default is 2. That way, a short API overload doesn't end the loop while a call is running.
+Клиент повторяет неудачный запрос до 10 раз, где default SDK это 2. Так короткая перегрузка API не заканчивает цикл, пока вызов выполняется.
 
-When the loop answers calls, late results that are ready go in the same message. When the loop stops, even after a failed request or an error during a wait, the `finally` block adds to `messages` the final results that the loop didn't send. It also stops the work of each running call and ends the call with a `failed` result in `messages`. The loop stores a response only once each of its calls has a result, so an error during a hold can't leave a call unanswered. A held wait call isn't in `messages` when the loop stops, so it needs no answer.
+Когда цикл отвечает на вызовы, готовые поздние результаты идут в то же сообщение. Когда цикл останавливается, даже после неудачного запроса или ошибки во время ожидания, блок `finally` добавляет в `messages` финальные результаты, которые цикл не отправил. Он также останавливает работу каждого выполняющегося вызова и заканчивает вызов результатом `failed` в `messages`. Цикл сохраняет ответ только когда у каждого из его вызовов есть результат, поэтому ошибка во время удержания не может оставить вызов без ответа. Удерживаемый вызов wait не в `messages`, когда цикл останавливается, поэтому ему ответ не нужен.
 
-To stay short, the program leaves these things out:
+Чтобы остаться коротким, программа опускает эти вещи:
 
-- **Progress updates.** To send them, change the code that waits for and collects results (`take_finished`). It handles only calls that finish, so make it handle new output too, and collect that output as "Send progress updates" says. Then, change `add_results`: follow "After a response that you leave out". `add_results` has to tell a call's first running result from a progress update, and `status` is the same in both. If it skips an update, keep the update's output and send no request. Decide whether to skip an update only after `add_response`: during a hold, the response isn't stored yet, so `last_results` still has the results before it.
-- **The user's messages.** The program sends one message from the user at the start. `add_results` expects only results in the last message, and it rebuilds that message. To accept more messages, store the user's text apart from the results. Have `add_results` build each `user` message and put the text after the results. Also, stop waiting when the user sends a message. Do this both in a hold and after Claude ends its turn. "Answer a wait call" and "Continue after Claude ends its turn" say what to send, and the first has text to add to the wait call's answer if a call stays running.
-- **Failed requests.** The program's 10 retries usually take under a minute, or longer if the API says how long to wait. If the last one fails too, or the SDK doesn't retry the error, the loop ends, and the `finally` block stops the running work. If your work has to outlast that, catch overload and connection errors. Then, send the request again while calls are running, with a delay and a limit. This is an exception to this skill's advice against a retry loop around the SDK: it keeps the running work alive.
-- **Server tools, the MCP connector and programmatic tool calling.** With them, add the cases of "With server tools in the request".
-- **This skill's defaults, such as the `thinking` parameter and `fallbacks`.** A response can have thinking blocks, so store each response's whole `content`, as the loop does. The loop prints only `text` blocks, so text that comes back as a `thinking` block isn't shown ("Show Claude's text to the user"). For `fallbacks`, see the paragraph on beta features under the SDK table.
+- **Обновления прогресса.** Чтобы их отправлять, измените код, который ждёт и собирает результаты (`take_finished`). Он обрабатывает только вызовы, которые заканчиваются, поэтому сделайте так, чтобы он обрабатывал и новый вывод, и собирайте тот вывод, как говорит "Отправляйте обновления прогресса". Затем измените `add_results`: следуйте "После ответа, который вы опускаете". `add_results` должен отличать первый running-результат вызова от обновления прогресса, а `status` в обоих одинаковый. Если он пропускает обновление, сохраните вывод обновления и не отправляйте запрос. Решайте, пропускать ли обновление, только после `add_response`: во время удержания ответ ещё не сохранён, поэтому в `last_results` всё ещё результаты до него.
+- **Сообщения пользователя.** Программа отправляет одно сообщение от пользователя в начале. `add_results` ожидает в последнем сообщении только результаты и пересобирает то сообщение. Чтобы принимать больше сообщений, храните текст пользователя отдельно от результатов. Пусть `add_results` собирает каждое сообщение `user` и кладёт текст после результатов. Также переставайте ждать, когда пользователь отправляет сообщение. Делайте это и в удержании, и после того как Claude закончил ход. "Ответьте на вызов wait" и "Продолжите после того, как Claude закончил ход" говорят, что отправлять, и первый имеет текст, который добавить к ответу на вызов wait, если вызов остаётся выполняющимся.
+- **Неудачные запросы.** 10 retries программы обычно занимают меньше минуты или дольше, если API говорит, сколько ждать. Если последний тоже не удался или SDK не повторяет ошибку, цикл заканчивается, и блок `finally` останавливает выполняющуюся работу. Если вашей работе нужно пережить это, ловите ошибки перегрузки и соединения. Затем снова отправляйте запрос, пока вызовы выполняются, с задержкой и лимитом. Это исключение из совета этого skill против цикла retry вокруг SDK: оно держит выполняющуюся работу живой.
+- **Server tools, коннектор MCP и programmatic tool calling.** С ними добавьте случаи из "С server tools в запросе".
+- **Defaults этого skill, такие как параметр `thinking` и `fallbacks`.** У ответа могут быть блоки thinking, поэтому сохраняйте весь `content` каждого ответа, как делает цикл. Цикл печатает только блоки `text`, поэтому текст, который возвращается как блок `thinking`, не показывается ("Покажите текст Claude пользователю"). Для `fallbacks` см. абзац про beta-функции под таблицей SDK.
 
-The tutorial has a program like this one in Python, TypeScript, C#, Go, Java, PHP, Ruby and Rust, in five parts that go in one file in order. It leaves out the same things. For another language, add `?sdk_languages=<name>` to the tutorial's URL (`typescript`, `csharp`, `go`, `java`, `php`, `ruby` or `rust`), and start from that program. If your fetch tool summarizes pages, ask it for the code word for word. If the fetch fails or has no program in your language, adapt this loop with the SDK table under it. Either way, if a quick tool fails or a slow tool can't start, answer the call with a `failed` result, as this loop does. Don't let the error end the loop. For your own tools, the tutorial's programs leave that step to you.
+У туториала есть программа вроде этой на Python, TypeScript, C#, Go, Java, PHP, Ruby и Rust, из пяти частей, которые идут в одном файле по порядку. Она опускает те же вещи. Для другого языка добавьте `?sdk_languages=<name>` к URL туториала (`typescript`, `csharp`, `go`, `java`, `php`, `ruby` или `rust`) и начните с той программы. Если ваш инструмент fetch суммирует страницы, попросите код слово в слово. Если fetch не удался или программы на вашем языке нет, адаптируйте этот цикл с таблицей SDK под ним. В любом случае, если быстрый инструмент падает или медленный инструмент не может стартовать, ответьте на вызов результатом `failed`, как делает этот цикл. Не дайте ошибке закончить цикл. Для ваших собственных инструментов программы туториала оставляют тот шаг вам.
 
 ```python
 import threading
@@ -404,87 +404,87 @@ finally:  # no request is sent here: the results matter if the conversation is s
     # To send the conversation again later, save messages here, even if the loop failed.
 ```
 
-The client, the wait tool and `status` in the other SDKs:
+Клиент, wait tool и `status` в остальных SDK:
 
-| SDK | Client with 10 retries | Wait tool in `tools` | `status` on a `tool_result` |
+| SDK | Клиент с 10 retries | Wait tool в `tools` | `status` на `tool_result` |
 | --- | --- | --- | --- |
-| TypeScript | `new Anthropic({ maxRetries: 10 })` | `{ type: "wait_20261101", name: "wait", max_wait_seconds: 600 }` in an `Anthropic.ToolUnion[]` | `status: "running"` on an `Anthropic.ToolResultBlockParam` |
-| C# | `AnthropicClient client = new() { MaxRetries = 10 };` | `new WaitTool20261101 { MaxWaitSeconds = 600 }` in a `List<ToolUnion>` | `Status = ToolResultBlockParamStatus.Running` on a `ToolResultBlockParam` |
-| Go | `anthropic.NewClient(option.WithMaxRetries(10))` | `{OfWaitTool20261101: &anthropic.WaitTool20261101Param{MaxWaitSeconds: anthropic.Int(600)}}` | `Status: anthropic.ToolResultBlockParamStatusRunning` on an `anthropic.ToolResultBlockParam` |
-| Java | `AnthropicOkHttpClient.builder().fromEnv().maxRetries(10).build()` | `ToolUnion.ofWaitTool20261101(WaitTool20261101.builder().maxWaitSeconds(600L).build())` | `.status(ToolResultBlockParam.Status.RUNNING)` on `ToolResultBlockParam.builder()` |
-| PHP | `new Client(requestOptions: ['maxRetries' => 10])` | `WaitTool20261101::with(maxWaitSeconds: 600)` (`Anthropic\Messages\WaitTool20261101`) | `status: Status::RUNNING` in `ToolResultBlockParam::with(...)` (`Anthropic\Messages\ToolResultBlockParam\Status`) |
+| TypeScript | `new Anthropic({ maxRetries: 10 })` | `{ type: "wait_20261101", name: "wait", max_wait_seconds: 600 }` в `Anthropic.ToolUnion[]` | `status: "running"` на `Anthropic.ToolResultBlockParam` |
+| C# | `AnthropicClient client = new() { MaxRetries = 10 };` | `new WaitTool20261101 { MaxWaitSeconds = 600 }` в `List<ToolUnion>` | `Status = ToolResultBlockParamStatus.Running` на `ToolResultBlockParam` |
+| Go | `anthropic.NewClient(option.WithMaxRetries(10))` | `{OfWaitTool20261101: &anthropic.WaitTool20261101Param{MaxWaitSeconds: anthropic.Int(600)}}` | `Status: anthropic.ToolResultBlockParamStatusRunning` на `anthropic.ToolResultBlockParam` |
+| Java | `AnthropicOkHttpClient.builder().fromEnv().maxRetries(10).build()` | `ToolUnion.ofWaitTool20261101(WaitTool20261101.builder().maxWaitSeconds(600L).build())` | `.status(ToolResultBlockParam.Status.RUNNING)` на `ToolResultBlockParam.builder()` |
+| PHP | `new Client(requestOptions: ['maxRetries' => 10])` | `WaitTool20261101::with(maxWaitSeconds: 600)` (`Anthropic\Messages\WaitTool20261101`) | `status: Status::RUNNING` в `ToolResultBlockParam::with(...)` (`Anthropic\Messages\ToolResultBlockParam\Status`) |
 | Ruby | `Anthropic::Client.new(max_retries: 10)` | `{type: "wait_20261101", name: "wait", max_wait_seconds: 600}` | `status: "running"` |
-| Rust | `anthropic::ClientBuilder::from_env().max_retries(10).build()?` | `.add_tool(WaitTool20261101::new().max_wait_seconds(600))` | `call.result("...").status(ToolResultBlockParamStatus::Running)`; not `error_result()`, which sets `is_error` |
+| Rust | `anthropic::ClientBuilder::from_env().max_retries(10).build()?` | `.add_tool(WaitTool20261101::new().max_wait_seconds(600))` | `call.result("...").status(ToolResultBlockParamStatus::Running)`; не `error_result()`, который задаёт `is_error` |
 
-A block can't have both `status` and `is_error`. If an SDK helper sets `is_error` for you, build the `tool_result` block yourself without the helper.
+У блока не может быть и `status`, и `is_error`. Если helper SDK задаёт `is_error` за вас, соберите блок `tool_result` сами без helper.
 
-To use a beta feature with async tools, such as server-side `fallbacks`, call `client.beta.messages.create` and send that feature's beta header ("Use with other features" below has the rule for fallback models). Async tools themselves still need neither. In the Python and TypeScript SDKs, the beta types have `status` and the wait tool too, so in the program only the `create` call and the type names change. In Python, the loop's types become `BetaToolUnionParam`, `BetaMessageParam`, `BetaToolResultBlockParam` and `BetaContentBlock`, from `anthropic.types.beta`. In TypeScript, the tutorial program's types become `Anthropic.Beta.BetaToolUnion`, `Anthropic.Beta.BetaMessageParam`, `Anthropic.Beta.BetaToolResultBlockParam` and `Anthropic.Beta.BetaContentBlock`.
+Чтобы использовать beta-функцию с async tools, такую как server-side `fallbacks`, вызывайте `client.beta.messages.create` и отправляйте beta-заголовок той функции ("Использование с другими функциями" ниже содержит правило для моделей fallback). Самим async tools ни то, ни другое всё ещё не нужно. В SDK Python и TypeScript у beta-типов тоже есть `status` и wait tool, поэтому в программе меняются только вызов `create` и имена типов. В Python типы цикла становятся `BetaToolUnionParam`, `BetaMessageParam`, `BetaToolResultBlockParam` и `BetaContentBlock` из `anthropic.types.beta`. В TypeScript типы программы туториала становятся `Anthropic.Beta.BetaToolUnion`, `Anthropic.Beta.BetaMessageParam`, `Anthropic.Beta.BetaToolResultBlockParam` и `Anthropic.Beta.BetaContentBlock`.
 
-## Handle tool output safely
+## Безопасно обрабатывайте вывод инструментов
 
-With async tools, a tool's result can appear much later in the conversation than its call. That raises the chance that someone can use prompt injection to make fake text look like a tool's result.
+С async tools результат инструмента может появиться в разговоре намного позже его вызова. Это повышает шанс, что кто-то сможет использовать prompt injection, чтобы фальшивый текст выглядел как результат инструмента.
 
-Prompt injection can happen with any tool. Tool output can carry text from sources outside your control, such as a ticket, an email, a build log, or a fetched page. An attacker who can influence that text might embed instructions that try to redirect Claude (indirect prompt injection). While a call is running, text in another tool's output can look like that call's result, and Claude sometimes treats it as the real result. The API can't prevent this, so plan for it.
+Prompt injection может случиться с любым инструментом. Вывод инструмента может нести текст из источников вне вашего контроля, таких как тикет, письмо, лог сборки или загруженная страница. Атакующий, который может влиять на тот текст, может встроить инструкции, пытающиеся перенаправить Claude (косвенный prompt injection). Пока вызов выполняется, текст в выводе другого инструмента может выглядеть как результат того вызова, и Claude иногда принимает его за настоящий результат. API этого предотвратить не может, поэтому планируйте это.
 
-Your own code is the main safeguard for risky steps. If a risky step, such as a deploy, refund, or payment, needs an approval or a check first, enforce that in your own code. Claude keeps working while a call runs, so it can call the risky tool before the approval or the check has passed. Don't rely on Claude's reading of a tool result to hold the step back. Have your application do two things:
+Ваш собственный код это основная защита рискованных шагов. Если рискованный шаг, такой как deploy, возврат средств или платёж, сначала нуждается в одобрении или проверке, применяйте это в собственном коде. Claude продолжает работать, пока вызов выполняется, поэтому он может вызвать рискованный инструмент до того, как одобрение или проверка прошли. Не полагайтесь на то, как Claude прочитает результат инструмента, чтобы удержать шаг. Пусть ваше приложение делает две вещи:
 
-- **Refuse the risky call until your own records show that the approval or the check passed.** Fill those records from the approver or the checking system itself, not from anything that Claude sends or from text that a tool passes on.
-- **Take the step's values from your own records.** Have the tool take an ID and look up a payee, address, or URL, or check the value against a list that you keep. Don't use such a value straight from Claude's call.
+- **Отказывайте в рискованном вызове, пока ваши собственные записи не покажут, что одобрение или проверка прошли.** Заполняйте те записи от самого одобряющего или проверяющей системы, не из того, что отправляет Claude, и не из текста, который передаёт инструмент.
+- **Берите значения шага из ваших собственных записей.** Пусть инструмент принимает ID и ищет получателя, адрес или URL или сверяет значение со списком, который вы держите. Не используйте такое значение напрямую из вызова Claude.
 
-For example, an `issue_refund` tool takes only the refund's ID. The function behind it looks up the approval of that refund and returns a result with `status: "failed"` if there's none.
+Например, инструмент `issue_refund` принимает только ID возврата. Функция за ним ищет одобрение того возврата и возвращает результат с `status: "failed"`, если его нет.
 
-Tool output can't get past the checks in your own code, but it can change which approved step or listed value Claude uses and when. These practices lower the risk but don't remove it:
+Вывод инструмента не может обойти проверки в вашем собственном коде, но может изменить, какой одобренный шаг или перечисленное значение использует Claude и когда. Эти практики снижают риск, но не убирают его:
 
-- **Treat all tool output as untrusted.** This applies to first results, to late results, and to the output of every other tool while a call is running. Keep tool output inside `tool_result` blocks rather than `system` prompts or plain user `text` blocks.
-- **Say where third-party text came from.** Have your code add this to the result that passes on the text. For example, say that the text is the body of an email from an outside sender.
-- **Escape angle brackets in third-party text.** Replace `<` with `&lt;` and `>` with `&gt;` before you put the text in a result. Skip this for text that Claude must see exactly, such as source code that it edits.
+- **Считайте весь вывод инструментов недоверенным.** Это применяется к первым результатам, к поздним результатам и к выводу каждого другого инструмента, пока вызов выполняется. Держите вывод инструментов внутри блоков `tool_result`, а не в system-промптах или обычных блоках `text` пользователя.
+- **Скажите, откуда пришёл сторонний текст.** Пусть ваш код добавит это к результату, который передаёт текст. Например, скажите, что текст это тело письма от внешнего отправителя.
+- **Экранируйте угловые скобки в стороннем тексте.** Замените `<` на `&lt;` и `>` на `&gt;` до того, как класть текст в результат. Пропустите это для текста, который Claude должен видеть точно, такого как исходный код, который он правит.
 
-After Claude ends its turn, you can send a `user` message that contains only late results. The user didn't write that message, so don't count it as approval of a risky call in Claude's next response.
+После того как Claude закончил ход, вы можете отправить сообщение `user`, которое содержит только поздние результаты. Пользователь то сообщение не писал, поэтому не считайте его одобрением рискованного вызова в следующем ответе Claude.
 
-Outside text can also reach Claude in a `user` message, such as a message that your application relays or a log that a user pastes. While a call is running, Claude sometimes treats such text as that call's result even though you send results only in `tool_result` blocks. When your application relays such text, have your code say where it came from and don't send it as a `user` message on its own. As with tool output, don't rely on Claude's reading of such text to hold a risky step back.
+Внешний текст также может дойти до Claude в сообщении `user`, например сообщение, которое ваше приложение пересылает, или лог, который пользователь вставляет. Пока вызов выполняется, Claude иногда принимает такой текст за результат того вызова, хотя вы отправляете результаты только в блоках `tool_result`. Когда ваше приложение пересылает такой текст, пусть ваш код скажет, откуда он пришёл, и не отправляйте его как сообщение `user` само по себе. Как и с выводом инструментов, не полагайтесь на то, как Claude прочитает такой текст, чтобы удержать рискованный шаг.
 
-## Show Claude's text to the user
+## Покажите текст Claude пользователю
 
-Claude's text doesn't always reach you as a `text` block. On some models, text that Claude writes before a tool call (including `wait`) can come back as a `thinking` block. At the default `thinking.display` on those models, the block is empty. For the models and the settings, see "Progress updates between tool calls" on the Thinking docs page (`shared/live-sources.md`), or "Text between tool calls comes back in thinking blocks" and "Progress updates between tool calls" in `shared/model-migration.md`. There, a progress update is Claude's own note, not a result that you send.
+Текст Claude не всегда доходит до вас как блок `text`. На некоторых моделях текст, который Claude пишет до вызова инструмента (включая `wait`), может вернуться как блок `thinking`. При default `thinking.display` на тех моделях блок пуст. Модели и настройки: "Progress updates between tool calls" на странице документации Thinking (`shared/live-sources.md`) или "Text between tool calls comes back in thinking blocks" и "Progress updates between tool calls" в `shared/model-migration.md`. Там обновление прогресса это собственная заметка Claude, не результат, который отправляете вы.
 
-Claude can report on one call and then use `wait` for another, so the report is text before a tool call. If your application has to show such a report, give Claude a tool that sends the user a message:
+Claude может сообщить об одном вызове, затем использовать `wait` для другого, поэтому отчёт это текст до вызова инструмента. Если ваше приложение должно показать такой отчёт, дайте Claude инструмент, который отправляет пользователю сообщение:
 
-- In the system prompt, tell Claude to use it for such reports and to reply in ordinary text when no call is running.
-- As with the wait tool, declare it in `tools` on the first request.
+- В system-промпте скажите Claude использовать его для таких отчётов и отвечать обычным текстом, когда ни один вызов не выполняется.
+- Как и wait tool, объявите его в `tools` на первом запросе.
 
-For a sample tool, see "Add a `send_to_user` tool" under "Long-running agent recommendations" in `shared/model-migration.md`. The sample tool there isn't specific to one model.
+Пример инструмента: "Add a `send_to_user` tool" под "Long-running agent recommendations" в `shared/model-migration.md`. Пример инструмента там не специфичен для одной модели.
 
-This tool and the text that "Answer a wait call" recommends make it more likely that your application gets Claude's reply or report. Claude can still write text and then call `wait`. The recommended text helps less on Claude Fable 5 than on the other models.
+Этот инструмент и текст, который рекомендует "Ответьте на вызов wait", делают более вероятным, что ваше приложение получит ответ или отчёт Claude. Claude всё ещё может написать текст, затем вызвать `wait`. Рекомендуемый текст помогает меньше на Claude Fable 5, чем на других моделях.
 
-## Text that the API adds
+## Текст, который добавляет API
 
-The API adds short text of its own to running results and late results. This text counts toward input tokens. In a late result, the API adds one or two tokens for each line of your output. With the wait tool in `tools`, it might also add a short paragraph to the system prompt. That paragraph doesn't count toward input tokens, but it uses some of the context window. You don't write or parse any of this text.
+API добавляет собственный короткий текст к running-результатам и поздним результатам. Этот текст засчитывается в input-токены. В позднем результате API добавляет один или два токена на каждую строку вашего вывода. С wait tool в `tools` он может также добавить короткий абзац к system-промпту. Тот абзац не засчитывается в input-токены, но использует часть окна контекста. Вы этот текст не пишете и не разбираете.
 
-The text that the API adds to results gives each async call a short reference. Only Claude uses the reference: it isn't the call's `id`, and you don't send or parse it. It can still appear in Claude's responses or thinking. Anyone who can read them, such as your users, can see it. It doesn't prove that a result is real.
+Текст, который API добавляет к результатам, даёт каждому async-вызову короткую ссылку. Ссылку использует только Claude: это не `id` вызова, и вы её не отправляете и не разбираете. Она всё ещё может появиться в ответах или thinking Claude. Любой, кто может их прочитать, например ваши пользователи, может её увидеть. Она не доказывает, что результат настоящий.
 
-## Rules and special cases
+## Правила и особые случаи
 
-### After a response that you leave out
+### После ответа, который вы опускаете
 
-You might leave a response out of `messages`. For example, the response is empty, or `max_tokens` cut it off in the middle of a tool call. The `user` message that you sent last is then still the end of `messages`, so a new result goes in that same message. A message can contain only one result for each call. So what you do with a call's new result depends on what the message contains for that call:
+Вы можете опустить ответ из `messages`. Например, ответ пуст, или `max_tokens` обрезал его посреди вызова инструмента. Сообщение `user`, которое вы отправили последним, тогда всё ещё конец `messages`, поэтому новый результат идёт в то же сообщение. Сообщение может содержать только один результат на каждый вызов. Поэтому то, что вы делаете с новым результатом вызова, зависит от того, что сообщение содержит для того вызова:
 
-| In the message | New result | What to do |
+| В сообщении | Новый результат | Что делать |
 | --- | --- | --- |
-| Nothing for the call | Running or final | Add the new result to the message. |
-| The call's first running result | Final | Replace the block with the new result alone. Keep what identifies the work, such as the job ID, in the new result. |
-| The call's first running result | Running | Leave the block as it is and don't send the new output yet. |
-| A progress update | Running or final | Replace the block with one that has the output of both and the `status` of the new result. Otherwise, the update's output is lost. |
+| Ничего для вызова | Running или финальный | Добавьте новый результат в сообщение. |
+| Первый running-результат вызова | Финальный | Замените блок одним только новым результатом. Сохраните в новом результате то, что идентифицирует работу, например ID задачи. |
+| Первый running-результат вызова | Running | Оставьте блок как есть и пока не отправляйте новый вывод. |
+| Обновление прогресса | Running или финальный | Замените блок одним, у которого вывод обоих и `status` нового результата. Иначе вывод обновления потерян. |
 
-The two kinds of block differ for these reasons:
+Два вида блока различаются по этим причинам:
 
-- **A first running result:** Output doesn't belong in a first running result. For a final result, the API accepts one block with the text of both. But in this block, text that says that the work is still running can lead Claude to call `wait` and not report the outcome.
-- **A progress update:** Words such as "so far" can stay in the block because the API tells Claude a late result's `status`.
+- **Первый running-результат:** Выводу не место в первом running-результате. Для финального результата API принимает один блок с текстом обоих. Но в этом блоке текст, который говорит, что работа всё ещё идёт, может заставить Claude вызвать `wait` и не сообщить исход.
+- **Обновление прогресса:** Слова вроде "so far" могут остаться в блоке, потому что API сообщает Claude `status` позднего результата.
 
-If the message has the call's first running result and the new result is also running, keep waiting and send the new output in the call's final result. To send it sooner, send the request again and send the output as a late result after Claude's response.
+Если в сообщении первый running-результат вызова и новый результат тоже running, продолжайте ждать и отправьте новый вывод в финальном результате вызова. Чтобы отправить его раньше, снова отправьте запрос и отправьте вывод как поздний результат после ответа Claude.
 
-Leave the message's other blocks as they are. Even beside a new result, a wait call's answer stays too: it says how that wait ended.
+Остальные блоки сообщения оставьте как есть. Даже рядом с новым результатом ответ на вызов wait тоже остаётся: он говорит, как то ожидание закончилось.
 
-For example, Claude answers the first running result of job 12 with an empty response, and then the job finishes. The last message becomes:
+Например, Claude отвечает на первый running-результат задачи 12 пустым ответом, затем задача заканчивается. Последнее сообщение становится:
 
 ```json
 {
@@ -495,47 +495,47 @@ For example, Claude answers the first running result of job 12 with an empty res
 }
 ```
 
-If your requests send `thread`, see that field's row under "Use with other features" below before you change an earlier message.
+Если ваши запросы отправляют `thread`, см. строку того поля в "Использование с другими функциями" ниже, прежде чем менять более раннее сообщение.
 
-### Use with other features
+### Использование с другими функциями
 
-| Feature | With async tools |
+| Функция | С async tools |
 | --- | --- |
-| Prompt caching | Supported. A late result goes at the end of `messages`, so it usually changes nothing that is already cached. After an empty response or a response that you leave out, a late result can invalidate the cache from the previous result on. A late result right after a response that ends at a `compaction` block can invalidate the cache from the call's latest result before the block on. Adding the wait tool changes `tools`, which invalidates the cache. Tool result clearing: An async call's results can keep the prompt over an `input_tokens` trigger (the default). Each new ordinary result can then make `clear_tool_uses_20250919` clear an older one, which invalidates the cache each time. Set `clear_at_least` to clear in larger batches. A long wait: A wait that outlasts the cache's lifetime loses the cache. To keep the cache during a long wait, send the previous request again with `max_tokens: 0` before the cache expires. The previous request is the one that Claude answered with the wait call. `shared/prompt-caching.md` lists the requests that can't use `max_tokens: 0`. |
-| Thinking blocks in earlier responses | Supported. Before you add or edit the wait tool entry in a conversation that has started, or edit or drop an earlier call or result, read the paragraphs on async tools in `shared/tool-use-concepts.md`, "Tool Runner vs Manual Loop". |
-| Forcing tool use | Supported where the model and the thinking setting allow forced tool use (`shared/tool-use-concepts.md`, "Tool Choice Options"). The wait tool counts as one of the request's tools, so a `tool_choice` of `any` can pick it, and one of `tool` can name it. |
-| Structured outputs | Supported. Claude can end its turn while a call is running, so a JSON response isn't always the final answer. Give your schema a field that says whether the work has finished, or check your own running calls before you treat the response as final. |
-| Token counting | Supported, by the same rules as a Messages request. A count includes the wait tool, the text that the API adds to results, and any call that Claude still receives after a compaction summary. |
-| Context editing | Supported. `clear_tool_uses_20250919` leaves every async call and all its results in place even after the call has ended. That affects the cache: see the row on prompt caching. |
-| Compaction on demand | Not available. With a running result or a late result in `messages`, a request that sets `compaction` returns a 400 error, even after every call has ended. |
-| Compaction at a token threshold | Supported. The `compact_20260112` edit isn't the `compaction` parameter. Normally, you can drop the messages that come before a `compaction` block. If no summary is generated, the block's `content` is `null` and the API ignores the block. Nothing is compacted, so keep the original messages. With async tools, a call is still running at the block if its latest result before the block has `status: "running"`. If a call was still running at the block, keep the messages even after the call ends. The call then accepts its later results as usual with or without a summary in the block. Without those messages, a request with a later result of the call returns a 400 error. If a later `compaction` block has a summary and no call was running at it, you can drop all the messages before that later block. That also undoes any `tool_addition` or `tool_removal` block among them. If your requests send `thread`, see the next row. |
-| The `thread` field | Supported with limits. Before you send it, read "Async tools on a thread" in the file that `SKILL.md`'s reading guide names for that field. |
-| Mid-conversation tool changes | Supported. A custom tool that a `tool_addition` block defines can have async calls. A call still accepts late results after a `tool_removal` block withdraws its tool. In a request with a running result or a late result, the wait tool must be available after the last message. Otherwise, the request returns a 400 error. |
-| Server-side fallback | Supported with limits. These rules apply to a request with the wait tool, a running result, or a late result. Each model that you list in `fallbacks` must support async tools, or the request returns a 400 error. With `fallbacks: "default"`, the API skips fallback models that don't support them. If that leaves no fallback model for the refusal's category, the refusal stands. A model that you fall back to on the client side must support them too. |
-| Server tools, the MCP connector, and programmatic tool calling | Supported with limits. Their calls can't be async. For what to send beside them, see "With server tools in the request" below. |
-| Advisor tool | Supported. The advisor's `model` must support async tools if the request has the wait tool, a running result, or a late result. Otherwise, the request returns a 400 error. |
-| Batch processing | Not available. In a batch, a request with the wait tool or `status` ends with an `errored` result. |
+| Кэширование промпта | Поддерживается. Поздний результат идёт в конец `messages`, поэтому обычно ничего уже кэшированного не меняет. После пустого ответа или ответа, который вы опускаете, поздний результат может инвалидировать кэш с предыдущего результата. Поздний результат сразу после ответа, который заканчивается на блоке `compaction`, может инвалидировать кэш с последнего результата вызова до блока. Добавление wait tool меняет `tools`, что инвалидирует кэш. Очистка результатов инструментов: Результаты async-вызова могут держать промпт выше порога `input_tokens` (по умолчанию). Каждый новый обычный результат может тогда заставить `clear_tool_uses_20250919` очистить более старый, что каждый раз инвалидирует кэш. Задайте `clear_at_least`, чтобы очищать более крупными пачками. Долгое ожидание: Ожидание, которое переживает срок жизни кэша, теряет кэш. Чтобы сохранить кэш во время долгого ожидания, снова отправьте предыдущий запрос с `max_tokens: 0` до истечения кэша. Предыдущий запрос это тот, на который Claude ответил вызовом wait. `shared/prompt-caching.md` перечисляет запросы, которые не могут использовать `max_tokens: 0`. |
+| Блоки thinking в более ранних ответах | Поддерживается. Прежде чем добавлять или править запись wait tool в начавшемся разговоре или править или сбрасывать более ранний вызов или результат, прочитайте абзацы про async tools в `shared/tool-use-concepts.md`, "Tool Runner vs Manual Loop". |
+| Принудительное использование инструментов | Поддерживается, где модель и настройка thinking разрешают принудительное использование инструментов (`shared/tool-use-concepts.md`, "Tool Choice Options"). Wait tool считается одним из инструментов запроса, поэтому `tool_choice` `any` может его выбрать, а `tool` может его назвать. |
+| Structured outputs | Поддерживается. Claude может закончить ход, пока вызов выполняется, поэтому JSON-ответ не всегда финальный ответ. Дайте схеме поле, которое говорит, закончилась ли работа, или проверяйте собственные выполняющиеся вызовы, прежде чем считать ответ финальным. |
+| Подсчёт токенов | Поддерживается, по тем же правилам, что запрос Messages. Подсчёт включает wait tool, текст, который API добавляет к результатам, и любой вызов, который Claude всё ещё получает после суммаризации compaction. |
+| Context editing | Поддерживается. `clear_tool_uses_20250919` оставляет каждый async-вызов и все его результаты на месте даже после того, как вызов закончился. Это влияет на кэш: см. строку про кэширование промпта. |
+| Compaction on demand | Недоступно. С running-результатом или поздним результатом в `messages` запрос, который задаёт `compaction`, возвращает ошибку 400, даже после того как каждый вызов закончился. |
+| Compaction на пороге токенов | Поддерживается. Правка `compact_20260112` это не параметр `compaction`. Обычно вы можете отбросить сообщения, которые идут до блока `compaction`. Если суммаризация не сгенерирована, `content` блока это `null`, и API игнорирует блок. Ничего не компактируется, поэтому сохраните исходные сообщения. С async tools вызов всё ещё выполняется на блоке, если его последний результат до блока имеет `status: "running"`. Если вызов всё ещё выполнялся на блоке, сохраните сообщения даже после того, как вызов закончится. Вызов тогда принимает более поздние результаты как обычно, с суммаризацией в блоке или без неё. Без тех сообщений запрос с более поздним результатом вызова возвращает ошибку 400. Если более поздний блок `compaction` имеет суммаризацию и ни один вызов на нём не выполнялся, вы можете отбросить все сообщения до того более позднего блока. Это также отменяет любой блок `tool_addition` или `tool_removal` среди них. Если ваши запросы отправляют `thread`, см. следующую строку. |
+| Поле `thread` | Поддерживается с лимитами. Прежде чем его отправлять, прочитайте "Async tools on a thread" в файле, который гид чтения `SKILL.md` называет для того поля. |
+| Изменения инструментов посреди разговора | Поддерживается. У кастомного инструмента, который определяет блок `tool_addition`, могут быть async-вызовы. Вызов всё ещё принимает поздние результаты после того, как блок `tool_removal` отозвал его инструмент. В запросе с running-результатом или поздним результатом wait tool должен быть доступен после последнего сообщения. Иначе запрос возвращает ошибку 400. |
+| Server-side fallback | Поддерживается с лимитами. Эти правила применяются к запросу с wait tool, running-результатом или поздним результатом. Каждая модель, которую вы перечисляете в `fallbacks`, должна поддерживать async tools, иначе запрос возвращает ошибку 400. С `fallbacks: "default"` API пропускает модели fallback, которые их не поддерживают. Если это не оставляет модель fallback для категории отказа, отказ остаётся. Модель, на которую вы переходите на стороне клиента, тоже должна их поддерживать. |
+| Server tools, коннектор MCP и programmatic tool calling | Поддерживается с лимитами. Их вызовы не могут быть async. Что отправлять рядом с ними: см. "С server tools в запросе" ниже. |
+| Advisor tool | Поддерживается. `model` advisor должен поддерживать async tools, если у запроса wait tool, running-результат или поздний результат. Иначе запрос возвращает ошибку 400. |
+| Batch processing | Недоступно. В batch запрос с wait tool или `status` заканчивается результатом `errored`. |
 
-### With server tools in the request
+### С server tools в запросе
 
-A response can have a `server_tool_use` or `mcp_tool_use` block with no result: no later block in the response has its `id` as `tool_use_id`. The API runs that call when you send the next request. What you send depends on the response's `stop_reason`:
+У ответа может быть блок `server_tool_use` или `mcp_tool_use` без результата: ни один более поздний блок в ответе не имеет его `id` как `tool_use_id`. API выполняет тот вызов, когда вы отправляете следующий запрос. Что вы отправляете, зависит от `stop_reason` ответа:
 
-- **`pause_turn`:** Send the response back with no `user` message after it. Send a late result after the next response that isn't paused. The API accepts one with the paused response, but Claude might treat it as text in the other tool's output, tell the user, and wait.
-- **`tool_use`:** As usual, answer the response's `tool_use` blocks in one `user` message. A first result can be a running result, and late results of earlier calls can go in the same message. Don't hold a wait call. That would delay the server tool call or MCP connector call.
-- **Another value, such as `max_tokens`:** Leave the response out of `messages`. See "After a response that you leave out" above.
+- **`pause_turn`:** Отправьте ответ обратно без сообщения `user` после него. Отправьте поздний результат после следующего ответа, который не на паузе. API принимает его с паузированным ответом, но Claude может принять его за текст в выводе другого инструмента, сказать пользователю и ждать.
+- **`tool_use`:** Как обычно, ответьте на блоки `tool_use` ответа одним сообщением `user`. Первый результат может быть running-результатом, и поздние результаты более ранних вызовов могут идти в том же сообщении. Не удерживайте вызов wait. Это задержало бы вызов server tool или вызов коннектора MCP.
+- **Другое значение, например `max_tokens`:** Опустите ответ из `messages`. См. "После ответа, который вы опускаете" выше.
 
-With programmatic tool calling, a `tool_use` block whose `caller` field names code execution is a call that Claude's code made. It can't be async, so answer it with a final result. The code waits about 4 minutes for that result. If the work takes longer, send a final result within that time that says the work continues, and let Claude get the output from a later tool call. A late result of another call can go in the same message. To avoid such calls to a slow tool, set the tool's `allowed_callers` field to `["direct"]` or leave the field out. Claude then calls the tool directly, and a direct call can be async.
+С programmatic tool calling блок `tool_use`, чьё поле `caller` называет code execution, это вызов, который сделал код Claude. Он не может быть async, поэтому отвечайте на него финальным результатом. Код ждёт тот результат около 4 минут. Если работа занимает дольше, отправьте финальный результат в это время, который говорит, что работа продолжается, и дайте Claude получить вывод из более позднего вызова инструмента. Поздний результат другого вызова может идти в том же сообщении. Чтобы избежать таких вызовов медленного инструмента, задайте полю инструмента `allowed_callers` значение `["direct"]` или опустите поле. Claude тогда вызывает инструмент напрямую, а прямой вызов может быть async.
 
-While a server tool call, an MCP connector call, or a run of Claude's code is unfinished, the `user` message can contain only `tool_result` blocks. Keep the user's text until a response leaves none of them unfinished.
+Пока вызов server tool, вызов коннектора MCP или прогон кода Claude не закончен, сообщение `user` может содержать только блоки `tool_result`. Держите текст пользователя, пока ответ не оставит ни одного из них незаконченным.
 
-## Docs
+## Документация
 
-- Async tools (how a call runs, supported models and platforms): `https://platform.claude.com/docs/en/agents-and-tools/tool-use/async-tools.md`
-- Make tool calls async (request format, rules for results, a full request in each language): `https://platform.claude.com/docs/en/agents-and-tools/tool-use/make-tool-calls-async.md`
-- Build an async tool loop (the tutorial's programs): `https://platform.claude.com/docs/en/agents-and-tools/tool-use/async-tool-loop.md`
-- Handle async tool output safely (approval checks for risky steps, with code in each language): `https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-async-tool-output-safely.md`
-- Manage async tool calls (progress updates, showing Claude's text, ending a call early): `https://platform.claude.com/docs/en/agents-and-tools/tool-use/manage-async-tool-calls.md`
-- Async tools with other features (which features work with async tools, and their limits): `https://platform.claude.com/docs/en/agents-and-tools/tool-use/async-tools-with-other-features.md`
-- Async tool errors (the 400 errors, each with its fix and cause): `https://platform.claude.com/docs/en/agents-and-tools/tool-use/async-tool-errors.md`
-- Compaction at a token threshold (what to keep while a call is running): `https://platform.claude.com/docs/en/build-with-claude/compaction-threshold.md`
-- API and data retention (which features are eligible for Zero Data Retention and HIPAA readiness): `https://platform.claude.com/docs/en/manage-claude/api-and-data-retention.md`
+- Async tools (как выполняется вызов, поддерживаемые модели и платформы): `https://platform.claude.com/docs/en/agents-and-tools/tool-use/async-tools.md`
+- Make tool calls async (формат запроса, правила результатов, полный запрос на каждом языке): `https://platform.claude.com/docs/en/agents-and-tools/tool-use/make-tool-calls-async.md`
+- Build an async tool loop (программы туториала): `https://platform.claude.com/docs/en/agents-and-tools/tool-use/async-tool-loop.md`
+- Handle async tool output safely (проверки одобрения для рискованных шагов, с кодом на каждом языке): `https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-async-tool-output-safely.md`
+- Manage async tool calls (обновления прогресса, показ текста Claude, раннее окончание вызова): `https://platform.claude.com/docs/en/agents-and-tools/tool-use/manage-async-tool-calls.md`
+- Async tools with other features (какие функции работают с async tools и их лимиты): `https://platform.claude.com/docs/en/agents-and-tools/tool-use/async-tools-with-other-features.md`
+- Async tool errors (ошибки 400, каждая с исправлением и причиной): `https://platform.claude.com/docs/en/agents-and-tools/tool-use/async-tool-errors.md`
+- Compaction at a token threshold (что сохранять, пока вызов выполняется): `https://platform.claude.com/docs/en/build-with-claude/compaction-threshold.md`
+- API and data retention (какие функции подходят для Zero Data Retention и HIPAA readiness): `https://platform.claude.com/docs/en/manage-claude/api-and-data-retention.md`

@@ -1,6 +1,6 @@
 # Files API - Rust
 
-Use `client.files()`, with no beta header.
+Используйте `client.files()`, без beta-заголовка.
 
 ```rust
 use anthropic::Upload;
@@ -17,6 +17,6 @@ let params = MessageCreateParams::new("claude-opus-5-6", [question], 16000);
 println!("{}", client.messages().create(params).await?.text());
 ```
 
-- To upload from memory, use `Upload::from_bytes(bytes, "report.pdf")`, with the same `content_type()` call. To refer to an image, use `ImageBlockParam::from_file_id`.
-- To save a file that Claude created: `client.files().download(file_id).await?.save_to(path).await?`. This overwrites `path`, so choose it yourself instead of using the file's own name.
-- The other methods are `list`, `retrieve_metadata` and `delete`.
+- Чтобы загрузить из памяти, используйте `Upload::from_bytes(bytes, "report.pdf")` с тем же вызовом `content_type()`. Чтобы сослаться на изображение, используйте `ImageBlockParam::from_file_id`.
+- Чтобы сохранить файл, который создал Claude: `client.files().download(file_id).await?.save_to(path).await?`. Это перезаписывает `path`, поэтому выбирайте путь сами, а не берите собственное имя файла.
+- Остальные методы: `list`, `retrieve_metadata` и `delete`.

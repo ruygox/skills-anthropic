@@ -1,13 +1,13 @@
 ---
 title: Support-to-eng escalator
-description: Reads an Intercom conversation, reproduces the bug, and files a linked Jira issue with repro steps.
+description: Читает разговор в Intercom, воспроизводит баг и заводит связанную задачу в Jira с шагами воспроизведения.
 console_key: support-to-eng-escalator
 order: 8
 ---
 
 # Support-to-eng escalator
 
-Reads an Intercom conversation, reproduces the bug, and files a linked Jira issue with repro steps.
+Читает разговор в Intercom, воспроизводит баг и заводит связанную задачу в Jira с шагами воспроизведения.
 
 ## agent.md
 

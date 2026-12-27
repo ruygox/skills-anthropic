@@ -1,13 +1,13 @@
 ---
 title: Data analyst
-description: Loads, explores, and visualizes data; builds reports and answers questions from datasets.
+description: Загружает, исследует и визуализирует данные; собирает отчёты и отвечает на вопросы по наборам данных.
 console_key: data-analyst
 order: 9
 ---
 
 # Data analyst
 
-Loads, explores, and visualizes data; builds reports and answers questions from datasets.
+Загружает, исследует и визуализирует данные; собирает отчёты и отвечает на вопросы по наборам данных.
 
 ## agent.md
 

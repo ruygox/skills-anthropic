@@ -1,18 +1,18 @@
 # Managed Agents - PHP
 
-> **Bindings not shown here:** This README covers the most common managed-agents flows for PHP. If you need a class, method, namespace, field, or behavior that isn't shown, fetch the PHP SDK repo **or the relevant docs page** from `shared/live-sources.md` rather than guess. Do not extrapolate from cURL shapes or another language's SDK.
+> **Биндинги, которых нет здесь:** этот README покрывает самые частые потоки managed-agents для PHP. Если нужен класс, метод, пространство имён, поле или поведение, которого здесь нет, загрузите репозиторий PHP SDK **или нужную страницу документации** из `shared/live-sources.md`, а не угадывайте. Не экстраполируйте из форм cURL или SDK другого языка.
 
-> **Agents are persistent - create once, reference by ID.** Store the agent ID returned by `$client->beta->agents->create` and pass it to every subsequent `->sessions->create`; do not call `agents->create` in the request path. **Recommended:** define agents and environments as version-controlled files synced with `ant apply` - see `shared/anthropic-cli.md` (its live-docs URL is in `shared/live-sources.md`). The CLI owns the control plane (create/update); your code owns the data plane (sessions with the stored ID). The examples below show in-code creation for when you must provision programmatically; in production the create call belongs in setup, not in the request path.
+> **Агенты постоянные: создайте один раз, ссылайтесь по ID.** Сохраните ID агента, который вернул `$client->beta->agents->create`, и передавайте его в каждый последующий `->sessions->create`; не вызывайте `agents->create` на пути запроса. **Рекомендуется:** определяйте агентов и окружения как файлы под контролем версий, синхронизируемые через `ant apply`: см. `shared/anthropic-cli.md` (URL живой документации в `shared/live-sources.md`). CLI владеет control plane (create/update); ваш код владеет data plane (сессии с сохранённым ID). Примеры ниже показывают создание в коде на случай, когда нужно программно провижинить; в продакшене вызов create принадлежит setup, а не пути запроса.
 
-## Installation
+## Установка
 
 ```bash
 composer require "anthropic-ai/sdk" "guzzlehttp/guzzle"
 ```
 
-The examples on this page need PHP SDK 1.0.0+; earlier versions require a `type:` argument on most `::with()` calls.
+Примерам на этой странице нужен PHP SDK 1.0.0+; более ранние версии требуют аргумент `type:` на большинстве вызовов `::with()`.
 
-## Client Initialization
+## Инициализация клиента
 
 ```php
 use Anthropic\Client;
@@ -28,7 +28,7 @@ $client = new Client(apiKey: 'your-api-key');
 
 ---
 
-## Create an Environment
+## Создать Environment
 
 ```php
 $environment = $client->beta->environments->create(
@@ -40,13 +40,13 @@ echo "Environment ID: {$environment->id}\n"; // env_...
 
 ---
 
-## Create an Agent (required first step)
+## Создать Agent (обязательный первый шаг)
 
-> Warning: **A session needs an agent that already exists.** `model`/`system`/`tools` are set on the agent object; a session can override them for that session only, with the `agent_with_overrides` form of `agent` (`shared/managed-agents-core.md` § Override agent configuration for a session). Always start with `$client->beta->agents->create()` - the session takes `agent: $agent->id` or the typed `BetaManagedAgentsAgentParams::with(id: $agent->id, version: $agent->version)`.
+> Предупреждение: **сессии нужен уже существующий агент.** `model`/`system`/`tools` задаются на объекте агента; сессия может переопределить их только для этой сессии формой `agent_with_overrides` у `agent` (`shared/managed-agents-core.md` § Override agent configuration for a session). Всегда начинайте с `$client->beta->agents->create()`: сессия принимает `agent: $agent->id` или типизированный `BetaManagedAgentsAgentParams::with(id: $agent->id, version: $agent->version)`.
 
-### Minimal
+### Минимальный
 
-The examples on this page turn both web tools off. Set `enabled` to true on `web_fetch` / `web_search` only when the job as described needs the web (a general-purpose or open-ended job stays off; tell the user how to switch it on) - see `shared/managed-agents-tools.md` § Agent Toolset. They also set the `auto` permission policy, under which a call can pause for your approval - the event loop under Stream Events answers it. When nobody is watching the run, answer `deny`; never answer `allow` to every paused call.
+Примеры на этой странице выключают оба web-инструмента. Задайте `enabled` в true на `web_fetch` / `web_search` только когда задача в том виде, как описана, нуждается в вебе (универсальная или открытая задача остаётся выключенной; скажите пользователю, как включить): см. `shared/managed-agents-tools.md` § Agent Toolset. Они также задают политику разрешений `auto`, при которой вызов может приостановиться для вашего одобрения: на это отвечает цикл событий в разделе Stream Events. Когда никто не смотрит за запуском, отвечайте `deny`; никогда не отвечайте `allow` на каждый приостановленный вызов.
 
 ```php
 use Anthropic\Beta\Agents\BetaManagedAgentsAgentToolset20260401Params;
@@ -84,9 +84,9 @@ echo "Session ID: {$session->id}\n";
 echo "Trace: https://platform.claude.com/workspaces/default/agents/sessions/{$session->id}\n"; // swap 'default' for your workspace ID if the API key is not in the Default workspace
 ```
 
-### Updating an Agent
+### Обновление Agent
 
-An update that changes the agent creates a new version; the agent object is immutable per version.
+Обновление, которое меняет агента, создаёт новую версию; объект агента неизменяем в пределах версии.
 
 ```php
 $updatedAgent = $client->beta->agents->update(
@@ -108,7 +108,7 @@ echo "Archived at: {$archived->archivedAt->format(DateTimeInterface::ATOM)}\n";
 
 ---
 
-## Send a User Message
+## Отправить User Message
 
 ```php
 $client->beta->sessions->events->send(
@@ -122,13 +122,13 @@ $client->beta->sessions->events->send(
 );
 ```
 
-> Tip: **Stream-first:** Open the stream *before* sending the message. The stream only delivers events that occur after it opens. See [Steering Patterns](../../shared/managed-agents-events.md#steering-patterns).
+> Совет: **Stream-first:** открывайте поток *до* отправки сообщения. Поток доставляет только события, которые происходят после его открытия. См. [Steering Patterns](../../shared/managed-agents-events.md#steering-patterns).
 
 ---
 
 ## Stream Events (SSE)
 
-> Note: **Streaming transporter:** PHP's default buffered PSR-18 client never returns for the open-ended session event stream. Use a streaming Guzzle transporter for `streamStream()` calls - other calls keep the default client.
+> Примечание: **Streaming transporter:** буферизующий PSR-18 клиент PHP по умолчанию никогда не возвращается для открытого потока событий сессии. Используйте streaming Guzzle transporter для вызовов `streamStream()`: остальные вызовы оставляют клиент по умолчанию.
 
 ```php
 use Anthropic\Beta\Sessions\Events\ManagedAgentsUserToolConfirmationEventParams;
@@ -184,9 +184,9 @@ foreach ($stream as $event) {
 $stream->close();
 ```
 
-### Reconnecting and Tailing
+### Переподключение и tailing
 
-When reconnecting mid-session, list past events first to dedupe, then tail live events. Answer paused calls as in the loop above, including an `ask` in the history that has no confirmation and no result.
+При переподключении посередине сессии сначала перечислите прошлые события, чтобы дедуплицировать, затем читайте живые события. Отвечайте на приостановленные вызовы как в цикле выше, включая `ask` в истории без подтверждения и без результата.
 
 ```php
 $stream = $client->beta->sessions->events->streamStream(
@@ -223,9 +223,9 @@ $stream->close();
 
 ---
 
-## Provide Custom Tool Result
+## Передать результат пользовательского инструмента
 
-Check the event's `evaluated_permission` first: confirm an `ask` before running the tool, and never run or answer a `deny` (`shared/managed-agents-tools.md` -> Custom Tools).
+Сначала проверьте `evaluated_permission` события: подтвердите `ask` до запуска инструмента и никогда не запускайте и не отвечайте на `deny` (`shared/managed-agents-tools.md` -> Custom Tools).
 
 ```php
 // $event is the agent.custom_tool_use event
@@ -243,7 +243,7 @@ $client->beta->sessions->events->send(
 
 ---
 
-## Poll Events
+## Опрашивать Events
 
 ```php
 foreach ($client->beta->sessions->events->list($session->id)->pagingEachItem() as $event) {
@@ -253,7 +253,7 @@ foreach ($client->beta->sessions->events->list($session->id)->pagingEachItem() a
 
 ---
 
-## Upload a File
+## Загрузить файл
 
 ```php
 use Anthropic\Beta\Sessions\BetaManagedAgentsFileResourceParams;
@@ -279,7 +279,7 @@ $session = $client->beta->sessions->create(
 );
 ```
 
-### Add and Manage Resources on an Existing Session
+### Добавить и управлять ресурсами на существующей сессии
 
 ```php
 // Attach an additional file to an open session
@@ -303,7 +303,7 @@ $client->beta->sessions->resources->delete($resource->id, sessionID: $session->i
 
 ---
 
-## List and Download Session Files
+## Список и скачивание файлов сессии
 
 ```php
 $files = $client->beta->files->list(
@@ -316,7 +316,7 @@ file_put_contents('output.txt', $content);
 
 ---
 
-## Session Management
+## Управление сессией
 
 ```php
 // List environments
@@ -337,13 +337,13 @@ $client->beta->sessions->delete($session->id);
 
 ---
 
-## Verify a Webhook
+## Проверка Webhook
 
-`$client->beta->webhooks->unwrap(file_get_contents('php://input'), getallheaders())` checks the signature against `ANTHROPIC_WEBHOOK_SIGNING_KEY` and returns the typed event, or throws `Anthropic\Core\Exceptions\WebhookException`. See `shared/managed-agents-webhooks.md`.
+`$client->beta->webhooks->unwrap(file_get_contents('php://input'), getallheaders())` проверяет подпись по `ANTHROPIC_WEBHOOK_SIGNING_KEY` и возвращает типизированное событие, либо бросает `Anthropic\Core\Exceptions\WebhookException`. См. `shared/managed-agents-webhooks.md`.
 
 ---
 
-## MCP Server Integration
+## Интеграция MCP Server
 
 ```php
 use Anthropic\Beta\Agents\BetaManagedAgentsAgentToolset20260401Params;
@@ -393,7 +393,7 @@ $session = $client->beta->sessions->create(
 );
 ```
 
-See `shared/managed-agents-tools.md` §Vaults for creating vaults and adding credentials.
+Создание vault и добавление учётных данных: см. `shared/managed-agents-tools.md` §Vaults.
 
 ---
 
@@ -447,9 +447,9 @@ $client->beta->vaults->archive($vault->id);
 
 ---
 
-## GitHub Repository Integration
+## Интеграция репозитория GitHub
 
-Mount a GitHub repository as a session resource (a vault holds the GitHub MCP credential):
+Смонтируйте репозиторий GitHub как ресурс сессии (vault держит учётные данные GitHub MCP):
 
 ```php
 $session = $client->beta->sessions->create(
@@ -468,7 +468,7 @@ $session = $client->beta->sessions->create(
 );
 ```
 
-Multiple repositories on the same session:
+Несколько репозиториев на одной сессии:
 
 ```php
 $resources = [
@@ -487,7 +487,7 @@ $resources = [
 ];
 ```
 
-Rotating a repository's authorization token:
+Ротация authorization token репозитория:
 
 ```php
 $listed = $client->beta->sessions->resources->list($session->id);

@@ -1,17 +1,17 @@
-# Managed Agents - Scheduled Deployments
+# Managed Agents: scheduled deployments
 
-A **scheduled deployment** runs an agent on a recurring cron schedule - each firing creates a session autonomously. Use it for predictable-cadence work: nightly triage, weekly compliance scans, hourly monitors.
+**Scheduled deployment** запускает агента по повторяющемуся cron-расписанию: каждый срабатывающий запуск создаёт сессию автономно. Используйте его для работы с предсказуемой каденцией: ночной triage, еженедельные проверки соответствия, почасовые мониторы.
 
-Requires the `managed-agents-2026-04-01` beta header (the SDK sets it automatically for `client.beta.deployments.*` / `client.beta.deployment_runs.*` calls).
+Требует beta-заголовок `managed-agents-2026-04-01` (SDK ставит его автоматически для вызовов `client.beta.deployments.*` / `client.beta.deployment_runs.*`).
 
-## Create a deployment
+## Создать deployment
 
-A deployment bundles everything a session needs (agent, environment, optional files / GitHub / memory stores / vaults) plus a `schedule` and the `initial_events` that kick off each run:
+Deployment собирает всё, что нужно сессии (агент, environment, опциональные файлы / GitHub / memory stores / vaults) плюс `schedule` и `initial_events`, которые запускают каждый прогон:
 
-- `agent` and `environment_id` are required - same shapes as `sessions.create` (see `shared/managed-agents-core.md`). A deployment targeting a **self-hosted** environment can attach `memory_store` resources (SDK worker required - `shared/managed-agents-self-hosted-sandboxes.md` § Memory stores); `file` and `github_repository` resources need a cloud environment. The Console deployment form doesn't offer memory stores for self-hosted environments - attach them via the API/SDK.
-- `initial_events` must contain at least one starting event - a `user.message` **or** a `user.define_outcome`. Same default as sessions: a scheduled run whose job is one deliverable (the weekly report, the compliance scan's findings file, a dataset) starts with `user.define_outcome` plus a drafted starter rubric (`shared/managed-agents-outcomes.md`); use `user.message` when the run is conversational or has no checkable output. A run whose work is changing records in outside systems (filing, escalating or closing tickets) also starts with `user.message`, since there is no artifact for the grader to score; a run that produces a report, a dataset or a PR keeps its outcome, even if it then emails or posts it. (A deployment's `initial_events` also accepts `system.message`, which a session's does not.)
-- `schedule` takes a cron `expression` and an IANA `timezone`. Minute-level granularity is the maximum.
-- `async_tools` (set it on new deployments): `{type: "enabled"}` gives each run's session async tools (`shared/managed-agents-async-tools.md`), which change how a client answers calls.
+- `agent` и `environment_id` обязательны: те же формы, что у `sessions.create` (см. `shared/managed-agents-core.md`). Deployment, нацеленный на окружение **self-hosted**, может присоединять ресурсы `memory_store` (нужен SDK-воркер: `shared/managed-agents-self-hosted-sandboxes.md` § Memory stores); ресурсам `file` и `github_repository` нужно облачное окружение. Форма deployment в Console не предлагает memory stores для self-hosted окружений: присоединяйте их через API/SDK.
+- `initial_events` должен содержать хотя бы одно стартовое событие: `user.message` **или** `user.define_outcome`. Тот же default, что у сессий: запланированный прогон, чья работа это один deliverable (еженедельный отчёт, файл находок проверки соответствия, датасет), начинается с `user.define_outcome` плюс черновой стартовый рубрикатор (`shared/managed-agents-outcomes.md`); используйте `user.message`, когда прогон разговорный или не имеет проверяемого вывода. Прогон, чья работа это изменение записей во внешних системах (подача, эскалация или закрытие тикетов) тоже начинается с `user.message`, поскольку нет артефакта, который грейдер мог бы оценить; прогон, который производит отчёт, датасет или PR, сохраняет outcome, даже если затем шлёт его почтой или публикует. (`initial_events` deployment также принимает `system.message`, которого сессия не принимает.)
+- `schedule` принимает cron `expression` и IANA `timezone`. Максимальная гранулярность минутная.
+- `async_tools` (задайте на новых deployments): `{type: "enabled"}` даёт сессии каждого прогона async tools (`shared/managed-agents-async-tools.md`), которые меняют, как клиент отвечает на вызовы.
 
 ```bash
 curl -fsSL https://api.anthropic.com/v1/deployments \
@@ -57,7 +57,7 @@ deployment = client.beta.deployments.create(
 )
 ```
 
-The response is a deployment object (`depl_` ID prefix). Check `schedule.upcoming_runs_at` - the next fire times - to confirm the schedule parses the way you intended:
+Ответ это объект deployment (префикс ID `depl_`). Проверьте `schedule.upcoming_runs_at`, времена следующих срабатываний, чтобы подтвердить, что расписание разобралось так, как вы задумали:
 
 ```json
 {
@@ -74,29 +74,29 @@ The response is a deployment object (`depl_` ID prefix). Check `schedule.upcomin
 }
 ```
 
-`upcoming_runs_at` reflects the exact configured schedule, but **execution is jittered to distribute load: up to 15% of the interval between runs, floored at 5 seconds and capped at 9 minutes.** An hourly deployment can therefore fire up to 9 minutes late; don't build a downstream deadline that assumes the listed timestamp. Maximum **1000 scheduled deployments per organization** (contact Anthropic support for more).
+`upcoming_runs_at` отражает точное сконфигурированное расписание, но **исполнение дрожит, чтобы распределить нагрузку: до 15% интервала между прогонами, с полом 5 секунд и потолком 9 минут.** Поэтому почасовой deployment может сработать до 9 минут позже; не стройте downstream-дедлайн, который предполагает перечисленную метку времени. Максимум **1000 scheduled deployments на организацию** (для большего свяжитесь с поддержкой Anthropic).
 
-### Cron and timezone semantics
+### Семантика cron и часового пояса
 
-- **Expression:** standard POSIX cron (`minute hour day-of-month month day-of-week`).
-- **Timezone:** IANA identifier (e.g. `"America/Los_Angeles"`).
-- **DST:** literal wall-clock matching - `"0 20 * * *"` in `America/New_York` fires at 8:00 PM local regardless of EST/EDT.
+- **Выражение:** стандартный POSIX cron (`minute hour day-of-month month day-of-week`).
+- **Часовой пояс:** идентификатор IANA (например `"America/Los_Angeles"`).
+- **DST:** буквальное совпадение по стенным часам: `"0 20 * * *"` в `America/New_York` срабатывает в 20:00 местного времени независимо от EST/EDT.
 
-> Warning: **DST edge:** wall-clock times that don't exist on a spring-forward day (e.g. 2AM) are **skipped**; times that occur twice on a fall-back day **fire twice**. Schedule outside the 1-3AM local window, or use UTC, when missed or duplicate executions are unacceptable.
+> Предупреждение: **край DST:** стенные времена, которых нет в день перевода вперёд (например 2AM), **пропускаются**; времена, которые случаются дважды в день перевода назад, **срабатывают дважды**. Планируйте вне местного окна 1-3AM или используйте UTC, когда пропущенные или дублирующие исполнения неприемлемы.
 
-## Deployment budgets
+## Бюджеты deployment
 
-A deployment accepts the same `budget` object as a session (`{type: "limit", max_list_cost: {amount, currency}}` - minor-unit cents string, `USD` only; see `shared/managed-agents-core.md` § Session budgets). The cap is **copied onto each session at fire time**, and that session then behaves exactly like any budgeted session.
+Deployment принимает тот же объект `budget`, что и сессия (`{type: "limit", max_list_cost: {amount, currency}}`: строка центов в минорных единицах, только `USD`; см. `shared/managed-agents-core.md` § Session budgets). Потолок **копируется на каждую сессию в момент срабатывания**, и та сессия затем ведёт себя точно как любая сессия с бюджетом.
 
-Deployment budget update semantics differ from a session's:
+Семантика обновления бюджета deployment отличается от сессии:
 
-- `budget` is accepted on **create and update** - it is not create-only.
-- `budget: null` on update **clears** it, and a cleared budget **can be re-added later** - there is no one-way door.
-- A change applies **from the next fired session** - sessions already running keep the cap they were created with (change those via their own session update).
+- `budget` принимается на **create и update**: он не create-only.
+- `budget: null` на update **очищает** его, и очищенный бюджет **можно снова добавить позже**: односторонней двери нет.
+- Изменение применяется **со следующей сработавшей сессии**: уже выполняющиеся сессии сохраняют потолок, с которым их создали (меняйте их через их собственный session update).
 
-## Deployment runs
+## Прогоны deployment
 
-Every trigger attempt - successful or not - writes a **deployment run** record (`drun_` prefix), so you can audit failures independent of the session lifecycle. A successful run carries the created `session_id`; follow that session via the event stream (`shared/managed-agents-events.md`) or webhooks (`shared/managed-agents-webhooks.md`) as usual. No client is attached when a run fires, so answer calls that pause for approval (`auto` with no determination, or `always_ask`, the MCP default) from a `session.status_idled` webhook handler, or the run waits indefinitely. With async tools that webhook might not fire for such a call, so also list the events of `running` sessions (`shared/managed-agents-async-tools.md`). A failed run carries an `error` whose `type` explains why session creation was rejected.
+Каждая попытка запуска, успешная или нет, пишет запись **deployment run** (префикс `drun_`), поэтому вы можете аудитить неудачи независимо от жизненного цикла сессии. Успешный прогон несёт созданный `session_id`; следуйте той сессии через поток событий (`shared/managed-agents-events.md`) или webhooks (`shared/managed-agents-webhooks.md`) как обычно. Когда прогон срабатывает, клиент не присоединён, поэтому отвечайте на вызовы, которые ставятся на паузу для одобрения (`auto` без решения или `always_ask`, default MCP), из обработчика webhook `session.status_idled`, иначе прогон ждёт бесконечно. С async tools тот webhook может не сработать для такого вызова, поэтому также перечислите события сессий `running` (`shared/managed-agents-async-tools.md`). Неудачный прогон несёт `error`, чей `type` объясняет, почему создание сессии было отвергнуто.
 
 ```python
 # All runs for a deployment
@@ -117,9 +117,9 @@ for await (const run of client.beta.deploymentRuns.list({
 }
 ```
 
-Raw HTTP: `GET /v1/deployment_runs?deployment_id=...&has_error=true`. To retrieve a single run by ID, `GET /v1/deployment_runs/{deployment_run_id}` (SDK: `client.beta.deployment_runs.retrieve(run_id)`) - a `deployment_run.*` webhook event carries the run ID as its `data.deployment_run_id`.
+Сырой HTTP: `GET /v1/deployment_runs?deployment_id=...&has_error=true`. Чтобы получить один прогон по ID, `GET /v1/deployment_runs/{deployment_run_id}` (SDK: `client.beta.deployment_runs.retrieve(run_id)`): событие webhook `deployment_run.*` несёт ID прогона как свой `data.deployment_run_id`.
 
-A failed run looks like:
+Неудачный прогон выглядит так:
 
 ```json
 {
@@ -134,28 +134,28 @@ A failed run looks like:
 }
 ```
 
-Error types include `environment_archived_error`, `agent_archived_error`, `vault_not_found_error`, `vault_archived_error`, `session_rate_limited_error`, and `unknown_error`.
+Типы ошибок включают `environment_archived_error`, `agent_archived_error`, `vault_not_found_error`, `vault_archived_error`, `session_rate_limited_error` и `unknown_error`.
 
-The outcome of each **scheduled** run (started/succeeded/failed) and each deployment lifecycle change (created/updated/paused/unpaused/archived/deleted) is also delivered as a webhook event - see `shared/managed-agents-webhooks.md` for the `deployment.*` and `deployment_run.*` event types - so you can react without polling. Manual runs do **not** emit `deployment_run.*` webhook events.
+Исход каждого **запланированного** прогона (started/succeeded/failed) и каждое изменение жизненного цикла deployment (created/updated/paused/unpaused/archived/deleted) также доставляется как событие webhook: см. `shared/managed-agents-webhooks.md` для типов событий `deployment.*` и `deployment_run.*`, чтобы реагировать без polling. Ручные прогоны **не** выпускают события webhook `deployment_run.*`.
 
-## Lifecycle: pause / unpause / archive
+## Жизненный цикл: pause / unpause / archive
 
-| Operation | SDK | Effect |
+| Операция | SDK | Эффект |
 |---|---|---|
-| Pause | `client.beta.deployments.pause(id)` | Suppresses scheduled triggers go-forward. Sessions already running continue. **Manual runs are still permitted while paused.** Sets `paused_reason: {"type": "manual"}`. |
-| Unpause | `client.beta.deployments.unpause(id)` | Resumes from the next scheduled occurrence. **Missed triggers are not backfilled.** Clears `paused_reason`. |
-| Archive | `client.beta.deployments.archive(id)` | **Terminal** - the schedule stops and the deployment can no longer be modified. Use pause for anything reversible. |
+| Pause | `client.beta.deployments.pause(id)` | Подавляет запланированные запуски впредь. Уже выполняющиеся сессии продолжаются. **Ручные прогоны всё ещё разрешены, пока на паузе.** Задаёт `paused_reason: {"type": "manual"}`. |
+| Unpause | `client.beta.deployments.unpause(id)` | Возобновляет со следующего запланированного вхождения. **Пропущенные запуски не догоняются.** Очищает `paused_reason`. |
+| Archive | `client.beta.deployments.archive(id)` | **Терминально**: расписание останавливается, и deployment больше нельзя изменить. Для обратимого используйте pause. |
 
-Raw HTTP: `POST /v1/deployments/{deployment_id}/pause` (likewise `/unpause`, `/archive`).
+Сырой HTTP: `POST /v1/deployments/{deployment_id}/pause` (аналогично `/unpause`, `/archive`).
 
-### Failure behavior
+### Поведение при неудаче
 
-- **Rate-limited:** recorded immediately as a `session_rate_limited_error` run, **no retry** - the schedule simply tries again at the next occurrence. (Rate limits on API calls *inside* a session are handled by the session itself.)
-- **Archived subagent:** the next trigger records a failed run with `agent_archived_error` and pauses the deployment. Remove or replace the subagent when you update the agent, then update the deployment with the same agent ID in `agent` to move it to the agent's latest version (a deployment keeps its version even when the agent changes), then unpause.
-- **Other unrecoverable session-creation errors** (e.g. `environment_archived_error`, `vault_archived_error`, `vault_not_found_error`): the trigger records a failed run and **pauses the deployment**; `paused_reason.error.type` mirrors the run's `error.type`. Fix the referenced resource or update the deployment to use another one, then unpause.
-- **Async tools:** a run that can't have them fails with `session_creation_rejected_error`, and the deployment doesn't pause. If runs keep failing this way, update the deployment with `async_tools: {type: "disabled"}`.
-- **Agent archived:** the deployment is automatically **archived** (terminal) in the same operation. **Agent deleted:** the next scheduled trigger detects the missing agent and archives the deployment then. Either way no deployment run is recorded, and no further sessions are created.
+- **Rate-limited:** сразу записывается как прогон `session_rate_limited_error`, **без retry**: расписание просто пробует снова на следующем вхождении. (Rate limits на вызовы API *внутри* сессии обрабатывает сама сессия.)
+- **Архивный субагент:** следующий запуск записывает неудачный прогон с `agent_archived_error` и ставит deployment на паузу. Уберите или замените субагента, когда обновляете агента, затем обновите deployment с тем же ID агента в `agent`, чтобы перевести его на последнюю версию агента (deployment сохраняет свою версию даже когда агент меняется), затем снимите с паузы.
+- **Другие неустранимые ошибки создания сессии** (например `environment_archived_error`, `vault_archived_error`, `vault_not_found_error`): запуск записывает неудачный прогон и **ставит deployment на паузу**; `paused_reason.error.type` зеркалит `error.type` прогона. Исправьте упомянутый ресурс или обновите deployment, чтобы использовать другой, затем снимите с паузы.
+- **Async tools:** прогон, который не может их иметь, падает с `session_creation_rejected_error`, и deployment не ставится на паузу. Если прогоны продолжают так падать, обновите deployment с `async_tools: {type: "disabled"}`.
+- **Агент архивирован:** deployment автоматически **архивируется** (терминально) в той же операции. **Агент удалён:** следующий запланированный запуск обнаруживает отсутствующего агента и тогда архивирует deployment. В любом случае запись deployment run не пишется, и дальнейшие сессии не создаются.
 
-## Manual runs
+## Ручные прогоны
 
-`POST /v1/deployments/{deployment_id}/run` (SDK: `client.beta.deployments.run(id)`) creates a session immediately and writes a run with `trigger_context.type: "manual"`. Use it to **test a deployment before committing to the schedule** - and remember it works even while the deployment is paused.
+`POST /v1/deployments/{deployment_id}/run` (SDK: `client.beta.deployments.run(id)`) сразу создаёт сессию и пишет прогон с `trigger_context.type: "manual"`. Используйте его, чтобы **протестировать deployment до фиксации расписания**, и помните, что он работает даже пока deployment на паузе.

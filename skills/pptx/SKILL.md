@@ -1,74 +1,74 @@
 ---
 name: pptx
-description: "Use this skill any time a .pptx or .potx file is involved in any way — as input, output, or both. This includes: creating slide decks, pitch decks, or presentations; reading, parsing, or extracting text from any .pptx or .potx file (even if the extracted content will be used elsewhere, like in an email or summary); editing, modifying, or updating existing presentations; combining or splitting slide files; working with templates (.potx), layouts, speaker notes, or comments. Trigger whenever the user mentions \"deck,\" \"slides,\" \"presentation,\" or references a .pptx or .potx filename, regardless of what they plan to do with the content afterward. If a .pptx or .potx file needs to be opened, created, or touched, use this skill."
+description: "Используйте этот skill всякий раз, когда файл .pptx или .potx так или иначе участвует: как вход, выход или оба. Сюда входят: создание колод слайдов, питч-деков или презентаций; чтение, разбор или извлечение текста из любого файла .pptx или .potx (даже если извлечённое содержимое будет использовано в другом месте, например в письме или кратком изложении); правка, изменение или обновление существующих презентаций; объединение или разбиение файлов слайдов; работа с шаблонами (.potx), макетами, заметками докладчика или комментариями. Срабатывайте всякий раз, когда пользователь упоминает \"deck,\" \"slides,\" \"presentation,\" или ссылается на имя файла .pptx или .potx, независимо от того, что он планирует делать с содержимым потом. Если файл .pptx или .potx нужно открыть, создать или затронуть, используйте этот skill."
 license: Complete terms in LICENSE.txt
 ---
 
-# PPTX creation, editing, and analysis
+# Создание, правка и анализ PPTX
 
-A `.pptx` is a ZIP archive of XML files. Choose your approach by task:
+`.pptx` это ZIP-архив XML-файлов. Выберите подход по задаче:
 
-| Task | Approach |
+| Задача | Подход |
 |---|---|
-| **Create** a new deck | Write a `pptxgenjs` script — see gotchas below — and build it as a [structured deck](#structured-decks) unless the user asks for a quick throwaway |
-| **Edit** an existing deck, or build from a template | unpack → edit `ppt/slides/slideN.xml` → zip |
-| **Read** content | `python scripts/slide_text.py deck.pptx` (one block per slide under `<!-- Slide number: N -->` markers); visual grid: `python scripts/thumbnail.py deck.pptx` |
+| **Создать** новую колоду | Написать скрипт `pptxgenjs` (см. подводные камни ниже) и собрать её как [структурированную колоду](#структурированные-колоды), если пользователь не просит быстрый одноразовый вариант |
+| **Править** существующую колоду или собрать из шаблона | unpack → правка `ppt/slides/slideN.xml` → zip |
+| **Прочитать** содержимое | `python scripts/slide_text.py deck.pptx` (один блок на слайд под маркерами `<!-- Slide number: N -->`); визуальная сетка: `python scripts/thumbnail.py deck.pptx` |
 
-## Scripts
+## Скрипты
 
-Paths are relative to this skill's directory. Everything else is plain Python, `node`, or shell.
+Пути указаны относительно каталога этого skill. Всё остальное: обычный Python, `node` или shell.
 
-| Script | What it does |
+| Скрипт | Что делает |
 |---|---|
-| `scripts/slide_text.py deck.pptx` | Every slide's title, text, tables, chart data (scatter and bubble charts: series names only), picture alt text and speaker notes, as markdown. Reads `.potx` too |
-| `scripts/thumbnail.py deck.pptx [prefix]` | Labeled grid of every slide, for picking template layouts. `.pptx` only. Pass `prefix` — it defaults to `thumbnails`, which overwrites the grids of any other deck done in the same directory |
-| `scripts/add_slide.py unpacked/ slide2.xml [--after slideN.xml]` | Duplicate a slide (or a `slideLayoutN.xml`) with all the package bookkeeping. Also takes a `.pptx` directly with `-o out.pptx` |
-| `scripts/clean.py unpacked/` | Delete slides, media, and rels no longer referenced. Run **after** `<p:sldIdLst>` is final |
-| `scripts/apply_theme.js` | Node module: `const { applyTheme } = require("<this skill's directory>/scripts/apply_theme.js")`. `await applyTheme("deck.pptx", THEME)` after `pres.writeFile()` writes `THEME`'s colors and name (escaped for XML) into the deck's theme, for [structured decks](#structured-decks). Also a CLI: `node scripts/apply_theme.js deck.pptx theme.json` |
-| `scripts/office/validate.py deck.pptx [--original src.pptx]` | Schema, relationship, content-type, chart and slide checks; each failure names its fix. Pass `--original` for any template-derived deck — it baselines the schema checks against the template, so the template's own XSD errors don't read as yours |
-| `scripts/office/soffice.py --headless --convert-to pdf deck.pptx` | LibreOffice wrapper — bare `soffice` hangs in this sandbox |
+| `scripts/slide_text.py deck.pptx` | Заголовок, текст, таблицы, данные диаграмм (для scatter и bubble: только имена серий), alt text картинок и заметки докладчика каждого слайда, как markdown. Читает и `.potx` |
+| `scripts/thumbnail.py deck.pptx [prefix]` | Подписанная сетка каждого слайда, для выбора макетов шаблона. Только `.pptx`. Передавайте `prefix`: по умолчанию `thumbnails`, что перезапишет сетки любой другой колоды, сделанной в том же каталоге |
+| `scripts/add_slide.py unpacked/ slide2.xml [--after slideN.xml]` | Дублировать слайд (или `slideLayoutN.xml`) со всей бухгалтерией пакета. Также принимает `.pptx` напрямую с `-o out.pptx` |
+| `scripts/clean.py unpacked/` | Удалить слайды, медиа и rels, на которые больше нет ссылок. Запускайте **после** того, как `<p:sldIdLst>` финален |
+| `scripts/apply_theme.js` | Модуль Node: `const { applyTheme } = require("<this skill's directory>/scripts/apply_theme.js")`. `await applyTheme("deck.pptx", THEME)` после `pres.writeFile()` записывает цвета и имя `THEME` (экранированные для XML) в тему колоды, для [структурированных колод](#структурированные-колоды). Также CLI: `node scripts/apply_theme.js deck.pptx theme.json` |
+| `scripts/office/validate.py deck.pptx [--original src.pptx]` | Проверки схемы, связей, content-type, диаграмм и слайдов; каждый сбой называет своё исправление. Передавайте `--original` для любой колоды из шаблона: он базово сравнивает проверки схемы с шаблоном, чтобы собственные ошибки XSD шаблона не читались как ваши |
+| `scripts/office/soffice.py --headless --convert-to pdf deck.pptx` | Обёртка LibreOffice: голый `soffice` зависает в этой песочнице |
 
-## Creating with pptxgenjs — gotchas
+## Создание с pptxgenjs: подводные камни
 
-`pptxgenjs` is preinstalled — do not run `npm install` first; write the script and `require('pptxgenjs')` directly. Only if that require fails: `npm install pptxgenjs`. The model knows the API; these are the footguns:
+`pptxgenjs` предустановлен: не запускайте сначала `npm install`; пишите скрипт и сразу делайте `require('pptxgenjs')`. Только если этот require падает: `npm install pptxgenjs`. Модель знает API; вот опасные места:
 
-- **Set `pres.layout` before adding slides.** The default canvas is `LAYOUT_16x9` = **10" × 5.625"**, not 13.3" wide. Coordinates past the edge are written, not clamped — the shape just isn't on the slide. (`LAYOUT_WIDE` is 13.3" × 7.5".)
-- **Hex colors: never `#`, never 8 digits.** `color: "FF0000"`. Both `"#FF0000"` and alpha baked into the hex (`"00000020"`) **corrupt the file**. For translucency: `transparency: 0-100` on fills and images, `opacity: 0.0-1.0` on shadows — each is silently ignored on the other.
-- **pptxgenjs mutates option objects in place** (converts values to EMU on first use). Never share one `shadow`/options object across two `add*` calls — build a fresh object each time.
-- **Shadow `offset` must be ≥ 0** — a negative offset corrupts the file. To cast a shadow upward, use `angle: 270` with a positive offset.
-- **`letterSpacing` is silently ignored** — the real option is `charSpacing`.
-- **Lists:** `bullet: true` on each item, never a literal `•` (renders double bullets). Set `breakLine: true` on every array item except the last. Space bulleted paragraphs with `paraSpaceAfter`, not `lineSpacing` (huge gaps).
-- **One `new pptxgen()` per output file** — never reuse an instance.
-- **`rectRadius` only works on `ROUNDED_RECTANGLE`**, not `RECTANGLE`.
-- **Gradient fills aren't supported** — use a gradient image as the background instead.
-- **Every `addText` call without a `placeholder` needs `isTextBox: true`** — without it the shape lacks `txBox="1"`, so screen readers announce the text as a "graphic" instead of a text box. No visual change.
-- **Text boxes have built-in internal padding** — set `margin: 0` whenever text must align with a shape, line, or icon at the same x.
-- **Speaker notes go in `slide.addNotes("...")`** (plain text, once per slide), never in a text box on the slide.
-- **Keep charts native.** Use `addChart()` for everything PowerPoint can chart (pass an array of `{type, data, options}` for combos). For PowerPoint-native features the library doesn't expose (trendlines, error bars), compute the extra series yourself or post-process the generated OOXML — do not fall back to a rendered image. Only chart types PowerPoint has no native form for (Sankey, network, chord) go in as images.
-- **Default charts render bare** — no title, no data labels, dated palette. Set `showTitle` + `title`, `showValue: true` + `dataLabelPosition`, `chartColors: [...]` from your palette, and quiet the frame (`catAxisLabelColor`/`valAxisLabelColor`, `valGridLine: { color, size }`, `catGridLine: { style: "none" }`, `showLegend: false` for a single series).
-- **On a stacked bar or column chart, `dataLabelPosition` must be `ctr`, `inEnd`, or `inBase`.** `outEnd` **corrupts the file**.
-- **A combo series using `secondaryValAxis`/`secondaryCatAxis` needs both `valAxes` and `catAxes` on the chart options, two entries each.** Without them pptxgenjs writes axis *ids* it never declares, and PowerPoint **discards that chart** and reports the file as corrupt. Supplying only `valAxes` is not enough.
-- **After `writeFile()`, run `python scripts/office/validate.py deck.pptx`.** It reports many of the chart and slide-XML faults PowerPoint refuses or repairs, the two above among them, and names the fix for each. Fix them in your generator, not by hand-editing the packed XML.
-- **Never reorder the children of `<p:presentation>`.** pptxgenjs writes `<p:notesMasterIdLst>` right after `<p:sldIdLst>` and points both masters at one theme part. PowerPoint reads that happily — move the element and the same deck becomes unopenable.
-- **Icons:** render `react-icons` to SVG (`ReactDOMServer.renderToStaticMarkup`), rasterize with `sharp` at ≥256px, and insert via `addImage({ data: "image/png;base64," + buf.toString("base64") })` — the `image/png;base64,` prefix is required (`react-icons`, `react`, `react-dom`, and `sharp` are preinstalled — `npm install react-icons react react-dom sharp` only if a require fails).
-- **`defineSlideMaster()` creates a slide *layout*, not a master** — one `slideLayoutN.xml` per call, under a single master you cannot change. Call them layouts when talking to the user.
-- **`pres.company` and a `defineSlideMaster()` `title` are written into the XML unescaped** — an `&` in either (`"Harrow & Sons"`) leaves `docProps/app.xml` or the layout unparseable, and `validate.py` fails. Write `&amp;` there, and in the matching `masterName`. `title`, `subject`, `author`, section titles, `objectName`, notes and slide text are escaped for you.
+- **Задайте `pres.layout` до добавления слайдов.** Холст по умолчанию `LAYOUT_16x9` = **10" × 5.625"**, а не 13.3" в ширину. Координаты за краем записываются, а не обрезаются: фигура просто не оказывается на слайде. (`LAYOUT_WIDE` это 13.3" × 7.5".)
+- **Hex-цвета: никогда `#`, никогда 8 цифр.** `color: "FF0000"`. И `"#FF0000"`, и альфа, запечённая в hex (`"00000020"`), **портят файл**. Для полупрозрачности: `transparency: 0-100` на заливках и изображениях, `opacity: 0.0-1.0` на тенях: каждое молча игнорируется на другом.
+- **pptxgenjs мутирует объекты опций на месте** (конвертирует значения в EMU при первом использовании). Никогда не делите один объект `shadow`/опций между двумя вызовами `add*`: каждый раз собирайте свежий объект.
+- **`offset` тени должен быть ≥ 0**: отрицательный offset портит файл. Чтобы бросить тень вверх, используйте `angle: 270` с положительным offset.
+- **`letterSpacing` молча игнорируется**: реальная опция это `charSpacing`.
+- **Списки:** `bullet: true` на каждом пункте, никогда буквальный `•` (рисует двойные маркеры). Задайте `breakLine: true` на каждом элементе массива, кроме последнего. Разносите маркированные абзацы через `paraSpaceAfter`, а не `lineSpacing` (огромные пробелы).
+- **Один `new pptxgen()` на выходной файл**: никогда не переиспользуйте экземпляр.
+- **`rectRadius` работает только на `ROUNDED_RECTANGLE`**, не на `RECTANGLE`.
+- **Градиентные заливки не поддерживаются**: используйте градиентное изображение как фон.
+- **Каждый вызов `addText` без `placeholder` нуждается в `isTextBox: true`**: без этого у фигуры нет `txBox="1"`, поэтому скринридеры объявляют текст как "graphic", а не текстовое поле. Визуальных изменений нет.
+- **У текстовых полей есть встроенный внутренний отступ**: задавайте `margin: 0`, когда текст должен выравниваться с фигурой, линией или иконкой на том же x.
+- **Заметки докладчика идут в `slide.addNotes("...")`** (простой текст, один раз на слайд), никогда в текстовое поле на слайде.
+- **Держите диаграммы нативными.** Используйте `addChart()` для всего, что PowerPoint умеет чертить (для комбинаций передайте массив `{type, data, options}`). Для нативных возможностей PowerPoint, которые библиотека не открывает (линии тренда, планки погрешностей), посчитайте дополнительные серии сами или пост-обработайте сгенерированный OOXML: не откатывайтесь к отрисованному изображению. Только типы диаграмм, которых у PowerPoint нет в нативной форме (Sankey, network, chord), идут как изображения.
+- **Диаграммы по умолчанию рисуются голыми**: без заголовка, без подписей данных, устаревшая палитра. Задайте `showTitle` + `title`, `showValue: true` + `dataLabelPosition`, `chartColors: [...]` из вашей палитры и приглушите рамку (`catAxisLabelColor`/`valAxisLabelColor`, `valGridLine: { color, size }`, `catGridLine: { style: "none" }`, `showLegend: false` для одной серии).
+- **На stacked bar или column chart `dataLabelPosition` должен быть `ctr`, `inEnd` или `inBase`.** `outEnd` **портит файл**.
+- **Комбинированной серии с `secondaryValAxis`/`secondaryCatAxis` нужны и `valAxes`, и `catAxes` в опциях диаграммы, по две записи в каждом.** Без них pptxgenjs пишет *id* осей, которые он никогда не объявляет, и PowerPoint **отбрасывает эту диаграмму** и сообщает, что файл повреждён. Одних `valAxes` недостаточно.
+- **После `writeFile()` запустите `python scripts/office/validate.py deck.pptx`.** Он сообщает о многих сбоях диаграмм и XML слайдов, которые PowerPoint отказывается открывать или предлагает восстановить, включая два выше, и называет исправление для каждого. Исправляйте их в генераторе, а не ручной правкой упакованного XML.
+- **Никогда не переупорядочивайте дочерние элементы `<p:presentation>`.** pptxgenjs пишет `<p:notesMasterIdLst>` сразу после `<p:sldIdLst>` и указывает оба мастера на одну часть темы. PowerPoint это спокойно читает: переместите элемент, и та же колода становится неоткрываемой.
+- **Иконки:** отрисуйте `react-icons` в SVG (`ReactDOMServer.renderToStaticMarkup`), растеризуйте через `sharp` при ≥256px и вставьте через `addImage({ data: "image/png;base64," + buf.toString("base64") })`: префикс `image/png;base64,` обязателен (`react-icons`, `react`, `react-dom` и `sharp` предустановлены: `npm install react-icons react react-dom sharp` только если require падает).
+- **`defineSlideMaster()` создаёт *макет* слайда, а не мастер**: один `slideLayoutN.xml` на вызов, под одним мастером, который вы не можете изменить. Когда говорите с пользователем, называйте их макетами.
+- **`pres.company` и `title` у `defineSlideMaster()` пишутся в XML без экранирования**: `&` в любом из них (`"Harrow & Sons"`) делает `docProps/app.xml` или макет неразбираемым, и `validate.py` падает. Пишите там `&amp;`, и в соответствующем `masterName`. `title`, `subject`, `author`, заголовки секций, `objectName`, заметки и текст слайда экранируются за вас.
 
-### Structured decks
+### Структурированные колоды
 
-A deck built on a theme, layouts, placeholders and sections can be restyled in one place and edited in PowerPoint without fighting it. Build every new deck this way unless the user asks for a quick throwaway.
+Колоду, построенную на теме, макетах, плейсхолдерах и секциях, можно переоформить в одном месте и править в PowerPoint, не борясь с ним. Собирайте каждую новую колоду так, если пользователь не просит быстрый одноразовый вариант.
 
-1. **Theme first:** `const THEME = { name, headFontFace, bodyFontFace, colors: { dk1, lt1, dk2, lt2, accent1 … accent6, hlink, folHlink } }`, colors in hex. `pres.theme` takes the two fonts and nothing else. Name no font after that — titles get the heading font, other text the body font — except on chart text, which is hard-coded Arial: give its `*FontFace` options `"+mn-lt"` (theme body font; `"+mj-lt"` is the heading font).
-2. **`const C = pres.SchemeColor` for every color** — `C.text1`/`C.text2` are `dk1`/`dk2`, `C.background1`/`C.background2` are `lt1`/`lt2`. These take hex only, read from `THEME`: `valGridLine.color`, `catGridLine.color`, `shadow.color`, and on a one-series bar chart `invertedColors` or more than one `chartColors`. A scheme color there is written as `<a:srgbClr val="bg2"/>` without complaint, and being hex, these will not follow a later change of theme.
-3. **Sections:** `pres.addSection({ title })` just before that section's first slide, then `sectionTitle` on every `addSlide`. A slide without one — or, when sections are all declared up front, a table's auto-paged continuation slides — lands in a stray "Default-N" section.
-4. **One layout per slide frame** (`defineSlideMaster()`): title, section divider, title only, chart + commentary, table; dark and light variants if the design alternates. Text regions are named placeholders carrying position, size, weight and `color` — chart, image and table placeholders need a `color` too, or prompt text and arrays of runs come out hard-coded `000000`. Footer text, logo and `slideNumber` go on the layout, never on a slide.
-5. **Fill by name:** `addSlide({ masterName, sectionTitle })`, then `addText("…", { placeholder: "title" })` with no position, size or color — the placeholder's own options win, and anything it doesn't set (italic, `align`, `fontFace`) still applies; style one run with `[{ text, options }]`. A misspelt `placeholder` or `masterName` fails silently (a stray text box at 0,0; the blank layout). Only `title`, `body` and `chart` placeholders fill by name alone: `addImage({ placeholder })` takes the placeholder's x and y but not its size (a 1" × 1" picture) — pass `w`/`h` too. `addTable({ placeholder })` takes its x and y only — always pass `w`; when it auto-pages it ignores the placeholder and runs off the slide, so also pass `x`, `y` and `autoPageSlideStartY` (same as `y`, or continuation pages are laid out from the top margin), give the layout a `margin` whose bottom clears the footer, and fill the continuation slides' titles through `slide.newAutoPagedSlides`.
-6. **A layout is the frame, not the "layout" Design Ideas means.** Cards, icons, stat callouts and images are still composed slide by slide on top of it, in scheme colors, each with an `objectName` — every Design Idea applies, and most content slides sit on the title-only layout.
-7. **Write, then apply the theme:** `await pres.writeFile({ fileName: "deck.pptx" })`, then `await applyTheme("deck.pptx", THEME)`. pptxgenjs cannot write theme colors: until this runs, scheme colors resolve to Office's stock palette. It throws, changing nothing, on a scheme color in a hex-only option — fix what it names and rebuild.
+1. **Сначала тема:** `const THEME = { name, headFontFace, bodyFontFace, colors: { dk1, lt1, dk2, lt2, accent1 … accent6, hlink, folHlink } }`, цвета в hex. `pres.theme` принимает два шрифта и больше ничего. После этого не называйте шрифт: заголовки получают шрифт заголовков, остальной текст шрифт основного текста, кроме текста диаграмм, который захардкожен как Arial: дайте его опциям `*FontFace` значение `"+mn-lt"` (шрифт основного текста темы; `"+mj-lt"` это шрифт заголовков).
+2. **`const C = pres.SchemeColor` для каждого цвета**: `C.text1`/`C.text2` это `dk1`/`dk2`, `C.background1`/`C.background2` это `lt1`/`lt2`. Эти принимают только hex, читаемый из `THEME`: `valGridLine.color`, `catGridLine.color`, `shadow.color`, и на bar chart с одной серией `invertedColors` или больше одного `chartColors`. Цвет схемы там записывается как `<a:srgbClr val="bg2"/>` без жалоб, и будучи hex, они не последуют за более поздней сменой темы.
+3. **Секции:** `pres.addSection({ title })` прямо перед первым слайдом этой секции, затем `sectionTitle` на каждом `addSlide`. Слайд без него (или, когда секции объявлены все заранее, автоматически пагинированные продолжения таблицы) попадает в случайную секцию "Default-N".
+4. **Один макет на рамку слайда** (`defineSlideMaster()`): заголовок, разделитель секции, только заголовок, диаграмма + комментарий, таблица; тёмные и светлые варианты, если дизайн чередуется. Текстовые области это именованные плейсхолдеры с позицией, размером, начертанием и `color`: плейсхолдерам диаграммы, изображения и таблицы тоже нужен `color`, иначе текст подсказки и массивы ранов выходят захардкоженными `000000`. Текст нижнего колонтитула, логотип и `slideNumber` идут на макет, никогда на слайд.
+5. **Заполняйте по имени:** `addSlide({ masterName, sectionTitle })`, затем `addText("…", { placeholder: "title" })` без позиции, размера или цвета: собственные опции плейсхолдера побеждают, и всё, что он не задаёт (курсив, `align`, `fontFace`), всё равно применяется; стилизуйте один ран через `[{ text, options }]`. Опечатка в `placeholder` или `masterName` падает молча (случайное текстовое поле в 0,0; пустой макет). По имени заполняются только плейсхолдеры `title`, `body` и `chart`: `addImage({ placeholder })` берёт x и y плейсхолдера, но не его размер (картинка 1" × 1"): передайте также `w`/`h`. `addTable({ placeholder })` берёт только его x и y: всегда передавайте `w`; при автопагинации он игнорирует плейсхолдер и вылезает за слайд, поэтому также передайте `x`, `y` и `autoPageSlideStartY` (то же, что `y`, иначе страницы продолжения раскладываются от верхнего поля), дайте макету `margin`, нижняя часть которого не пересекается с колонтитулом, и заполняйте заголовки слайдов продолжения через `slide.newAutoPagedSlides`.
+6. **Макет это рамка, а не "layout" в смысле Design Ideas.** Карточки, иконки, выноски со статистикой и изображения всё равно компонуются слайд за слайдом поверх него, в цветах схемы, каждый с `objectName`: каждая Design Idea применяется, и большинство слайдов содержимого сидят на макете только с заголовком.
+7. **Запишите, затем примените тему:** `await pres.writeFile({ fileName: "deck.pptx" })`, затем `await applyTheme("deck.pptx", THEME)`. pptxgenjs не может записать цвета темы: пока это не запущено, цвета схемы разрешаются в стоковую палитру Office. Он бросает исключение, ничего не меняя, на цвете схемы в опции только для hex: исправьте то, что он называет, и пересоберите.
 
-## Editing existing decks and templates
+## Правка существующих колод и шаблонов
 
-Pick layouts first: `python scripts/thumbnail.py template.pptx template-thumbs` writes a labeled grid of every slide and prints the file(s) it created — `template-thumbs.jpg`, split into `template-thumbs-N.jpg` past 12 slides. **Always pass that second argument, named after the deck.** It defaults to `thumbnails`, so two decks thumbnailed in one directory silently overwrite each other's grids — the first deck's are simply gone (template analysis only — visual QA needs the full-resolution renders from [Converting to Images](#converting-to-images); it only accepts `.pptx`, so copy a `.potx` to a `.pptx` name first). Use it with `slide_text.py` to map each content section onto a template slide, and vary the layouts — don't put every section on the same title-and-bullets slide.
+Сначала выберите макеты: `python scripts/thumbnail.py template.pptx template-thumbs` записывает подписанную сетку каждого слайда и печатает созданные файлы: `template-thumbs.jpg`, разбитый на `template-thumbs-N.jpg` после 12 слайдов. **Всегда передавайте этот второй аргумент, названный по колоде.** По умолчанию `thumbnails`, поэтому две колоды, для которых сделали миниатюры в одном каталоге, молча перезапишут сетки друг друга: сетки первой колоды просто исчезнут (только анализ шаблона: для визуального QA нужны полноразрешающие рендеры из [Преобразования в изображения](#преобразование-в-изображения); он принимает только `.pptx`, поэтому сначала скопируйте `.potx` на имя `.pptx`). Используйте его вместе с `slide_text.py`, чтобы сопоставить каждый раздел содержимого со слайдом шаблона, и варьируйте макеты: не кладите каждый раздел на один и тот же слайд заголовок-и-маркеры.
 
 ```bash
 python3 -c "import sys,zipfile; zipfile.ZipFile(sys.argv[1]).extractall('unpacked')" deck.pptx
@@ -80,45 +80,45 @@ python scripts/clean.py unpacked/                                     # after de
 python scripts/office/validate.py out.pptx --original deck.pptx
 ```
 
-- **Do all structural work — add, delete, reorder — before editing any slide's content.** `add_slide.py` copies a slide file verbatim, so duplicating after you edit clones the edited content; and `clean.py` deletes any slide missing from `<p:sldIdLst>`, including one you just wrote.
-- **Never copy a slide file by hand** — `add_slide.py` does every registration a new slide needs and reports what it made (`Created ppt/slides/slide17.xml from slide2.xml`). It also works directly on a file: `add_slide.py deck.pptx slide2.xml -o out.pptx` — **pass `-o`, or it rewrites the input deck in place.** A duplicated slide still *references* its source's chart/SmartArt/embedded-object parts rather than cloning them, so editing one slide's chart changes the other's.
-- **If you use `python-pptx`**, three things it won't do: duplicate a slide (its only entry point is `add_slide(layout)`), preserve formatting through `text_frame.text = "..."` (that collapses the paragraph to a single unstyled run — assign `run.text` instead), or read the SVG/EMF most template art uses (`add_picture` raises `UnidentifiedImageError`).
-- Legacy `.ppt` must be converted first: `python scripts/office/soffice.py --headless --convert-to pptx file.ppt`. `.potx` templates unpack and pack identically — keep the `.potx` extension on the output.
-- To reuse a template icon or image, duplicate a slide or layout that already contains it.
+- **Всю структурную работу (добавление, удаление, переупорядочивание) делайте до правки содержимого любого слайда.** `add_slide.py` копирует файл слайда буквально, поэтому дублирование после правки клонирует уже отредактированное содержимое; а `clean.py` удаляет любой слайд, отсутствующий в `<p:sldIdLst>`, включая тот, который вы только что записали.
+- **Никогда не копируйте файл слайда вручную**: `add_slide.py` делает всю регистрацию, которая нужна новому слайду, и сообщает, что создал (`Created ppt/slides/slide17.xml from slide2.xml`). Он также работает прямо с файлом: `add_slide.py deck.pptx slide2.xml -o out.pptx`: **передайте `-o`, иначе он перезапишет входную колоду на месте.** Дублированный слайд всё ещё *ссылается* на части диаграммы, SmartArt и встроенных объектов источника, а не клонирует их, поэтому правка диаграммы одного слайда меняет другую.
+- **Если используете `python-pptx`**, три вещи, которые он не сделает: дублировать слайд (единственная точка входа `add_slide(layout)`), сохранить форматирование через `text_frame.text = "..."` (это схлопывает абзац в один нестилизованный ран: вместо этого присваивайте `run.text`) или прочитать SVG/EMF, которые использует большинство шаблонной графики (`add_picture` бросает `UnidentifiedImageError`).
+- Устаревший `.ppt` сначала нужно преобразовать: `python scripts/office/soffice.py --headless --convert-to pptx file.ppt`. Шаблоны `.potx` распаковываются и упаковываются идентично: сохраняйте расширение `.potx` на выходе.
+- Чтобы переиспользовать иконку или изображение шаблона, дублируйте слайд или макет, который уже их содержит.
 
-When filling in a template:
+При заполнении шаблона:
 
-- If you script an XML transform, parse with `defusedxml.minidom` — round-tripping OOXML through `xml.etree.ElementTree` rewrites namespace prefixes and corrupts the deck.
-- **Template slots ≠ source items.** If the template shows 4 team members and you have 3, delete the 4th member's entire group (image + text boxes), not just its text — then check for orphaned visuals in QA.
-- One `<a:p>` per list item — never concatenate items into a single paragraph. Copy the sibling `<a:pPr>` to preserve spacing, and put `b="1"` on the `<a:rPr>` of titles, section headers, and inline labels (`Status:`, `Owner:`).
-- Let bullets inherit from the layout; only add `<a:buChar>`, `<a:buAutoNum>` (numbered), or `<a:buNone>` to override — never a literal `•` in the text.
-- Text with leading or trailing spaces needs `xml:space="preserve"` on its `<a:t>`.
+- Если пишете XML-преобразование скриптом, разбирайте через `defusedxml.minidom`: round-trip OOXML через `xml.etree.ElementTree` переписывает префиксы пространств имён и портит колоду.
+- **Слоты шаблона ≠ элементы источника.** Если шаблон показывает 4 члена команды, а у вас 3, удалите всю группу 4-го члена (изображение + текстовые поля), а не только его текст: затем на QA проверьте осиротевшую графику.
+- Один `<a:p>` на пункт списка: никогда не склеивайте пункты в один абзац. Копируйте соседний `<a:pPr>`, чтобы сохранить интервалы, и ставьте `b="1"` на `<a:rPr>` заголовков, заголовков секций и инлайн-подписей (`Status:`, `Owner:`).
+- Пусть маркеры наследуются от макета; добавляйте `<a:buChar>`, `<a:buAutoNum>` (нумерованный) или `<a:buNone>` только для переопределения, никогда буквальный `•` в тексте.
+- Текст с ведущими или хвостовыми пробелами нуждается в `xml:space="preserve"` на своём `<a:t>`.
 
-## Deck content and flow
+## Содержимое и поток колоды
 
-- **One message per slide.** A deck goes theme by theme, message by message.
-- **A common structure is the pyramid:** the main message up front, an executive summary that previews the sections, the sections themselves, then a conclusion, usually with next steps that act on the findings.
-- **Match the structure to the size of the deck.** A short deck might not need an introduction and a conclusion; a long deck might need dividers between topics.
-- **Build toward what the deck is for:** a decision, consensus, a celebration, resolving a disagreement, or opening a discussion.
-- **Build for how it will be used.** A live deck gets narration and possibly discussion; a pre-read has to carry the whole narrative itself. An executive audience in a live meeting needs few words and highly visual slides. Detailed, word-heavy slides are sometimes right for subject-matter experts or for a deck read offline. Analytical reports lean on charts and tables.
-- **Size a live deck to the talk:** about 1.5 to 2 minutes per slide, with time left for questions if there will be any.
+- **Одно сообщение на слайд.** Колода идёт тема за темой, сообщение за сообщением.
+- **Частая структура это пирамида:** главное сообщение в начале, executive summary, который предвосхищает разделы, сами разделы, затем заключение, обычно со следующими шагами по итогам выводов.
+- **Согласуйте структуру с размером колоды.** Короткой колоде может не понадобиться введение и заключение; длинной могут понадобиться разделители между темами.
+- **Стройте к тому, для чего колода нужна:** решение, консенсус, празднование, разрешение разногласия или открытие обсуждения.
+- **Стройте под то, как её будут использовать.** Живая колода получает нарратив и, возможно, обсуждение; предчтение должно само нести весь нарратив. Аудитории руководителей на живой встрече нужно мало слов и очень визуальные слайды. Подробные, словесно насыщенные слайды иногда верны для предметных экспертов или для колоды, которую читают офлайн. Аналитические отчёты опираются на диаграммы и таблицы.
+- **Размер живой колоды под доклад:** около 1.5-2 минут на слайд, с оставленным временем на вопросы, если они будут.
 
-## Design Ideas
+## Идеи дизайна
 
-**Don't create boring slides.** Plain bullets on a white background won't impress anyone. Consider ideas from this list for each slide.
+**Не создавайте скучные слайды.** Обычные маркеры на белом фоне никого не впечатлят. Для каждого слайда рассмотрите идеи из этого списка.
 
-### Before Starting
+### Перед началом
 
-- **Pick a bold, content-informed color palette**: The palette should feel designed for THIS topic. If swapping your colors into a completely different presentation would still "work," you haven't made specific enough choices.
-- **Dominance over equality**: One color should dominate (60-70% visual weight), with 1-2 supporting tones and one sharp accent. Never give all colors equal weight.
-- **Dark/light contrast**: Dark backgrounds for title + conclusion slides, light for content ("sandwich" structure). Or commit to dark throughout for a premium feel.
-- **Commit to a visual motif**: Pick ONE distinctive element and repeat it — rounded image frames, icons in colored circles. Carry it across every slide. **Do not use a color bar or accent stripe as your motif** (see Avoid list).
+- **Выберите смелую палитру, информированную содержимым**: палитра должна ощущаться спроектированной для ЭТОЙ темы. Если подставить ваши цвета в совершенно другую презентацию всё ещё «сработает», вы не сделали достаточно конкретных выборов.
+- **Доминирование над равенством**: один цвет должен доминировать (60-70% визуального веса), с 1-2 поддерживающими тонами и одним острым акцентом. Никогда не давайте всем цветам равный вес.
+- **Контраст тёмного и светлого**: тёмные фоны для слайдов заголовка и заключения, светлые для содержимого (структура «сэндвич»). Или примите тёмный на всём протяжении для премиального ощущения.
+- **Примите визуальный мотив**: выберите ОДИН отличительный элемент и повторяйте его: скруглённые рамки изображений, иконки в цветных кругах. Несите его через каждый слайд. **Не используйте цветную полосу или акцентную полоску как мотив** (см. список «Избегать»).
 
-### Color Palettes
+### Цветовые палитры
 
-Choose colors that match your topic — don't default to generic blue. Use these palettes as inspiration:
+Выбирайте цвета, которые соответствуют теме, не используйте обобщённый синий по умолчанию. Используйте эти палитры как вдохновение:
 
-| Theme | Primary | Secondary | Accent |
+| Тема | Основной | Вторичный | Акцент |
 |-------|---------|-----------|--------|
 | **Midnight Executive** | `1E2761` (navy) | `CADCFC` (ice blue) | `FFFFFF` (white) |
 | **Forest & Moss** | `2C5F2D` (forest) | `97BC62` (moss) | `F5F5F5` (cream) |
@@ -131,129 +131,129 @@ Choose colors that match your topic — don't default to generic blue. Use these
 | **Sage Calm** | `84B59F` (sage) | `69A297` (eucalyptus) | `50808E` (slate) |
 | **Cherry Bold** | `990011` (cherry) | `FCF6F5` (off-white) | `2F3C7E` (navy) |
 
-### For Each Slide
+### Для каждого слайда
 
-**Every slide needs a visual element** — image, chart, icon, or shape. Text-only slides are forgettable.
+**Каждому слайду нужен визуальный элемент**: изображение, диаграмма, иконка или фигура. Слайды только с текстом забываются.
 
-**Layout options:**
-- Two-column (text left, illustration on right)
-- Icon + text rows (icon in colored circle, bold header, description below)
-- 2x2 or 2x3 grid (image on one side, grid of content blocks on other)
-- Half-bleed image (full left or right side) with content overlay
+**Варианты макета:**
+- Две колонки (текст слева, иллюстрация справа)
+- Ряды иконка + текст (иконка в цветном круге, жирный заголовок, описание ниже)
+- Сетка 2x2 или 2x3 (изображение с одной стороны, сетка блоков содержимого с другой)
+- Изображение half-bleed (вся левая или правая сторона) с наложением содержимого
 
-**Data display:**
-- Large stat callouts (big numbers 60-72pt with small labels below)
-- Comparison columns (before/after, pros/cons, side-by-side options)
-- Timeline or process flow (numbered steps, arrows)
+**Отображение данных:**
+- Крупные выноски статистики (большие числа 60-72pt с маленькими подписями ниже)
+- Колонки сравнения (до/после, плюсы/минусы, варианты бок о бок)
+- Таймлайн или поток процесса (нумерованные шаги, стрелки)
 
-**Visual polish:**
-- Icons in small colored circles next to section headers
-- Italic accent text for key stats or taglines
+**Визуальная полировка:**
+- Иконки в маленьких цветных кругах рядом с заголовками разделов
+- Курсивный акцентный текст для ключевых статистик или слоганов
 
-### Typography
+### Типографика
 
-**Font names you write into the .pptx are rendered by the user's PowerPoint, not by this environment.** Your visual QA renders via LibreOffice, which substitutes fonts it doesn't have — and for some fonts the substitute has different widths, so your QA preview can show text overflow (or fit) that the real deck won't have. To keep your QA trustworthy:
+**Имена шрифтов, которые вы пишете в .pptx, отрисовывает PowerPoint пользователя, а не эта среда.** Ваш визуальный QA рендерит через LibreOffice, который подставляет шрифты, которых у него нет, и для некоторых шрифтов у подстановки другие ширины, поэтому превью QA может показать переполнение текста (или умещение), которого в реальной колоде не будет. Чтобы ваш QA оставался достоверным:
 
-- **Safe fonts** (render true-to-width in QA *and* ship with Office): **Arial, Calibri, Cambria, Times New Roman, Courier New, Bookman Old Style, Century Schoolbook**. Use these for body text and anything where fit matters.
-- **Headers with personality at zero QA risk**: pair a safe-list serif header (Cambria, Bookman Old Style, Century Schoolbook) with a safe-list sans body (Calibri or Arial). You get visual contrast without giving up reliable overflow checks.
-- **If the user asks for a font outside the safe list** (e.g. Georgia or Trebuchet MS): use it where the user asked, but size those containers with extra slack (~10%) and don't trust QA text-fit on those elements — the preview of that font is approximate. If the user hasn't specified, prefer safe-list fonts for body text.
-- **QA-unreliable fonts** (substitute has different widths — overflow checks can be wrong): Georgia, Trebuchet MS, Impact, Arial Black, Garamond, Consolas, Palatino Linotype. Calibri Light substitution varies by environment; treat as QA-unreliable. Fine for titles/accents with slack; don't trust QA text-fit on these.
-- **Never default to Aptos** — Office's post-2023 default has no metric-compatible substitute here *and* is missing from older Office installs, so it's unreliable on both ends.
+- **Безопасные шрифты** (отрисовка с истинной шириной в QA *и* поставка с Office): **Arial, Calibri, Cambria, Times New Roman, Courier New, Bookman Old Style, Century Schoolbook**. Используйте их для основного текста и всего, где важно умещение.
+- **Заголовки с характером при нулевом риске QA**: сочетайте serif-заголовок из безопасного списка (Cambria, Bookman Old Style, Century Schoolbook) с sans-телом из безопасного списка (Calibri или Arial). Вы получаете визуальный контраст, не отказываясь от надёжной проверки переполнения.
+- **Если пользователь просит шрифт вне безопасного списка** (например Georgia или Trebuchet MS): используйте его там, где пользователь попросил, но задайте этим контейнерам дополнительный запас (~10%) и не доверяйте проверке умещения текста QA на этих элементах: превью этого шрифта приблизительное. Если пользователь не указал, предпочитайте шрифты безопасного списка для основного текста.
+- **Шрифты, ненадёжные для QA** (подстановка имеет другие ширины, проверки переполнения могут быть неверны): Georgia, Trebuchet MS, Impact, Arial Black, Garamond, Consolas, Palatino Linotype. Подстановка Calibri Light зависит от среды; считайте его ненадёжным для QA. Нормально для заголовков и акцентов с запасом; не доверяйте проверке умещения текста QA на них.
+- **Никогда не используйте Aptos по умолчанию**: у пост-2023 значения Office по умолчанию здесь нет метрически совместимой подстановки, *и* его нет в старых установках Office, поэтому он ненадёжен с обеих сторон.
 
-| Element | Size |
+| Элемент | Размер |
 |---------|------|
-| Slide title | 36-44pt bold |
-| Section header | 20-24pt bold |
-| Body text | 14-16pt |
-| Captions | 10-12pt muted |
+| Заголовок слайда | 36-44pt bold |
+| Заголовок раздела | 20-24pt bold |
+| Основной текст | 14-16pt |
+| Подписи | 10-12pt muted |
 
-### Spacing
+### Интервалы
 
-- 0.5" minimum margins
-- 0.3-0.5" between content blocks
-- Leave breathing room—don't fill every inch
+- Минимум 0.5" полей
+- 0.3-0.5" между блоками содержимого
+- Оставьте место для дыхания: не заполняйте каждый дюйм
 
-### Avoid (Common Mistakes)
+### Избегать (частые ошибки)
 
-- **Don't repeat the same layout** — vary columns, cards, and callouts across slides
-- **Don't end a slide title with a period**
-- **Don't let titles drift between slides of the same type** — content slides with the title at the top put it at the same position, font, size, and alignment on every slide; a different slide type (a section divider with the title mid-slide) can place it differently
-- **Don't change how chart labels look from chart to chart** — axis and data labels use the same color, font, and size on every chart in the deck; vary one only where a chart needs it (a second axis, a highlighted series, a label sitting on a dark bar)
-- **Don't center body text** — left-align paragraphs and lists; center only titles
-- **Don't skimp on size contrast** — titles need 36pt+ to stand out from 14-16pt body
-- **Don't default to blue** — pick colors that reflect the specific topic
-- **Don't mix spacing randomly** — choose 0.3" or 0.5" gaps and use consistently
-- **Don't style one slide and leave the rest plain** — commit fully or keep it simple throughout
-- **Don't create text-only slides** — add images, icons, charts, or visual elements; avoid plain title + bullets
-- **Don't forget text box padding** — when aligning lines or shapes with text edges, set `margin: 0` on the text box or offset the shape to account for padding
-- **Don't use low-contrast elements** — icons AND text need strong contrast against the background; avoid light text on light backgrounds or dark text on dark backgrounds
-- **NEVER use accent lines under titles** — these are a hallmark of AI-generated slides; use whitespace or background color instead
-- **NEVER add decorative color bars or accent stripes** — this includes: header/footer bars spanning the slide width, vertical sidebar stripes down one edge of the slide, thin accent stripes along one edge of a card or content block, and "single-side borders" on rectangles. These read as AI-generated filler. If you want to set a card apart, use a subtle background tint, a drop shadow, or an icon — not an edge stripe.
-- **Don't default to cream/beige backgrounds** — when no background is specified, use white (`FFFFFF`) or the user's brand palette; avoid warm-neutral defaults like `F5F5DC`, `FAF0E6`, `FAEBD7`, `FFF8E1`
-- **Don't ship text that overflows its shape** — if text doesn't fit, reduce font size, split across slides, or enlarge the container; never leave content cut off or spilling past bounds. **Don't shrink below the sizes in the Typography table** (body text 14pt, captions 10pt) in a deck you create — once you reach that floor, cut words, enlarge the container, or split the slide instead; when editing an existing deck or template, match its sizes
+- **Не повторяйте один и тот же макет**: варьируйте колонки, карточки и выноски между слайдами
+- **Не заканчивайте заголовок слайда точкой**
+- **Не давайте заголовкам съезжать между слайдами одного типа**: слайды содержимого с заголовком сверху ставят его в одну и ту же позицию, шрифт, размер и выравнивание на каждом слайде; другой тип слайда (разделитель секции с заголовком посередине слайда) может разместить его иначе
+- **Не меняйте, как выглядят подписи диаграмм от диаграммы к диаграмме**: оси и подписи данных используют один цвет, шрифт и размер на каждой диаграмме колоды; варьируйте одно только там, где диаграмме это нужно (вторая ось, выделенная серия, подпись на тёмной полосе)
+- **Не центрируйте основной текст**: выравнивайте абзацы и списки влево; центрируйте только заголовки
+- **Не экономьте на контрасте размеров**: заголовкам нужно 36pt+, чтобы выделяться на фоне основного текста 14-16pt
+- **Не используйте синий по умолчанию**: выбирайте цвета, которые отражают конкретную тему
+- **Не смешивайте интервалы случайно**: выберите зазоры 0.3" или 0.5" и используйте согласованно
+- **Не стилизуйте один слайд и не оставляйте остальные простыми**: либо полностью примите оформление, либо держите простоту на всём протяжении
+- **Не создавайте слайды только с текстом**: добавляйте изображения, иконки, диаграммы или визуальные элементы; избегайте простого заголовка + маркеров
+- **Не забывайте отступ текстового поля**: при выравнивании линий или фигур с краями текста задайте `margin: 0` на текстовом поле или сместите фигуру, чтобы учесть отступ
+- **Не используйте низкоконтрастные элементы**: иконкам И тексту нужен сильный контраст с фоном; избегайте светлого текста на светлом фоне или тёмного текста на тёмном фоне
+- **НИКОГДА не используйте акцентные линии под заголовками**: это признак слайдов, сгенерированных ИИ; вместо этого используйте пустое пространство или цвет фона
+- **НИКОГДА не добавляйте декоративные цветные полосы или акцентные полоски**: сюда входят: полосы шапки и подвала на всю ширину слайда, вертикальные боковые полоски вдоль одного края слайда, тонкие акцентные полоски вдоль одного края карточки или блока содержимого, и «односторонние границы» на прямоугольниках. Это читается как наполнитель, сгенерированный ИИ. Если хотите выделить карточку, используйте тонкую тонировку фона, тень или иконку, а не полоску по краю.
+- **Не используйте кремовые или бежевые фоны по умолчанию**: когда фон не указан, используйте белый (`FFFFFF`) или палитру бренда пользователя; избегайте тёплых нейтральных значений по умолчанию вроде `F5F5DC`, `FAF0E6`, `FAEBD7`, `FFF8E1`
+- **Не отдавайте текст, который вылезает из фигуры**: если текст не умещается, уменьшите размер шрифта, разбейте по слайдам или увеличьте контейнер; никогда не оставляйте содержимое обрезанным или вылезающим за границы. **Не уменьшайте ниже размеров в таблице Типографика** (основной текст 14pt, подписи 10pt) в колоде, которую создаёте: когда достигли этого пола, лучше режьте слова, увеличивайте контейнер или делите слайд; при правке существующей колоды или шаблона соблюдайте его размеры
 
-## QA (Required)
+## QA (обязательно)
 
-Your first render usually has a few real issues — overlaps, overflow, misalignment. Find and fix those, re-render only the slides you changed, and stop.
+Ваш первый рендер обычно имеет несколько реальных проблем: перекрытия, переполнение, смещение. Найдите и исправьте их, перерисуйте только изменённые слайды и остановитесь.
 
-### Content QA (required)
+### QA содержимого (обязательно)
 
 ```bash
 python scripts/slide_text.py output.pptx
 ```
 
-Check for missing content, typos, wrong order.
+Проверьте отсутствующее содержимое, опечатки, неверный порядок.
 
-**When using templates, check for leftover placeholder text:**
+**При использовании шаблонов проверьте оставшийся текст плейсхолдеров:**
 
 ```bash
 python scripts/slide_text.py output.pptx | grep -iE "\bx{3,}\b|lorem|ipsum|\bTODO|\[insert|this.*(page|slide).*layout"
 ```
 
-If grep returns results, fix them before declaring success.
+Если grep возвращает результаты, исправьте их, прежде чем объявлять успех.
 
-### File QA (required)
+### QA файла (обязательно)
 
 ```bash
 python scripts/office/validate.py output.pptx                      # built from scratch
 python scripts/office/validate.py output.pptx --original src.pptx  # built from a template
 ```
 
-**If the deck came from a template, always pass `--original`.** A template may itself
-contain parts the XSD rejects, so a bare run can report failures you never caused — and
-a genuine regression can hide among them. `--original` baselines
-the schema and slide checks against the template, suppressing errors it already had.
-The structural checks — relationships, content types, charts — ignore `--original` and
-report template-inherited problems either way, so read those on their own merits.
+**Если колода пришла из шаблона, всегда передавайте `--original`.** Сам шаблон может
+содержать части, которые XSD отвергает, поэтому голый запуск может сообщить о сбоях, которые вы не вызывали, и
+настоящая регрессия может среди них спрятаться. `--original` базово сравнивает
+проверки схемы и слайдов с шаблоном, подавляя ошибки, которые у него уже были.
+Структурные проверки (связи, content types, диаграммы) игнорируют `--original` и
+сообщают об унаследованных от шаблона проблемах в любом случае, поэтому читайте их по существу.
 
-pptxgenjs emits chart XML PowerPoint refuses to open, and every other tool
-accepts: python-pptx opens those decks, LibreOffice renders them, the XSD
-passes them. Every failure names its fix. Fix it in the generator and rebuild.
+pptxgenjs выдаёт XML диаграмм, который PowerPoint отказывается открывать, а все остальные инструменты
+принимают: python-pptx открывает такие колоды, LibreOffice их рендерит, XSD
+их пропускает. Каждый сбой называет своё исправление. Исправьте его в генераторе и пересоберите.
 
-**A pass is not proof of a valid file:** `validate.py` does not catch everything PowerPoint repairs (a chart element repeated past its limit passes); when you delete an animated shape from a template slide, delete the slide's `<p:timing>` element too (its animations go with it), or PowerPoint offers to repair the deck.
+**Проход не доказательство валидного файла:** `validate.py` не ловит всё, что PowerPoint восстанавливает (элемент диаграммы, повторённый сверх лимита, проходит); когда удаляете анимированную фигуру со слайда шаблона, удалите и элемент `<p:timing>` слайда (его анимации уходят вместе с ним), иначе PowerPoint предложит восстановить колоду.
 
-### Visual QA (required)
+### Визуальный QA (обязательно)
 
-Convert the slides to images (see [Converting to Images](#converting-to-images)) and inspect every one. After staring at the generating code you tend to see what you expect rather than what rendered, so look at the images fresh (a subagent works well for this if you have one). User-visible defects to look for:
+Преобразуйте слайды в изображения (см. [Преобразование в изображения](#преобразование-в-изображения)) и осмотрите каждый. После того как вы долго смотрели на генерирующий код, вы склонны видеть то, что ожидаете, а не то, что отрисовалось, поэтому смотрите на изображения свежим взглядом (субагент хорошо подходит для этого, если он у вас есть). Видимые пользователю дефекты, которые искать:
 
-- **Text overflow or text cut off at a box or slide boundary — check this first.** It is the most common defect and always user-visible. (For a font the previewer renders unreliably per Typography, the preview is approximate: trust the ~10% slack you left, not its apparent fit.)
-- Overlapping elements (text through shapes, lines through words, stacked elements)
-- Source citations or footers colliding with content above
-- Elements too close (< 0.3" gaps) or cards/sections nearly touching
-- Uneven gaps (large empty area in one place, cramped in another)
-- Insufficient margin from slide edges (< 0.5")
-- Columns or similar elements not aligned consistently
-- Low-contrast text (e.g., light gray text on cream-colored background)
-- Template decoration mispositioned after text replacement — e.g., a title underline positioned for one line, but the replaced title wrapped to two
-- Low-contrast icons (e.g., dark icons on dark backgrounds without a contrasting circle)
-- Text boxes too narrow causing excessive wrapping
-- Titles at different heights, or chart labels that look different from chart to chart, across slides of the same type — compare slides with each other, not only each slide with itself
-- A word or number broken across two lines — a word split mid-word, or a figure separated from its unit ("26" on one line, "M" on the next)
-- Leftover placeholder content
+- **Переполнение текста или текст, обрезанный границей поля или слайда: проверьте это первым.** Это самый частый дефект и всегда виден пользователю. (Для шрифта, который превьюер рендерит ненадёжно согласно Типографике, превью приблизительное: доверяйте запасу ~10%, который вы оставили, а не кажущемуся умещению.)
+- Перекрывающиеся элементы (текст через фигуры, линии через слова, сложенные элементы)
+- Цитаты источников или колонтитулы, сталкивающиеся с содержимым выше
+- Элементы слишком близко (зазоры < 0.3") или карточки и секции почти касаются
+- Неравномерные зазоры (большая пустая область в одном месте, теснота в другом)
+- Недостаточное поле от краёв слайда (< 0.5")
+- Колонки или похожие элементы не выровнены согласованно
+- Низкоконтрастный текст (например, светло-серый текст на кремовом фоне)
+- Декор шаблона смещён после замены текста: например, подчёркивание заголовка рассчитано на одну строку, а заменённый заголовок перенёсся на две
+- Низкоконтрастные иконки (например, тёмные иконки на тёмном фоне без контрастного круга)
+- Слишком узкие текстовые поля, вызывающие чрезмерный перенос
+- Заголовки на разной высоте или подписи диаграмм, которые выглядят по-разному от диаграммы к диаграмме, на слайдах одного типа: сравнивайте слайды друг с другом, а не только каждый слайд с самим собой
+- Слово или число, разорванное на две строки: слово, разрезанное посередине, или число, отделённое от единицы ("26" на одной строке, "M" на следующей)
+- Оставшееся содержимое плейсхолдеров
 
-## Converting to Images
+## Преобразование в изображения
 
-Convert presentations to individual slide images for visual inspection:
+Преобразуйте презентации в отдельные изображения слайдов для визуального осмотра:
 
 ```bash
 python scripts/office/soffice.py --headless --convert-to pdf output.pptx
@@ -262,10 +262,10 @@ pdftoppm -jpeg -r 150 output.pdf slide
 ls -1 "$PWD"/slide-*.jpg
 ```
 
-**Pass the absolute paths printed above directly to the view tool.** The `rm` clears stale images from prior runs. `pdftoppm` zero-pads based on page count: `slide-1.jpg` for decks under 10 pages, `slide-01.jpg` for 10-99, `slide-001.jpg` for 100+.
+**Передавайте абсолютные пути, напечатанные выше, прямо в инструмент просмотра.** `rm` очищает устаревшие изображения от прошлых запусков. `pdftoppm` дополняет нулями в зависимости от числа страниц: `slide-1.jpg` для колод меньше 10 страниц, `slide-01.jpg` для 10-99, `slide-001.jpg` для 100+.
 
-**After fixes, rerun all four commands above** — the PDF must be regenerated from the edited `.pptx` before `pdftoppm` can reflect your changes.
+**После исправлений повторите все четыре команды выше**: PDF нужно заново сгенерировать из отредактированного `.pptx`, прежде чем `pdftoppm` сможет отразить ваши изменения.
 
-## Dependencies
+## Зависимости
 
-`pptxgenjs` (npm, preinstalled — install only if `require('pptxgenjs')` fails) · `python-pptx`, `Pillow`, `defusedxml`, `lxml` (pip — slide_text, thumbnail, clean, validate) · LibreOffice (`soffice`, auto-configured for sandboxed environments via `scripts/office/soffice.py`) · `pdftoppm` (Poppler)
+`pptxgenjs` (npm, предустановлен: устанавливайте только если `require('pptxgenjs')` падает) · `python-pptx`, `Pillow`, `defusedxml`, `lxml` (pip: slide_text, thumbnail, clean, validate) · LibreOffice (`soffice`, автоматически настроен для песочниц через `scripts/office/soffice.py`) · `pdftoppm` (Poppler)

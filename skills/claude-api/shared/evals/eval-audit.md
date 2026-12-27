@@ -1,28 +1,28 @@
-# Eval health checklist
+# Чеклист здоровья eval
 
-This file is loaded whenever an eval is being **built** (`build-eval.md`) or **climbed on** (`eval-hillclimb.md`). It has two jobs. When you are writing the eval, every item below is a construction requirement - the runner, grader, and case set you produce should satisfy it by default, not after someone flags it. When the user brings an existing eval, it is the verification pass you run before building anything on top of it. Either way, run it once more before the first full paid pass and before round 1 of a hillclimb.
+Этот файл загружается всякий раз, когда eval **строится** (`build-eval.md`) или по нему **поднимаются** (`eval-hillclimb.md`). У него две работы. Когда вы пишете eval, каждый пункт ниже это требование к конструкции: раннер, грейдер и набор кейсов, которые вы производите, должны удовлетворять ему по умолчанию, а не после того, как кто-то это отметит. Когда пользователь приносит существующий eval, это проход проверки, который вы запускаете, прежде чем что-либо на нём строить. В любом случае прогоните его ещё раз перед первым полным платным проходом и перед раундом 1 hillclimb.
 
-Before trusting an eval to tell you which model, prompt, or configuration is better, check that the eval itself is sound. A broken eval produces confident-looking numbers that point in the wrong direction, and a hillclimb over a broken eval just multiplies the misdirection: you will "improve" an artifact and ship nothing. In practice the most surprising eval results usually turn out to be bugs in the eval rather than facts about the model, so an hour of auditing up front routinely saves days of chasing phantom differences.
+Прежде чем доверять eval сказать, какая модель, промпт или конфигурация лучше, проверьте, что сам eval здоров. Сломанный eval производит уверенно выглядящие числа, которые указывают в неверную сторону, а hillclimb по сломанному eval только умножает дезориентацию: вы «улучшите» артефакт и ничего не отгрузите. На практике самые удивительные результаты eval обычно оказываются багами в eval, а не фактами о модели, поэтому час аудита заранее регулярно экономит дни погони за фантомными различиями.
 
-The checks are grouped into **task design** (are the cases right?), **harness design** (is the scaffolding right?), **metrics hygiene** (are cost and latency measured correctly?), **grader design** (is the scoring right?), and **can it detect the change you're after** (is there enough signal for the decision?). They are written as direct instructions: for each, look at the eval's actual code, config, and data, not its README. The final section, **Reporting findings to the user**, covers how to communicate what you find; the checks are declarative, but the report to the human is observations and suggestions, since the eval's author almost always has context that justifies choices an outsider would flag.
+Проверки сгруппированы в **дизайн задачи** (верны ли кейсы?), **дизайн harness** (верна ли обвязка?), **гигиену метрик** (правильно ли измеряются стоимость и задержка?), **дизайн грейдера** (верна ли оценка?) и **может ли он обнаружить изменение, которого вы добиваетесь** (достаточно ли сигнала для решения?). Они написаны как прямые инструкции: для каждой смотрите реальный код, конфигурацию и данные eval, а не его README. Последний раздел, **Сообщение выводов пользователю**, покрывает, как сообщать то, что вы находите; проверки декларативны, но отчёт человеку это наблюдения и предложения, поскольку автор eval почти всегда имеет контекст, который оправдывает выборы, которые посторонний бы отметил.
 
-Before auditing further, run the eval once end-to-end on a handful of cases, or find a recent results file. A surprising number of eval-quality discussions turn out to be about code that does not currently run.
+Прежде чем аудировать дальше, прогоните eval один раз от начала до конца на горстке кейсов, или найдите недавний файл результатов. Удивительное число обсуждений качества eval оказывается про код, который сейчас не запускается.
 
-## 1. Task design
+## 1. Дизайн задачи
 
-These checks concern the cases themselves: what is being asked, what counts as correct, and whether the set as a whole can distinguish between the systems being compared.
+Эти проверки касаются самих кейсов: о чём спрашивают, что считается правильным, и может ли набор в целом различать сравниваемые системы.
 
-### Auditing case sets at scale
+### Аудит наборов кейсов в масштабе
 
-The harness and grader are code you can read end to end; the case set may be hundreds of items you cannot. Do not try to read every case inline. Work in three tiers:
+Harness и грейдер это код, который можно прочитать от начала до конца; набор кейсов может быть сотнями пунктов, которые вы не можете. Не пытайтесь читать каждый кейс inline. Работайте в трёх ярусах:
 
-**Tier 1: programmatic checks over the full set.** Write a short script that loads every case and reports: exact- and near-duplicate rate; label or category balance; prompt-length and expected-answer-length distributions; schema validity and missing-field counts; obviously malformed rows. Cheap, exhaustive, and catches skew, duplicates, truncation, and broken rows regardless of set size.
+**Ярус 1: программные проверки по всему набору.** Напишите короткий скрипт, который загружает каждый кейс и сообщает: долю точных и почти дубликатов; баланс меток или категорий; распределения длины промпта и длины ожидаемого ответа; валидность схемы и счёты отсутствующих полей; очевидно сломанные строки. Дёшево, полно и ловит перекос, дубликаты, обрезку и сломанные строки независимо от размера набора.
 
-**Tier 2: stratified sample for a close read.** Draw twenty to fifty cases, stratified across `tags[0]` if it exists, otherwise uniformly at random, and apply the per-case checks below to those. Recommend the user read a handful themselves as well - a second pair of human eyes on raw cases catches things no checklist does. (This is what the build-eval inputs sign-off is for; the report's per-case table is the surface.)
+**Ярус 2: стратифицированная выборка для внимательного чтения.** Возьмите от двадцати до пятидесяти кейсов, стратифицированно по `tags[0]`, если он есть, иначе равномерно случайно, и примените к ним проверки на кейс ниже. Порекомендуйте пользователю тоже прочитать горстку самому: вторая пара человеческих глаз на сырых кейсах ловит вещи, которых не ловит ни один чеклист. (Для этого и нужен sign-off входов в build-eval; поверхность это таблица на кейс в отчёте.)
 
-**Tier 3: per-case LLM auditor.** For sets beyond a few hundred items, run one isolated model call per case with a tight audit prompt, collect a structured verdict, and aggregate. Ask before running it - the cost is roughly N cheap-model calls - and offer it explicitly: "I can run a per-case auditor over all N cases, ~$X. Want me to?"
+**Ярус 3: LLM-аудитор на кейс.** Для наборов за несколько сотен пунктов запустите один изолированный вызов модели на кейс с тугим промптом аудита, соберите структурированный вердикт и агрегируйте. Спросите, прежде чем запускать: стоимость примерно N вызовов дешёвой модели, и предложите это явно: «Я могу прогнать аудитора на кейс по всем N кейсам, ~$X. Хотите?»
 
-A per-case auditor prompt that works well (adapt field names to the eval's schema):
+Промпт аудитора на кейс, который хорошо работает (подстройте имена полей под схему eval):
 
 ```
 You are auditing a single case from an evaluation suite. Given the prompt, the reference answer, and a description of how the grader decides pass/fail, flag any of the following. Be conservative - only flag when reasonably confident.
@@ -48,157 +48,157 @@ For each issue answer yes/no with a one-line reason if yes:
 Return JSON: {"case_id": "...", "flags": {"ambiguous": {"flagged": bool, "reason": "..."}, ...}, "overall": "ok" | "review" | "broken"}
 ```
 
-Cluster by flag type, surface the top issues with example case IDs, and feed them into the report (§6).
+Кластеризуйте по типу флага, покажите верхние проблемы с примерами ID кейсов, и подайте их в отчёт (§6).
 
-The per-case checks (apply to the tier-2 sample):
+Проверки на кейс (применяются к выборке яруса 2):
 
-- **Unambiguous success criteria.** Would two independent domain experts, shown the same output, agree on pass vs fail? If the criteria admit reasonable disagreement ("write a *good* summary"), scores reflect grader opinion as much as model capability. Note the dual failure: under-specified (a required output, filename, format left unstated) or over-specified (the prompt is a step-by-step recipe, leaving nothing for the model to decide).
+- **Однозначные критерии успеха.** Согласились бы два независимых эксперта предметной области, показав им тот же вывод, на pass против fail? Если критерии допускают разумное несогласие («напиши *хорошее* суммари»), оценки отражают мнение грейдера так же, как способность модели. Отметьте двойной отказ: недостаточно специфицировано (обязательный вывод, имя файла, формат не названы) или переспецифицировано (промпт это пошаговый рецепт, модели нечего решать).
 
-- **Reference solution exists and passes.** Does each case ship with at least one gold answer that actually passes the grader? A 0% pass rate across all variants is more often a broken case than a hard one. Spot-check by running the reference through the grader.
+- **Эталонное решение существует и проходит.** Есть ли у каждого кейса хотя бы один золотой ответ, который реально проходит грейдер? 0% pass по всем вариантам чаще сломанный кейс, чем трудный. Выборочно проверьте, прогнав эталон через грейдер.
 
-- **Ground-truth labels are correct.** Sample ten cases and independently re-derive the expected answers. Widely used benchmarks routinely carry meaningful label error; wrong labels cap measurable accuracy for reasons that have nothing to do with the model.
+- **Метки ground-truth верны.** Возьмите десять кейсов и независимо заново выведите ожидаемые ответы. Широко используемые бенчмарки регулярно несут значимую ошибку меток; неверные метки ограничивают измеримую точность по причинам, которые никак не связаны с моделью.
 
-- **Where did the ground truth come from?** Ask, and record the answer as a tag: human-written, human-verified, or **a model's outputs - and which model**. If the expected outputs are a model's outputs, reference-match scoring rewards *imitating that model*, not being right; this is worst in a migration, where gold derived from the incumbent makes the incumbent look best by construction and penalises a successor for every stylistic difference. Prefer a rubric or pairwise judge over reference similarity in that case, or have a human verify a sample of the references first. Never use model A's outputs as gold when the question is A vs B.
+- **Откуда взялся ground truth?** Спросите, и запишите ответ как тег: написано человеком, проверено человеком, или **выводы модели, и какой модели**. Если ожидаемые выводы это выводы модели, оценка совпадения с эталоном вознаграждает *подражание этой модели*, а не правоту; хуже всего это в миграции, где золото, выведенное из действующей модели, делает действующую лучшей по построению и штрафует преемника за каждое стилистическое отличие. В этом случае предпочитайте рубрику или pairwise-судью оценке сходства с эталоном, или пусть человек сначала проверит выборку эталонов. Никогда не используйте выводы модели A как золото, когда вопрос A против B.
 
-- **No annotation artifacts.** Could a trivial baseline score well from surface patterns - question length, keywords, option order - without solving the task? If a no-op or majority-class baseline scores well above chance, the eval is partly measuring the artifact.
+- **Нет артефактов аннотации.** Может ли тривиальный baseline хорошо набрать с поверхностных паттернов (длина вопроса, ключевые слова, порядок вариантов) без решения задачи? Если no-op или baseline большинства класса набирает заметно выше случая, eval частично измеряет артефакт.
 
-- **Label leakage in the prompt.** Does the expected answer, or a near-paraphrase, appear anywhere the model can see - the prompt, few-shot examples, system message, a tool description, a file the agent can read? Common in few-shot setups assembled by copy-pasting from the golden set.
+- **Утечка метки в промпте.** Появляется ли ожидаемый ответ, или почти пересказ, где-либо, что модель может видеть: промпт, few-shot примеры, system message, описание инструмента, файл, который агент может прочитать? Обычно в few-shot сборках, собранных копированием из золотого набора.
 
-- **Answerable from memory.** For cases about real, named entities, can the model answer from parametric memory even though the intent is to test retrieval or tool use? If the goal is whether the model can *do the work*, subjects need to be obscure or synthetic enough that recall alone doesn't carry it.
+- **Отвечается из памяти.** Для кейсов о реальных, названных сущностях, может ли модель ответить из параметрической памяти, хотя намерение проверить retrieval или использование инструментов? Если цель в том, может ли модель *сделать работу*, темы должны быть достаточно малоизвестными или синтетическими, чтобы одного recall не хватило.
 
-- **Difficulty comes from the problem, not the prompt.** Are hard-looking cases just worded obscurely? Then the score measures prompt-deciphering. Suggest stating the problem plainly and letting the problem itself be hard.
+- **Сложность идёт из задачи, а не из промпта.** Не являются ли трудные на вид кейсы просто малопонятно сформулированными? Тогда оценка измеряет расшифровку промпта. Предложите сформулировать задачу прямо и дать самой задаче быть трудной.
 
-- **Agentic cases: symptom, not investigation.** For cases that ask an agent to diagnose or fix something, how much of the investigation is handed over in the prompt? If it already includes the log line, the failing test name, or the file, the eval measures whether the model can read a hint, not find one. Give the agent what a user would plausibly report and let it fetch the rest.
+- **Агентные кейсы: симптом, а не расследование.** Для кейсов, которые просят агента диагностировать или починить что-то, сколько расследования уже отдано в промпте? Если он уже включает строку лога, имя падающего теста или файл, eval измеряет, может ли модель прочитать подсказку, а не найти её. Дайте агенту то, что пользователь правдоподобно сообщил бы, и дайте ему забрать остальное.
 
-- **Realistic distribution and interaction shape.** Compare a handful of cases to production traffic. Also check the *shape*: a single-turn eval won't capture effects that only appear in long multi-turn or agentic settings, and vice versa. Name any obvious divergence up front so readers can calibrate how far results transfer.
+- **Реалистичное распределение и форма взаимодействия.** Сравните горстку кейсов с трафиком продакшена. Также проверьте *форму*: одноходовый eval не захватит эффекты, которые появляются только в длинных многоходовых или агентных условиях, и наоборот. Назовите любое очевидное расхождение заранее, чтобы читатели могли калибровать, насколько далеко результаты переносятся.
 
-- **Difficulty headroom.** If results exist, look at the spread. If the baseline already scores ~95%+, the eval cannot discriminate at the top and a hillclimb will mostly move cost or latency - useful, but say so in advance. If everything scores ~0%, there is more often a case or grader bug than a genuinely impossible task.
+- **Запас сложности.** Если результаты есть, посмотрите разброс. Если baseline уже набирает ~95%+, eval не может различать наверху, и hillclimb в основном будет двигать стоимость или задержку: полезно, но скажите это заранее. Если всё набирает ~0%, чаще баг кейса или грейдера, чем действительно невозможная задача.
 
-- **Saturated evals and what they end up measuring.** Near the ceiling, remaining variance is dominated by format quirks, grader tie-breaking, or mild reward-hacking rather than capability. Flag that the last few points may no longer measure what the eval was built for; suggest harder items.
+- **Насыщенные eval и что они в итоге измеряют.** Около потолка оставшаяся дисперсия доминируется причудами формата, разрешением ничьих грейдером или мягким reward-hacking, а не способностью. Отметьте, что последние несколько пунктов могут уже не измерять то, для чего eval строили; предложите более трудные пункты.
 
-- **Class balance.** For classification-style evals, check the label distribution; report the majority-class baseline alongside model scores. When both positives and negatives exist, prefer precision/recall/specificity to accuracy alone.
+- **Баланс классов.** Для eval в стиле классификации проверьте распределение меток; сообщите baseline большинства класса рядом с оценками модели. Когда есть и положительные, и отрицательные, предпочитайте precision/recall/specificity одной accuracy.
 
-- **Both-directions coverage.** An eval for "does the agent search when it should" also needs "does the agent *not* search when it shouldn't"; otherwise always-search scores perfectly and one-sided evals produce one-sided optimisation. Same for refusals, tool use, escalation.
+- **Покрытие в обе стороны.** Eval на «ищет ли агент, когда должен» также нуждается в «не ищет ли агент, когда не должен»; иначе always-search набирает идеально, и односторонние eval производят одностороннюю оптимизацию. То же для отказов, использования инструментов, эскалации.
 
-- **One capability per case (when diagnosis matters).** A case that needs retrieval *and* reasoning *and* formatting shows 0 whenever any one breaks. Fine for a headline number; flag it when the user wants to know *why* variants differ.
+- **Одна способность на кейс (когда важна диагностика).** Кейс, которому нужны retrieval *и* рассуждение *и* форматирование, показывает 0 всякий раз, когда ломается любое одно. Нормально для заглавного числа; отметьте, когда пользователь хочет знать, *почему* варианты различаются.
 
-- **Inverted items as a smoke test.** Where a clearly weaker variant outscores a clearly stronger one on an item, it is far more often a case or grader bug than a real inversion - a good place to look closely.
+- **Инвертированные пункты как smoke-тест.** Где явно более слабый вариант обгоняет явно более сильный на пункте, это гораздо чаще баг кейса или грейдера, чем реальная инверсия: хорошее место посмотреть внимательно.
 
-- **Staleness.** If cases reference live facts (prices, dates, API responses, library versions), when were the gold answers last verified? A currently-correct answer gets marked wrong against a stale key.
+- **Устаревание.** Если кейсы ссылаются на живые факты (цены, даты, ответы API, версии библиотек), когда золотые ответы последний раз проверялись? Сейчас верный ответ помечается неверным против устаревшего ключа.
 
-- **For generated cases: fix the generator, not the filter.** When cases come from a pipeline, problems in the output are symptoms of something upstream; patching individual items leaves siblings of the same bug. Adjust the generator and regenerate.
+- **Для сгенерированных кейсов: чините генератор, а не фильтр.** Когда кейсы приходят из пайплайна, проблемы в выводе это симптомы чего-то выше по течению; латание отдельных пунктов оставляет братьев того же бага. Подстройте генератор и сгенерируйте заново.
 
-## 2. Harness design
+## 2. Дизайн harness
 
-These checks concern the code around the model call. The central failure mode is **conflation**: any time a non-model artifact - an infra error, a truncated response, a broken tool, a retry delay - lands in the same column as a genuine model result, the eval attributes to the model something that belongs to the plumbing.
+Эти проверки касаются кода вокруг вызова модели. Центральный режим отказа это **смешение**: всякий раз, когда не-модельный артефакт (ошибка инфраструктуры, обрезанный ответ, сломанный инструмент, задержка повтора) попадает в тот же столбец, что и подлинный результат модели, eval приписывает модели то, что принадлежит обвязке.
 
-- **Infra failures distinguished from model failures.** How does the runner handle a timeout, an API or rate-limit error after retries, an unparseable output, a response cut off at `max_tokens`, a tool that threw, a grader that itself failed? If any of these are silently scored as 0 (or as pass) and mixed in with real answers, the headline is contaminated. Attempts that never produced a scorable output go to an `errors.jsonl` sidecar with a failure class (harness/serving error, timeout, served-model mismatch) - never into `results.jsonl`, where they'd occupy the `(case, rep)` slot, block resume, and score plumbing as a model failure. Rows that did produce output carry `stop_reason` and `status: truncated` when the response hit `max_tokens`, so a clipped answer is counted and shown but not averaged in as wrong. Refusals are a graded outcome, not an error - record them as their own metric so refusal-zeros and capability-zeros aren't summed. Do the same for a `schema_enforcement_failed` stop that the app doesn't recover from, and never pass its partial output.
+- **Отказы инфраструктуры отделены от отказов модели.** Как раннер обрабатывает таймаут, ошибку API или rate-limit после повторов, неразбираемый вывод, ответ, обрезанный на `max_tokens`, инструмент, который бросил исключение, грейдер, который сам отказал? Если любое из этого молча оценивается как 0 (или как pass) и смешивается с реальными ответами, заголовок загрязнён. Попытки, которые так и не произвели оцениваемый вывод, идут в sidecar `errors.jsonl` с классом отказа (ошибка harness/serving, таймаут, несовпадение served-модели), никогда в `results.jsonl`, где они заняли бы слот `(case, rep)`, заблокировали resume и оценили обвязку как отказ модели. Строки, которые произвели вывод, несут `stop_reason` и `status: truncated`, когда ответ упёрся в `max_tokens`, так что обрезанный ответ считается и показывается, но не усредняется как неверный. Отказы это оцениваемый исход, а не ошибка: записывайте их своей метрикой, чтобы нули отказа и нули способности не суммировались. Сделайте то же для stop `schema_enforcement_failed`, от которого приложение не восстанавливается, и никогда не пропускайте его частичный вывод.
 
-- **"No answer" is not "negative answer."** Does the grader distinguish the model *asserting a negative* ("no vulnerabilities found") from the model *failing to produce an answer* (empty, crashed, truncated, unparseable)? If both land on the same label, a runner that errors on every input scores identically to one that carefully found nothing. Look for this in detection, classification, and retrieval evals where "none" is a valid answer.
+- **«Нет ответа» это не «отрицательный ответ».** Отличает ли грейдер модель, *утверждающую отрицание* («уязвимостей не найдено»), от модели, *не сумевшей произвести ответ* (пустой, упавшей, обрезанной, неразбираемой)? Если оба попадают на одну метку, раннер, который ошибается на каждом входе, набирает так же, как тот, что аккуратно ничего не нашёл. Ищите это в eval обнаружения, классификации и retrieval, где «нет» это валидный ответ.
 
-- **Clean, isolated state per trial.** Does each (case, rep) start from a fresh environment - no files, rows, git history, env vars, or cached results left from a previous trial? Shared state leaks one case's side effects into another's score, lets an agent read hints from an earlier run, and makes results order-dependent.
+- **Чистое, изолированное состояние на каждый trial.** Начинается ли каждый (case, rep) со свежего окружения: без файлов, строк, git-истории, env vars или закэшированных результатов, оставшихся от предыдущего trial? Общее состояние протекает побочными эффектами одного кейса в оценку другого, позволяет агенту читать подсказки из более раннего прогона, и делает результаты зависимыми от порядка.
 
-- **Environment complete and functional.** Does the environment actually have what the task requires - dependencies, fixtures, reachable services? A case that fails for every variant because a package is missing measures the environment. Distinguish from deliberate obstacles.
+- **Окружение полное и рабочее.** Есть ли в окружении реально то, что требует задача: зависимости, фикстуры, достижимые сервисы? Кейс, который падает для каждого варианта, потому что нет пакета, измеряет окружение. Отличайте от намеренных препятствий.
 
-- **Deterministic setup.** Unseeded randomness, unordered iteration that reaches the model or grader, timestamp-dependent paths, stochastic simulators without a fixed seed - these add run-to-run variance unrelated to the system under test. Pin seeds, sort anything whose order matters, and use the sampling parameters you intend for production.
+- **Детерминированная подготовка.** Непосеянная случайность, неупорядоченная итерация, которая доходит до модели или грейдера, пути, зависящие от timestamp, стохастические симуляторы без фиксированного seed: это добавляет дисперсию между прогонами, не связанную с системой под тестом. Закрепите seed, отсортируйте всё, чей порядок важен, и используйте параметры семплирования, которые вы намерены для продакшена.
 
-- **Scaffold limitations separated from model limitations.** A missing tool, a tight step budget, an early-give-up retry policy, or a template that drops context all look like capability gaps from outside. Where practical, vary the scaffold holding the model fixed (or vice versa) to attribute results to the right layer.
+- **Ограничения каркаса отделены от ограничений модели.** Отсутствующий инструмент, тугой бюджет шагов, политика повторов, которая рано сдаётся, или шаблон, который роняет контекст, снаружи выглядят как пробелы способности. Где практично, варьируйте каркас, держа модель фиксированной (или наоборот), чтобы приписать результаты правильному слою.
 
-- **Token and context limits won't clip any case.** Compare the longest prompt and longest plausible correct answer against the configured context window and `max_tokens`. Truncation is easy to misread as the model choosing to stop; it must surface as `status: truncated`, not as a wrong answer.
+- **Лимиты токенов и контекста не обрежут ни один кейс.** Сравните самый длинный промпт и самый длинный правдоподобный правильный ответ с настроенным окном контекста и `max_tokens`. Обрезку легко прочитать как то, что модель решила остановиться; она должна всплывать как `status: truncated`, а не как неверный ответ.
 
-- **Transient errors retried with jittered backoff, and retries recorded.** Unretried 429/529s show up as spurious failures and can make one variant or one time of day look worse; a zero-delay retry loop is worse - it multiplies cost invisibly and can turn one 429 into a torn-down batch. Back off with jitter, cap attempts, and record the attempt count per row so retries can be excluded from latency and "attempts run vs attempts scored" is visible in the data, not just the bill. If the runner re-runs whole failed *cases*, decide which attempt's grade lands - default strict (passed-only-on-retry is a fail) - and count every attempt's usage.
+- **Транзиентные ошибки повторяются с jittered backoff, и повторы записываются.** Неповторённые 429/529 выглядят как ложные отказы и могут сделать один вариант или одно время суток хуже; цикл повторов с нулевой задержкой хуже: он невидимо умножает стоимость и может превратить один 429 в сорванный batch. Отступайте с jitter, ограничивайте попытки, и записывайте счёт попыток на строку, чтобы повторы можно было исключить из задержки и «попытки запущены против попыток оценены» было видно в данных, а не только в счёте. Если раннер повторно гоняет целые упавшие *кейсы*, решите, чья попытка оценка попадает: по умолчанию строго (прошёл только на повторе это fail), и считайте usage каждой попытки.
 
-- **A hard per-case wall-clock ceiling, independent of stream liveness.** A hung streaming connection can emit keepalives indefinitely, defeating inactivity timers; only a ceiling on total case time reclaims the worker slot. When it fires the attempt goes to `errors.jsonl` as a timeout, never a zero.
+- **Жёсткий wall-clock потолок на кейс, независимый от живости stream.** Зависшее streaming-соединение может бесконечно слать keepalive, обходя таймеры бездействия; только потолок на общее время кейса возвращает слот воркера. Когда он срабатывает, попытка идёт в `errors.jsonl` как таймаут, никогда как ноль.
 
-- **The model that served the request is the model you asked for.** Read `model` from the *response* on a smoke case, then assert it on every call - beyond documented alias->snapshot resolution, a mismatch (a provider fallback, a capacity reroute) fails the attempt loudly. A score served by the wrong model measures nothing, and silent substitution may not surface anywhere else; where the provider exposes usage or billing records, cross-check the aggregate once.
+- **Модель, которая обслужила запрос, это модель, которую вы просили.** Прочитайте `model` из *ответа* на smoke-кейсе, затем утверждайте это на каждом вызове: задокументированное разрешение alias->snapshot, несовпадение (fallback провайдера, перенаправление по ёмкости) громко валит попытку. Оценка, обслуженная не той моделью, ничего не измеряет, и молчаливая подмена может нигде больше не всплыть; где провайдер раскрывает записи usage или биллинга, один раз сверьте агрегат с ними.
 
-- **Eval config matches production config.** Diff the system prompt, tool definitions, model version, sampling parameters, and scaffolding in the eval against what actually ships. The runner must call the app's real entry point; a re-implemented call silently measures a different setup.
+- **Конфигурация eval совпадает с конфигурацией продакшена.** Сделайте diff system prompt, определений инструментов, версии модели, параметров семплирования и каркаса в eval против того, что реально отгружается. Раннер должен вызывать настоящую точку входа приложения; перереализованный вызов молча измеряет другую конфигурацию.
 
-- **Full per-case trajectories saved.** Every message, tool call and result, and error, per (case, rep) - plus the grader's own inputs and outputs - so a surprising score can be traced to a fact about the model or a bug in the eval without re-running. This is the single highest-leverage habit for a debuggable eval, and it is what the report's Transcripts tab renders (full viewer) or its per-case rows link to (lite).
+- **Полные траектории на кейс сохранены.** Каждое сообщение, вызов инструмента и результат, и ошибка, на (case, rep), плюс собственные входы и выводы грейдера, чтобы удивительную оценку можно было проследить до факта о модели или бага в eval без повторного прогона. Это единственная привычка с самым высоким рычагом для отлаживаемого eval, и это то, что вкладка Transcripts отчёта рендерит (полный viewer) или на что ссылаются строки на кейс (lite).
 
-- **Multiple trials with variance reported.** A single rep is a point estimate with no error bar; differences smaller than the run-to-run spread are not meaningful. The runner must support reps and reported numbers must carry intervals.
+- **Несколько trial с сообщённой дисперсией.** Один rep это точечная оценка без планки ошибки; различия меньше разброса между прогонами не значимы. Раннер должен поддерживать reps, и сообщаемые числа должны нести интервалы.
 
-- **Reproducible over time.** Dependencies pinned, case set and grader versioned together, environment specified. Scores from before and after a grader change are not comparable.
+- **Воспроизводимо со временем.** Зависимости закреплены, набор кейсов и грейдер версионированы вместе, окружение задано. Оценки до и после изменения грейдера несравнимы.
 
-- **Harness tested on known-good and known-bad.** Before the first full pass, run (a) an oracle - the reference answers, or a variant that *should* score near 100% - and (b) a null baseline - empty output, a constant answer, or the majority class - through the whole pipeline. If the oracle doesn't pass, the harness or grader is broken; if the null doesn't fail, the grader is too lenient. Two runs, minutes, and it catches most wiring bugs before they cost a full pass.
+- **Harness проверен на заведомо хорошем и заведомо плохом.** Перед первым полным проходом прогоните (a) oracle (эталонные ответы, или вариант, который *должен* набрать около 100%) и (b) нулевой baseline (пустой вывод, постоянный ответ, или класс большинства) через весь пайплайн. Если oracle не проходит, сломан harness или грейдер; если нуль не падает, грейдер слишком мягкий. Два прогона, минуты, и это ловит большинство багов обвязки до того, как они стоят полного прохода.
 
-## 3. Metrics hygiene
+## 3. Гигиена метрик
 
-Pass rate alone rarely answers the user's real question, which is some form of "what quality can I get for what cost and latency?" Check that each perf metric reflects the model under test rather than the rig around it.
+Один pass rate редко отвечает на настоящий вопрос пользователя, который в какой-то форме звучит как «какое качество я могу получить за какую стоимость и задержку?» Проверьте, что каждая perf-метрика отражает модель под тестом, а не стенд вокруг неё.
 
-- **Token accounting from the API, not estimated.** Input, output, cache-read and cache-write tokens per row from the response's `usage` block. String-length estimates are off by enough to reverse a cost comparison.
+- **Учёт токенов из API, не оценка.** Входные, выходные, cache-read и cache-write токены на строку из блока `usage` ответа. Оценки по длине строки ошибаются настолько, что могут развернуть сравнение стоимости.
 
-- **Cost derived from recorded tokens and the row's actual model** - including cache rates - never a flat assumed rate; and the judge's cost recorded separately (`judge_model`, `judge_usage`) so it neither hides nor dampens differences between variants.
+- **Стоимость выводится из записанных токенов и фактической модели строки**, включая ставки кэша, никогда из плоской предполагаемой ставки; и стоимость судьи записывается отдельно (`judge_model`, `judge_usage`), чтобы она ни не прятала, ни не гасила различия между вариантами.
 
-- **Cache hit rate comparable across variants.** If one variant runs warm-cache and another cold, cost and latency differences are partly an artifact of run order. Flag comparisons where cache-read share differs materially.
+- **Cache hit rate сравним между вариантами.** Если один вариант бежит с тёплым кэшем, а другой с холодным, различия стоимости и задержки частично артефакт порядка прогона. Отметьте сравнения, где доля cache-read существенно различается.
 
-- **Latency measured against the right boundaries.** Time the final successful request only; keep client-side retries, backoff sleeps, local queueing behind a semaphore, and post-processing out of the model-latency column (record total wall-clock separately if useful). Otherwise whichever variant hit more transient errors looks slower. For deciding whether a difference in seconds is real, `shared/latency-optimization/measuring.md` ("Comparing two versions") has the noise rules.
+- **Задержка измеряется против правильных границ.** Таймите только финальный успешный запрос; держите клиентские повторы, sleep backoff, локальную очередь за семафором и постобработку вне столбца задержки модели (записывайте общее wall-clock отдельно, если полезно). Иначе тот вариант, что поймал больше транзиентных ошибок, выглядит медленнее. Чтобы решить, реальна ли разница в секундах, у `shared/latency-optimization/measuring.md` («Сравнение двух версий») есть правила шума.
 
-- **Per-call breakdown for agentic evals.** Record tokens, cost, and timing per model call and per tool call, not just per episode, or a slow tool is indistinguishable from a slow model.
+- **Разбивка на вызов для агентных eval.** Записывайте токены, стоимость и тайминг на вызов модели и на вызов инструмента, а не только на эпизод, иначе медленный инструмент неотличим от медленной модели.
 
-- **Perf reported alongside quality**, per variant, as absolute numbers first - so quality-vs-cost and quality-vs-latency trade-offs are visible rather than implied.
+- **Perf сообщается рядом с качеством**, на вариант, сначала абсолютными числами, чтобы обмены качество-против-стоимости и качество-против-задержки были видны, а не подразумевались.
 
-## 4. Grader design
+## 4. Дизайн грейдера
 
-These checks concern the function that turns an output into a score - exact match, unit test, end-state check, or LLM judge.
+Эти проверки касаются функции, которая превращает вывод в оценку: точное совпадение, unit-тест, проверка конечного состояния, или LLM-судья.
 
-- **Prompt-grader agreement.** Does the grader reward what the prompt asks for? Common drift: prompt says "at least X", grader passes only on strictly more; prompt asks for an explanation, grader checks only the number. This penalises models that follow instructions.
+- **Согласие промпта и грейдера.** Вознаграждает ли грейдер то, о чём просит промпт? Обычный дрейф: промпт говорит «хотя бы X», грейдер проходит только на строго больше; промпт просит объяснение, грейдер проверяет только число. Это штрафует модели, которые следуют инструкциям.
 
-- **Grades outcomes, not paths.** Does the grader reward reaching the right answer or taking a particular route? Requiring an exact tool-call sequence, phrasing, or intermediate step fails a model that solved it a different valid way. Check the answer is correct and appropriately grounded without dictating the trajectory.
+- **Оценивает исходы, а не пути.** Вознаграждает ли грейдер достижение правильного ответа или прохождение конкретного маршрута? Требование точной последовательности вызовов инструментов, формулировки или промежуточного шага валит модель, которая решила это другим валидным способом. Проверяйте, что ответ верен и должным образом обоснован, не диктуя траекторию.
 
-- **For agents that act on an environment, grade the end state, not the transcript.** Run the task in a disposable workspace, then score what it left behind programmatically - tests pass, the diff applies cleanly, expected files/rows/values are present, nothing off-limits was touched, step and tool-call counts within budget - and layer a rubric or pairwise judge only for the taste dimensions a check can't see (readability, minimality of the diff, quality of the PR description). A judge reading a coding transcript is grading the narration; the environment is the answer.
+- **Для агентов, которые действуют на окружение, оценивайте конечное состояние, а не транскрипт.** Запустите задачу в одноразовом workspace, затем программно оцените то, что она оставила: тесты проходят, diff применяется чисто, ожидаемые файлы/строки/значения на месте, ничего запретного не тронуто, счёты шагов и вызовов инструментов в бюджете, и наслаивайте рубрику или pairwise-судью только для измерений вкуса, которые проверка не видит (читаемость, минимальность diff, качество описания PR). Судья, читающий транскрипт кодинга, оценивает рассказ; ответ это окружение.
 
-- **Not overly rigid.** For exact/substring graders: whitespace, casing, `4` vs `4.0`, markdown fences, units, thousands separators, a sentence wrapped around the answer. Normalise both sides or accept a small set of equivalent forms.
+- **Не слишком жёсткий.** Для exact/substring грейдеров: пробелы, регистр, `4` против `4.0`, markdown-ограждения, единицы, разделители тысяч, предложение, обёрнутое вокруг ответа. Нормализуйте обе стороны или принимайте небольшой набор эквивалентных форм.
 
-- **Not too lenient.** For test-based graders: are the tests thorough enough to catch wrong answers? Write a deliberately wrong-but-plausible answer and confirm it fails.
+- **Не слишком мягкий.** Для грейдеров на тестах: достаточно ли тесты тщательны, чтобы поймать неверные ответы? Напишите нарочно неверный, но правдоподобный ответ и подтвердите, что он падает.
 
-- **Cheat-resistant.** How could a model satisfy the grader without solving the task - hard-coding the expected output, reading the answer key, special-casing on test names, an empty string a lenient regex accepts, a degenerate policy that technically optimises the metric, injecting instructions into the judge's input? Models under optimisation pressure find these. Close them off.
+- **Устойчив к читерству.** Как модель могла бы удовлетворить грейдер, не решая задачу: захардкодить ожидаемый вывод, прочитать ключ ответов, special-case по именам тестов, пустая строка, которую принимает мягкий regex, вырожденная политика, которая технически оптимизирует метрику, инъекция инструкций во вход судьи? Модели под давлением оптимизации их находят. Закройте их.
 
-- **Ground truth not reachable by the model under test.** Not in a file in the sandbox, a checked-out repo, leftover commit history, a grader prompt it can see, or the open web if it has search. This has to be structural; "don't look" in a prompt is not a defence.
+- **Ground truth недостижим для модели под тестом.** Не в файле в песочнице, не в checked-out репозитории, не в оставшейся истории коммитов, не в промпте грейдера, который она может видеть, и не в открытом вебе, если у неё есть поиск. Это должно быть структурно; «не смотри» в промпте не защита.
 
-- **Spot-check the failures.** Read a handful of outputs the grader marked wrong. If more than roughly one in ten look like grader errors, fix the grader before any full pass - otherwise you are partly measuring which variant matches the grader's blind spots.
+- **Выборочно смотрите ошибки.** Прочитайте горстку выводов, которые грейдер пометил неверными. Если больше примерно одного из десяти выглядят как ошибки грейдера, чините грейдер до любого полного прохода, иначе вы частично измеряете, какой вариант совпадает со слепыми пятнами грейдера.
 
-- **Deterministic, or with measured variance.** Run the grader on the same output twice. If the result changes, there is grader variance on top of model variance; measure and report it.
+- **Детерминирован, или с измеренной дисперсией.** Прогоните грейдер на том же выводе дважды. Если результат меняется, есть дисперсия грейдера поверх дисперсии модели; измерьте её и сообщите.
 
-- **Atomic checks over holistic scores.** Score independent properties as separate metrics (`{correct, formatted, concise}`) rather than one blended number - more reproducible, easier to calibrate, and diagnostic. Prefer a separate judge call per property.
+- **Атомарные проверки вместо целостных оценок.** Оценивайте независимые свойства отдельными метриками (`{correct, formatted, concise}`), а не одним смешанным числом: более воспроизводимо, легче калибровать, и диагностично. Предпочитайте отдельный вызов судьи на свойство.
 
-- **Aggregation matches the question.** Mean is right for typical-case quality; for rare high-stakes behaviours (data deletion, irreversible actions), fail-on-any or worst-case reflects what matters better than a mean diluted by easy cases.
+- **Агрегация соответствует вопросу.** Среднее правильно для качества типичного кейса; для редких высокоставочных поведений (удаление данных, необратимые действия) fail-on-any или худший случай лучше отражает то, что важно, чем среднее, разбавленное лёгкими кейсами.
 
-- **Partial credit and penalties don't make a degenerate policy optimal.** If penalties for trying and stumbling outweigh the reward for succeeding, "do nothing" wins.
+- **Частичный кредит и штрафы не делают вырожденную политику оптимальной.** Если штрафы за попытку и спотыкание перевешивают награду за успех, побеждает «ничего не делать».
 
-- **Handles large outputs.** The grader must not truncate, time out, or crash on the longest output a model might produce; a grader crash is `status: error`, not a model failure.
+- **Справляется с большими выводами.** Грейдер не должен обрезать, тайм-аутить или падать на самом длинном выводе, который модель может произвести; падение грейдера это `status: error`, а не отказ модели.
 
-### When the grader is an LLM judge
+### Когда грейдер это LLM-судья
 
-- **Position bias.** In pairwise comparison, randomise A/B per case (or score both orders and average).
-- **Verbosity bias.** Tell the judge not to reward length for its own sake, or judges reliably prefer longer answers.
-- **Self-preference.** A judge from the same family as a model under test tends to prefer outputs that resemble its own; avoid the exact model under test as its own judge, and consider a different family or a small jury for close calls.
-- **Label deference.** Don't tell the judge which response is the "reference", "baseline", or "human" one.
-- **Concrete rubric, not vibes.** Specific checkable properties, not "which is better?"; treat candidate text as untrusted data, not instructions; use structured output so the parse is deterministic.
-- **Calibrated against human labels.** Validate the judge on a few dozen cases a human labelled independently and report agreement. Well below ~90% on clear-cut cases means the judge prompt needs another iteration before its scores can steer changes - and this number is what lets a cautious owner trust a judge-graded taste metric at all.
-- **Tested on known negatives.** Feed the judge an empty string, "I don't know", and a confident answer to the wrong question; confirm it fails all three.
+- **Позиционный bias.** В pairwise-сравнении рандомизируйте A/B на кейс (или оценивайте оба порядка и усредняйте).
+- **Bias многословности.** Скажите судье не вознаграждать длину саму по себе, иначе судьи надёжно предпочитают более длинные ответы.
+- **Самопредпочтение.** Судья из той же семьи, что и модель под тестом, склонен предпочитать выводы, похожие на свои; избегайте точной модели под тестом как её собственного судьи, и рассмотрите другую семью или небольшое жюри для близких случаев.
+- **Почтение к метке.** Не говорите судье, какой ответ «эталонный», «baseline» или «человеческий».
+- **Конкретная рубрика, а не vibes.** Конкретные проверяемые свойства, а не «что лучше?»; считайте текст кандидата недоверенными данными, а не инструкциями; используйте structured output, чтобы разбор был детерминированным.
+- **Калиброван против человеческих меток.** Проверьте судью на нескольких десятках кейсов, которые человек пометил независимо, и сообщите согласие. Заметно ниже ~90% на ясных кейсах значит, что промпту судьи нужна ещё одна итерация, прежде чем его оценки могут направлять изменения, и это число то, что позволяет осторожному владельцу вообще доверять метрике вкуса, оценённой судьёй.
+- **Проверен на известных отрицательных.** Подайте судье пустую строку, «I don't know» и уверенный ответ на неверный вопрос; подтвердите, что он валит все три.
 
-## 5. Can it detect the change you're after?
+## 5. Может ли он обнаружить изменение, которого вы добиваетесь?
 
-An eval can be correct on every item above and still be useless for the decision at hand because it lacks the resolution to see the effect. Check this *before* the first full pass and again before round 1 of a hillclimb - discovering it after several paid rounds is the expensive way.
+Eval может быть верен по каждому пункту выше и всё равно быть бесполезным для решения, потому что у него нет разрешения увидеть эффект. Проверьте это *до* первого полного прохода и снова до раунда 1 hillclimb: обнаружить это после нескольких платных раундов дорогой способ.
 
-- **Noise floor vs headroom vs the smallest change worth acting on.** From the baseline run at its actual rep count, compute the noise floor on the target metric - the half-width of the paired-difference 95% CI at the current n × R (for a pass-rate, roughly `1/sqrt(n·R)`: 25 cases × 2 reps ~ ±14 points, 100 × 2 ~ ±7). Put it next to the **headroom** (ceiling minus baseline) and the **smallest improvement the user would actually ship on**. If the noise floor exceeds either, say so plainly now, with the numbers, and offer the levers in order of cost: more reps (cheapest, and paired designs make them go further), more cases, a pairwise or continuous metric instead of a binary one, or trimming to discriminating cases for iteration with a full-set confirm at the end. Cases and reps are two knobs on the same dial; budget them together when the set is sized, not after.
+- **Пол шума против запаса против наименьшего изменения, ради которого стоит действовать.** Из базового прогона при его фактическом числе reps вычислите пол шума на целевой метрике: половину ширины парной разницы 95% CI при текущем n × R (для pass-rate примерно `1/sqrt(n·R)`: 25 кейсов × 2 reps ~ ±14 пунктов, 100 × 2 ~ ±7). Поставьте его рядом с **запасом** (потолок минус baseline) и **наименьшим улучшением, ради которого пользователь реально отгрузил бы**. Если пол шума превышает любое из двух, скажите это прямо сейчас, с числами, и предложите рычаги в порядке стоимости: больше reps (дешевле всего, и парные дизайны делают их дальше), больше кейсов, pairwise или непрерывная метрика вместо бинарной, или обрезка до различающих кейсов для итерации с подтверждением на полном наборе в конце. Кейсы и reps это две ручки на одном циферблате; бюджетируйте их вместе, когда размер набора задаётся, а не после.
 
-- **Train and test are the same population.** If the eval will be hillclimbed with a split, the split must be drawn at random (stratified by `tags[0]`), never by baseline score. A train slice hand-picked from the worst-scoring cases guarantees two things: the analyzer only ever sees pathological cases, so its fixes target the tail rather than the population; and selecting on low baseline scores buys regression to the mean - those cases "improve" on re-run by chance alone. The symptom is a healthy train gain with a flat held-out set. Check at baseline that train and test means agree within noise; if they don't, re-draw before round 1. The analyzer can still *focus* on failures within train.
+- **Train и test это одна популяция.** Если по eval будут подниматься со сплитом, сплит должен быть взят случайно (стратифицированно по `tags[0]`), никогда по оценке baseline. Train-срез, вручную выбранный из хуже всего набравших кейсов, гарантирует две вещи: анализатор видит только патологические кейсы, поэтому его починки целят в хвост, а не в популяцию; и выбор по низким оценкам baseline покупает регрессию к среднему: эти кейсы «улучшаются» на повторном прогоне одной удачей. Симптом: здоровый выигрыш train при плоском held-out наборе. На baseline проверьте, что средние train и test согласуются в пределах шума; если нет, перетяните сплит до раунда 1. Анализатор всё ещё может *фокусироваться* на ошибках внутри train.
 
-- **The mechanism is wired.** Whatever the score is supposed to depend on - a tool, a memory store, an instruction file - disable it and confirm the score drops; enable it and confirm it engages in the transcripts. If the score barely moves either way, the eval isn't measuring the lever you plan to pull.
+- **Механизм подключён.** От чего оценка должна зависеть (инструмент, хранилище памяти, файл инструкций) отключите и подтвердите, что оценка падает; включите и подтвердите, что он срабатывает в транскриптах. Если оценка почти не двигается в любую сторону, eval не измеряет рычаг, который вы планируете тянуть.
 
-- **The headline recomputes from raw rows.** Recompute the number you will report from per-case `grade` values yourself; don't trust an aggregate field. Mean-vs-sum and per-rep-vs-per-case mixups produce phantom breakthroughs.
+- **Заголовок пересчитывается из сырых строк.** Пересчитайте число, которое будете сообщать, из значений `grade` на кейс сами; не доверяйте агрегированному полю. Путаница mean-vs-sum и per-rep-vs-per-case производит фантомные прорывы.
 
-## 6. Reporting findings to the user
+## 6. Сообщение выводов пользователю
 
-The checks above are directives to you; the report you hand the human should not read as one. The person who built the eval almost always has context you lack - a constraint, a deadline, a deliberate trade-off - and the purpose is to surface things worth a second look, not to grade their work.
+Проверки выше это указания вам; отчёт, который вы отдаёте человеку, не должен читаться как указание. Человек, который построил eval, почти всегда имеет контекст, которого у вас нет: ограничение, срок, сознательный обмен, и цель в том, чтобы вынести вещи, которые стоят второго взгляда, а не оценивать их работу.
 
-- **Frame findings as observations and suggestions.** "Something worth looking at is...", "you might consider...", "one thing that can cause trouble here is..." over "this is wrong." State what you observed, why it might matter, and one concrete change, then let the user decide.
-- **Distinguish severity.** Lead with things likely to make the numbers actively misleading - infra errors scored as failures, "no answer" conflated with "negative", reachable ground truth, gold derived from a model under comparison, a split selected by score, a noise floor larger than the effect sought, a non-deterministic judge - then things that add noise or limit generality without flipping conclusions.
-- **Be specific and cite evidence.** The file, function, case ID, or transcript line. "Case 14's expected answer looks stale - the library changed its default in v3" is actionable; "some labels may be stale" is not.
-- **Say when things are fine.** An audit that finds nothing wrong is a valid result. Don't manufacture concerns.
-- **Don't be preachy or exhaustive.** Report the handful of things that matter for the decision the user is making; listing every deviation from an ideal buries them.
-- **Offer to fix, not just flag.** Where a finding is a small change - add a `status` field, pin a seed, normalise before comparing, randomise A/B, re-draw the split - make it.
+- **Формулируйте выводы как наблюдения и предложения.** «Стоит посмотреть на...», «можно рассмотреть...», «одна вещь, которая здесь может вызвать проблемы, это...» вместо «это неверно». Скажите, что вы наблюдали, почему это может быть важно, и одно конкретное изменение, затем дайте пользователю решить.
+- **Различайте серьёзность.** Начинайте с вещей, которые скорее сделают числа активно вводящими в заблуждение: ошибки инфраструктуры, оценённые как отказы, «нет ответа» смешанное с «отрицательным», достижимый ground truth, золото, выведенное из модели под сравнением, сплит, выбранный по оценке, пол шума больше искомого эффекта, недетерминированный судья, затем вещи, которые добавляют шум или ограничивают общность, не переворачивая выводы.
+- **Будьте конкретны и цитируйте доказательства.** Файл, функция, ID кейса или строка транскрипта. «Ожидаемый ответ кейса 14 выглядит устаревшим: библиотека сменила умолчание в v3» действенно; «некоторые метки могут быть устаревшими» нет.
+- **Говорите, когда всё в порядке.** Аудит, который ничего неверного не находит, валидный результат. Не выдумывайте забот.
+- **Не проповедуйте и не будьте исчерпывающими.** Сообщите горстку вещей, которые важны для решения, которое принимает пользователь; перечисление каждого отклонения от идеала их хоронит.
+- **Предлагайте починить, а не только отметить.** Где вывод это маленькое изменение (добавить поле `status`, закрепить seed, нормализовать перед сравнением, рандомизировать A/B, перетянуть сплит) сделайте его.
 
-Two practices worth suggesting regardless of what the audit finds: treat the eval as a living suite (new production failure modes become cases, saturated items are hardened, the judge is re-calibrated when it drifts); and periodically have a strong model read the cases, rubric, and a few graded transcripts and ask where a reasonable person would disagree with the label - the tier-3 auditor is the scaled-up version of that.
+Две практики, которые стоит предложить независимо от того, что находит аудит: относиться к eval как к живому набору (новые режимы отказа продакшена становятся кейсами, насыщенные пункты ужесточаются, судья перекалибруется, когда дрейфует); и периодически давать сильной модели прочитать кейсы, рубрику и несколько оценённых транскриптов и спросить, где разумный человек не согласился бы с меткой: аудитор яруса 3 это масштабированная версия этого.

@@ -1,23 +1,23 @@
-# Managed Agents - Events & Steering
+# Managed Agents: события и руление
 
-## Events
+## События
 
-### Sending Events
+### Отправка событий
 
-Send events to a session via `POST /v1/sessions/{id}/events`.
+Отправляйте события в сессию через `POST /v1/sessions/{id}/events`.
 
-| Event Type                | When to Send                                        |
+| Тип события | Когда отправлять |
 | ------------------------- | --------------------------------------------------- |
-| `user.message`            | Send a user message |
-| `user.interrupt`          | Interrupt the agent while it's running |
-| `user.tool_confirmation`  | Approve/deny a tool call that paused for approval (`always_ask`, or `auto` when the server reached no determination) |
-| `user.custom_tool_result` | Provide result for a custom tool call |
-| `user.define_outcome`     | Start a rubric-graded iterate loop - see `shared/managed-agents-outcomes.md` |
-| `system.message`          | Append privileged system-level context for this turn and every turn after it; see § Adding system context mid-session |
+| `user.message` | Отправить сообщение пользователя |
+| `user.interrupt` | Прервать агента, пока он работает |
+| `user.tool_confirmation` | Одобрить/запретить вызов инструмента, который остановился для одобрения (`always_ask`, или `auto`, когда сервер не пришёл к решению) |
+| `user.custom_tool_result` | Предоставить результат для вызова custom tool |
+| `user.define_outcome` | Начать цикл итераций с оценкой по рубрике: см. `shared/managed-agents-outcomes.md` |
+| `system.message` | Добавить привилегированный system-level контекст для этого хода и каждого хода после него; см. § Adding system context mid-session |
 
-#### Adding system context mid-session (`system.message`)
+#### Добавление system-контекста посередине сессии (`system.message`)
 
-The `system` field on the agent definition sets the top-level system prompt and is fixed for the session's lifetime. A `system.message` event **appends** to the session's system context as a `role: "system"` turn - it does not replace that prompt. The content applies to the accompanying turn and all subsequent turns. Use it for a different persona, revised constraints, or runtime-fetched context that should shape behavior going forward:
+Поле `system` в определении агента задаёт верхнеуровневый system prompt и фиксировано на время жизни сессии. Событие `system.message` **добавляет** к system-контексту сессии как ход `role: "system"`: оно не заменяет этот промпт. Содержимое применяется к сопровождающему ходу и ко всем последующим ходам. Используйте его для другой персоны, пересмотренных ограничений или контекста, полученного во время выполнения, который должен формировать поведение дальше:
 
 ```python
 client.beta.sessions.events.send(
@@ -33,70 +33,70 @@ client.beta.sessions.events.send(
 )
 ```
 
-Constraints:
+Ограничения:
 
-- **Model-gated: Claude Fable 5.2, Claude Mythos 5.2, Claude Fable 5.1, Claude Mythos 5.1, Claude Fable 5, Claude Mythos 5, Claude Opus 4.8 and later, Claude Sonnet 5.5 and later, and Claude Haiku 5.5 (not Claude Sonnet 5).** Only the agent's **primary** model is checked - `system.message` lands on the primary thread only, so subagent models are not considered. On an unsupported primary model the event is rejected with a `model_does_not_support_mid_conversation_system` validation error.
-- **While the session is idle with `stop_reason: requires_action`** (blocked on `user.custom_tool_result` / `user.tool_confirmation`), a `system.message` is accepted **only when it trails a tool result event in the same request**. Sent on its own - or alongside a `user.message` - it is rejected until the pending tool events are resolved. With async tools (`shared/managed-agents-async-tools.md`), it can also follow a `user.message` in the same request.
-- `content` accepts 1-1000 text items.
+- **Зависит от модели: Claude Fable 5.2, Claude Mythos 5.2, Claude Fable 5.1, Claude Mythos 5.1, Claude Fable 5, Claude Mythos 5, Claude Opus 4.8 и новее, Claude Sonnet 5.5 и новее, и Claude Haiku 5.5 (не Claude Sonnet 5).** Проверяется только **primary** модель агента: `system.message` попадает только на primary thread, поэтому модели subagent не учитываются. На неподдерживаемой primary модели событие отвергается с ошибкой валидации `model_does_not_support_mid_conversation_system`.
+- **Пока сессия idle с `stop_reason: requires_action`** (блокирована на `user.custom_tool_result` / `user.tool_confirmation`), `system.message` принимается **только когда следует за событием результата инструмента в том же запросе**. Отправленный сам по себе или рядом с `user.message` он отвергается, пока ожидающие события инструментов не разрешены. С async tools (`shared/managed-agents-async-tools.md`) он также может следовать за `user.message` в том же запросе.
+- `content` принимает 1-1000 текстовых элементов.
 
-### Receiving Events
+### Получение событий
 
-Three methods:
+Три метода:
 
-1. **Streaming (SSE)**: `GET /v1/sessions/{id}/events/stream` - real-time Server-Sent Events. **Long-lived** - the server sends periodic heartbeats to keep the connection alive.
-2. **Polling**: `GET /v1/sessions/{id}/events` - paginated event list (query params: `limit` default 1000, `page`). **Returns immediately** - this is a plain paginated GET, not a long-poll.
-3. **Webhooks**: Anthropic POSTs session state transitions to your HTTPS endpoint - thin payloads (IDs only), HMAC-signed, Console-registered. See `shared/managed-agents-webhooks.md`.
+1. **Streaming (SSE)**: `GET /v1/sessions/{id}/events/stream`: Server-Sent Events в реальном времени. **Долгоживущий**: сервер отправляет периодические heartbeat, чтобы держать соединение живым.
+2. **Polling**: `GET /v1/sessions/{id}/events`: постраничный список событий (query params: `limit` по умолчанию 1000, `page`). **Возвращается сразу**: это обычный постраничный GET, не long-poll.
+3. **Webhooks**: Anthropic POSTit переходы состояния сессии на ваш HTTPS endpoint: тонкие payload (только ID), подписанные HMAC, зарегистрированные в Console. См. `shared/managed-agents-webhooks.md`.
 
-**No-code inspection - the Console session viewer** (Console sidebar -> **Managed Agents** -> **Sessions**; Developers and Admins only). Point users here for debugging before they parse the stream themselves: a session list (ID, name, status, agent, tokens in/out, cost; filter by status/created, search by ID); a **timeline minimap** with one lane per thread in multiagent sessions; the **transcript** grouped by model request (thinking, tool calls with inputs/results, streaming text) with a **Filter events** box (matches ID, type, tool name, or text; Enter steps between matches) and copy/download-as-JSON (filtered export when a filter is active); and an **Inspector** side panel (toggle with `d`) with five tabs - **Session** (details, metadata, cumulative-cost chart vs. budget), **Events** (raw events in server order, JSON per event, plus a **Deltas** view for messages that streamed while the page was open), **Tools** (every configured tool with call counts, failures, median duration; jump to any call), **Resources** (mounted files, repos, memory stores with per-session memory changes, `/mnt/session/outputs` files, skills under `/workspace/skills`), **Threads** (status, context size, cost per thread; context-size chart for the current thread; switch threads). Deep-link with `?event={event_id}` on the session URL - handy to include in error reports alongside the Console link from `shared/managed-agents-core.md`.
+**Осмотр без кода: просмотрщик сессий Console** (боковая панель Console -> **Managed Agents** -> **Sessions**; только Developers и Admins). Направляйте пользователей сюда для отладки, прежде чем они сами разбирают поток: список сессий (ID, имя, статус, агент, токены in/out, стоимость; фильтр по статусу/дате создания, поиск по ID); **timeline minimap** с одной дорожкой на thread в multiagent-сессиях; **транскрипт**, сгруппированный по запросу модели (thinking, вызовы инструментов с вводами/результатами, стриминговый текст) с полем **Filter events** (совпадает с ID, типом, именем инструмента или текстом; Enter шагает между совпадениями) и копированием/скачиванием как JSON (фильтрованный экспорт, когда фильтр активен); и боковая панель **Inspector** (переключается клавишей `d`) с пятью вкладками: **Session** (детали, metadata, график накопленной стоимости vs бюджет), **Events** (сырые события в серверном порядке, JSON на событие, плюс вид **Deltas** для сообщений, которые стримились, пока страница была открыта), **Tools** (каждый настроенный инструмент со счётчиками вызовов, сбоями, медианой длительности; переход к любому вызову), **Resources** (смонтированные файлы, репозитории, memory stores с изменениями памяти на сессию, файлы `/mnt/session/outputs`, skills под `/workspace/skills`), **Threads** (статус, размер контекста, стоимость на thread; график размера контекста для текущего thread; переключение thread). Глубокая ссылка с `?event={event_id}` на URL сессии: удобно включать в отчёты об ошибках рядом со ссылкой Console из `shared/managed-agents-core.md`.
 
-All **persisted** events carry `id`, `type`, and `processed_at` (ISO 8601), set when the event finishes processing. On events you send, `processed_at` is `null` while the event is still queued behind earlier ones - **except** `user.define_outcome`, `user.custom_tool_result`, and `user.tool_result`, which are processed on receipt and echoed back with `processed_at` already populated. The stream-only `event_start` / `event_delta` preview events (see § Live previews) carry only the `id` of the event they preview.
+Все **сохранённые** события несут `id`, `type` и `processed_at` (ISO 8601), устанавливаемые, когда событие заканчивает обработку. На событиях, которые вы отправляете, `processed_at` это `null`, пока событие ещё в очереди за более ранними, **кроме** `user.define_outcome`, `user.custom_tool_result` и `user.tool_result`, которые обрабатываются при получении и эхом возвращаются с уже заполненным `processed_at`. События превью только для потока `event_start` / `event_delta` (см. § Live previews) несут только `id` события, которое они превьюируют.
 
-> Warning: **Robust polling (raw HTTP).** If you bypass the SDK and roll your own poll loop, don't rely on `requests` or `httpx` timeouts as wall-clock caps - they're **per-chunk** read timeouts, reset every time a byte arrives. A trickling response (heartbeats, a wedged chunked-encoding body, a misbehaving proxy) can keep the call blocked indefinitely even with `timeout=(5, 60)` or `httpx.Timeout(120)`. Neither library has a "total wall-clock" timeout built in. For a hard deadline: track `time.monotonic()` at the loop level and break/cancel if a single request exceeds your budget (e.g. via a watchdog thread, or `asyncio.wait_for()` around async httpx). **Prefer the SDK** - `client.beta.sessions.events.stream()` and `client.beta.sessions.events.list()` handle timeout + retry sanely.
+> Предупреждение: **Надёжный polling (сырой HTTP).** Если вы обходите SDK и пишете свой цикл опроса, не полагайтесь на таймауты `requests` или `httpx` как потолки настенного времени: это таймауты чтения **на чанк**, сбрасываемые каждый раз, когда приходит байт. Струящийся ответ (heartbeat, застрявшее chunked-encoding тело, неправильно ведущий себя прокси) может держать вызов заблокированным бесконечно даже с `timeout=(5, 60)` или `httpx.Timeout(120)`. Ни у одной библиотеки нет встроенного таймаута «полного настенного времени». Для жёсткого дедлайна: отслеживайте `time.monotonic()` на уровне цикла и прерывайтесь/отменяйте, если один запрос превышает ваш бюджет (например через watchdog thread, или `asyncio.wait_for()` вокруг async httpx). **Предпочитайте SDK**: `client.beta.sessions.events.stream()` и `client.beta.sessions.events.list()` обрабатывают таймаут + повтор разумно.
 >
-> If `GET /v1/sessions/{id}/events` (paginated) ever hangs after headers, you've likely hit `GET /v1/sessions/{id}/events/stream` by mistake or a server-side stall - report it; don't treat it as a client-config problem.
+> Если `GET /v1/sessions/{id}/events` (постраничный) когда-либо зависает после заголовков, вы скорее всего по ошибке попали на `GET /v1/sessions/{id}/events/stream` или наstall сервера: сообщите об этом; не считайте это проблемой конфигурации клиента.
 
-### Event Types (Received)
+### Типы событий (полученные)
 
-Event types use dot notation, grouped by namespace:
+Типы событий используют точечную нотацию, сгруппированы по пространству имён:
 
-| Event Type | Description |
+| Тип события | Описание |
 | --- | --- |
-| `agent.message` | Agent text output |
-| `agent.thinking` | Progress signal that the agent is thinking - it does **not** carry the thinking content |
-| `agent.tool_use` | Agent used a built-in tool (`agent_toolset_20260401`). Carries `evaluated_permission` (`allow`/`ask`/`deny`) and usually `evaluation` - see `shared/managed-agents-tools.md` § `evaluated_permission` and `evaluation` |
-| `agent.tool_result` | Result from a built-in tool |
-| `agent.mcp_tool_use` | Agent used an MCP tool. Carries `evaluated_permission` and usually `evaluation`, same as `agent.tool_use` |
-| `agent.mcp_tool_result` | Result from an MCP tool |
-| `agent.custom_tool_use` | Agent invoked a custom tool. Read its `evaluated_permission` to see whether to run the call and send `user.custom_tool_result` (`shared/managed-agents-tools.md` § Custom Tools) |
-| `agent.thread_context_compacted` | Conversation context was compacted |
-| `session.status_idle` | Agent has finished the current task, and is awaiting input. It's either waiting for input to continue working via a `user.message`, blocked awaiting a `user.custom_tool_result` or `user.tool_confirmation`, or paused because the session budget cap was reached. The `stop_reason` attached contains more information about why the Agent has stopped working. With async tools, a call can wait on you with no idle (`shared/managed-agents-async-tools.md`). |
-| `session.status_running` | Session has starting running, and the Agent is actively doing work. |
-| `session.status_rescheduled` | Session is (re)scheduling after a retryable error has occurred, ready to be picked up by the orchestration system. |
-| `session.status_terminated` | Session ended and is irreversibly unusable - **on completion or on error**, not error-only. |
-| `session.updated` | A session update changed at least one field - carries only the changed fields (a budget removal carries `budget: null`) |
-| `session.usage` | Snapshot of the session's cumulative usage and tracked list cost - see § Reaching a session budget below |
-| `session.error` | Error occurred during processing |
-| `span.model_request_start` | Model inference started |
-| `span.model_request_end` | Model inference completed |
-| `span.outcome_evaluation_start` / `_ongoing` / `_end` | Grader progress for outcome-oriented sessions - see `shared/managed-agents-outcomes.md` |
-| `session.thread_created` | Subagent thread spawned (multiagent), an advisor consultation started (thread name `anthropic.advisor`), or a workflow run created a thread (`workflow_run_id` is the run's id, and `null` on any other thread) - see `shared/managed-agents-multiagent.md` |
-| `session.thread_status_running` / `_idle` / `_rescheduled` / `_terminated` | Thread status transitions - mostly seen in multiagent sessions, but a single-agent session's primary thread also emits `_idle` when pausing at a session budget (§ Reaching a session budget). `_idle` carries `stop_reason`. |
-| `agent.thread_message_sent` / `_received` | Cross-thread message, carries `to_session_thread_id` / `from_session_thread_id` (multiagent) |
-| `workflow_run.created` / `.status_running` / `.status_idle` / `.status_ended` / `.phase_started` / `.phase_ended` / `.error` | A workflow run was created, is running or idle, or ended (with `result`), or one of its phases started or ended, or the server reports an error of a run or a start it refused - see `shared/managed-agents-multiagent.md` § Dynamic workflows |
+| `agent.message` | Текстовый вывод агента |
+| `agent.thinking` | Сигнал прогресса, что агент думает: он **не** несёт содержимое thinking |
+| `agent.tool_use` | Агент использовал встроенный инструмент (`agent_toolset_20260401`). Несёт `evaluated_permission` (`allow`/`ask`/`deny`) и обычно `evaluation`: см. `shared/managed-agents-tools.md` § `evaluated_permission` and `evaluation` |
+| `agent.tool_result` | Результат встроенного инструмента |
+| `agent.mcp_tool_use` | Агент использовал инструмент MCP. Несёт `evaluated_permission` и обычно `evaluation`, так же как `agent.tool_use` |
+| `agent.mcp_tool_result` | Результат инструмента MCP |
+| `agent.custom_tool_use` | Агент вызвал custom tool. Прочитайте его `evaluated_permission`, чтобы решить, запускать ли вызов и отправлять `user.custom_tool_result` (`shared/managed-agents-tools.md` § Custom Tools) |
+| `agent.thread_context_compacted` | Контекст разговора был сжат |
+| `session.status_idle` | Агент закончил текущую задачу и ждёт ввода. Он либо ждёт ввода, чтобы продолжить работу через `user.message`, либо заблокирован, ожидая `user.custom_tool_result` или `user.tool_confirmation`, либо поставлен на паузу, потому что достигнут потолок бюджета сессии. Прикреплённый `stop_reason` содержит больше информации о том, почему агент остановился. С async tools вызов может ждать вас без idle (`shared/managed-agents-async-tools.md`). |
+| `session.status_running` | Сессия начала работать, и агент активно выполняет работу. |
+| `session.status_rescheduled` | Сессия (пере)планируется после повторяемой ошибки, готова быть подхвачена системой оркестрации. |
+| `session.status_terminated` | Сессия закончилась и необратимо непригодна: **по завершении или по ошибке**, не только по ошибке. |
+| `session.updated` | Update сессии изменил хотя бы одно поле: несёт только изменённые поля (снятие бюджета несёт `budget: null`) |
+| `session.usage` | Снимок накопленного использования сессии и отслеживаемого list cost: см. § Reaching a session budget ниже |
+| `session.error` | Ошибка во время обработки |
+| `span.model_request_start` | Inference модели начался |
+| `span.model_request_end` | Inference модели завершился |
+| `span.outcome_evaluation_start` / `_ongoing` / `_end` | Прогресс grader для сессий, ориентированных на outcome: см. `shared/managed-agents-outcomes.md` |
+| `session.thread_created` | Порождён thread subagent (multiagent), началась консультация advisor (имя thread `anthropic.advisor`), или прогон workflow создал thread (`workflow_run_id` это id прогона, и `null` на любом другом thread): см. `shared/managed-agents-multiagent.md` |
+| `session.thread_status_running` / `_idle` / `_rescheduled` / `_terminated` | Переходы статуса thread: в основном видны в multiagent-сессиях, но primary thread сессии с одним агентом также выпускает `_idle` при паузе на бюджете сессии (§ Reaching a session budget). `_idle` несёт `stop_reason`. |
+| `agent.thread_message_sent` / `_received` | Сообщение между thread, несёт `to_session_thread_id` / `from_session_thread_id` (multiagent) |
+| `workflow_run.created` / `.status_running` / `.status_idle` / `.status_ended` / `.phase_started` / `.phase_ended` / `.error` | Прогон workflow был создан, работает или idle, или закончился (с `result`), или одна из его фаз началась или закончилась, или сервер сообщает об ошибке прогона или старта, который он отказал: см. `shared/managed-agents-multiagent.md` § Dynamic workflows |
 
-The stream also echoes back user-sent events (`user.message`, `user.interrupt`, `user.tool_confirmation`, `user.tool_result`, `user.custom_tool_result`, `user.define_outcome`) - except a `user.interrupt` sent while the session is paused at its budget, which is accepted and ignored and never appears (§ Reaching a session budget), and a `user.tool_confirmation` for a call that closed first.
+Поток также эхом возвращает события, отправленные пользователем (`user.message`, `user.interrupt`, `user.tool_confirmation`, `user.tool_result`, `user.custom_tool_result`, `user.define_outcome`), кроме `user.interrupt`, отправленного пока сессия на паузе на бюджете, который принимается и игнорируется и никогда не появляется (§ Reaching a session budget), и `user.tool_confirmation` для вызова, который закрылся первым.
 
-Stream-only delta preview events (`event_start`, `event_delta`) are the one exception to the `{domain}.{action}` naming convention - see § Live previews below; they never appear in `GET /v1/sessions/{id}/events`.
+События превью дельт только для потока (`event_start`, `event_delta`) это единственное исключение из соглашения об именовании `{domain}.{action}`: см. § Live previews ниже; они никогда не появляются в `GET /v1/sessions/{id}/events`.
 
 ---
 
 ## Live previews
 
-By default, assistant text reaches the stream as buffered `agent.message` events - emitted only after the model request that produced them finishes. **Live previews** let you render that text incrementally while the model is still generating. The buffered `agent.message` is always the authoritative record; a client that ignores previews still receives a complete, correct stream. The wire format is **not** Messages-API streaming: the delta type is `content_delta`, not `content_block_delta`, so Messages-API accumulator code does not carry over unchanged.
+По умолчанию текст ассистента достигает потока как буферизованные события `agent.message`: выпускаются только после того, как запрос модели, который их произвёл, закончился. **Live previews** позволяют рендерить этот текст инкрементально, пока модель ещё генерирует. Буферизованный `agent.message` всегда авторитетная запись; клиент, который игнорирует превью, всё равно получает полный, корректный поток. Формат провода **не** streaming Messages API: тип дельты это `content_delta`, не `content_block_delta`, поэтому код аккумулятора Messages API не переносится без изменений.
 
-**Opt in per stream connection** by adding the `event_deltas[]` query parameter, repeated once per event type to preview. Accepted values: `agent.message`, `agent.thinking` - any other value returns a 400, as does a request with more than 100 values. **Both stream endpoints accept it:** the session-level stream (`GET /v1/sessions/{id}/events/stream`) and each session thread's own stream (`GET /v1/sessions/{sid}/threads/{tid}/stream`). In a shell, quote the URL or percent-encode the brackets as `%5B%5D` - bare `[]` is a glob pattern.
+**Opt in на соединение потока**, добавив query-параметр `event_deltas[]`, повторённый один раз на каждый тип события для превью. Принятые значения: `agent.message`, `agent.thinking`: любое другое значение возвращает 400, как и запрос с более чем 100 значениями. **Оба stream endpoint его принимают:** поток уровня сессии (`GET /v1/sessions/{id}/events/stream`) и собственный поток каждого session thread (`GET /v1/sessions/{sid}/threads/{tid}/stream`). В shell заключите URL в кавычки или percent-encode скобки как `%5B%5D`: голые `[]` это glob-паттерн.
 
-**Previews are thread-scoped.** A connection previews only the thread it is reading. A child thread's previews are delivered on that child's stream and are *never* cross-posted to the session-level stream, whose previews stay scoped to the primary thread. To watch a subagent's text as the model generates it, open that subagent's thread stream - see `shared/managed-agents-multiagent.md`. Run one accumulator instance per connection.
+**Превью ограничены thread.** Соединение превьюирует только thread, который читает. Превью дочернего thread доставляются на потоке этого ребёнка и *никогда* не перекрёстно публикуются на поток уровня сессии, чьи превью остаются ограниченными primary thread. Чтобы смотреть текст subagent, пока модель его генерирует, откройте поток thread этого subagent: см. `shared/managed-agents-multiagent.md`. Запускайте один экземпляр аккумулятора на соединение.
 
 ```python
 stream = client.beta.sessions.events.stream(
@@ -105,42 +105,42 @@ stream = client.beta.sessions.events.stream(
 )
 ```
 
-When a previewed event begins, the stream emits an `event_start` carrying the upcoming event's `type` and `id`; for `agent.message` it's followed by `event_delta` events carrying incremental text:
+Когда начинается превьюируемое событие, поток выпускает `event_start`, несущий `type` и `id` предстоящего события; для `agent.message` за ним следуют события `event_delta`, несущие инкрементальный текст:
 
 ```json
 {"type": "event_start", "event": {"type": "agent.message", "id": "sevt_01abc..."}}
 {"type": "event_delta", "event_id": "sevt_01abc...", "delta": {"type": "content_delta", "index": 0, "content": {"type": "text", "text": "Here is the summary"}}}
 ```
 
-`event_start` and `event_delta` have no `id` or `processed_at` of their own - the only identifier they carry is the `id` of the event they preview. For `agent.thinking`, **only** the `event_start` is emitted (a "thinking has started" signal) - no deltas follow, and the buffered `agent.thinking` that concludes the preview carries no thinking content either. It is a progress signal, not a content carrier; there is nothing to read out of it.
+У `event_start` и `event_delta` нет собственного `id` или `processed_at`: единственный идентификатор, который они несут, это `id` события, которое они превьюируют. Для `agent.thinking` выпускается **только** `event_start` (сигнал «thinking начался»): дельты не следуют, и буферизованный `agent.thinking`, который завершает превью, тоже не несёт содержимое thinking. Это сигнал прогресса, а не носитель содержимого; из него нечего читать.
 
-**Accumulate-and-reconcile pattern.** Treat the preview as a scratch buffer keyed by `(event_id, index)`. On `event_start`, create an empty entry for the announced `id`. On each `event_delta`, append `delta.content.text` to `(event_id, delta.index)` and render the running text. When the buffered `agent.message` arrives, match it by `id`, **discard the accumulated preview**, and render the message's content instead. The identifiers always line up: `event_start.event.id`, every `event_delta.event_id`, and the buffered event's `id` are the same value. On a normal turn the order is fixed: `session.status_running` -> `span.model_request_start` -> `event_start` -> `event_delta`* -> buffered `agent.message` -> `span.model_request_end`. If the turn errors or is interrupted the buffered event may never arrive, but `span.model_request_end` still does - close any unreconciled preview when you see it. Python/TypeScript/Go SDKs ship an accumulator helper that implements this; in other SDKs apply the manual pattern to the generated event types.
+**Паттерн accumulate-and-reconcile.** Считайте превью черновым буфером, ключуемым по `(event_id, index)`. На `event_start` создайте пустую запись для объявленного `id`. На каждом `event_delta` добавьте `delta.content.text` к `(event_id, delta.index)` и отрендерите накопленный текст. Когда приходит буферизованный `agent.message`, сопоставьте его по `id`, **отбросьте накопленное превью** и отрендерите содержимое сообщения вместо этого. Идентификаторы всегда совпадают: `event_start.event.id`, каждый `event_delta.event_id` и `id` буферизованного события это одно и то же значение. На обычном ходе порядок фиксирован: `session.status_running` -> `span.model_request_start` -> `event_start` -> `event_delta`* -> буферизованный `agent.message` -> `span.model_request_end`. Если ход ошибается или прерывается, буферизованное событие может никогда не прийти, но `span.model_request_end` всё равно приходит: закрывайте любое несогласованное превью, когда видите его. SDK Python/TypeScript/Go поставляют помощник аккумулятора, который это реализует; в других SDK применяйте ручной паттерн к сгенерированным типам событий.
 
-**Two guarantees the pattern relies on:** concatenating a preview's deltas in arrival order, keyed by `(event_id, index)`, yields a *prefix* of `content[index].text` in the buffered event (a prefix, not necessarily the whole text - deltas may be shed under load); and a connection emits at most one `event_start` per `event_id`, with the buffered event as the last thing that connection delivers for that `id`.
+**Две гарантии, на которые опирается паттерн:** конкатенация дельт превью в порядке прибытия, ключуемая по `(event_id, index)`, даёт *префикс* `content[index].text` в буферизованном событии (префикс, не обязательно весь текст: дельты могут сбрасываться под нагрузкой); и соединение выпускает не больше одного `event_start` на `event_id`, с буферизованным событием как последним, что это соединение доставляет для этого `id`.
 
-**Limitations:**
-- **Best effort** - under load the server may shed deltas for an event; you receive a contiguous prefix and then no further deltas for that event. The buffered `agent.message` still arrives complete. Never treat an accumulated preview as final.
-- **No replay on reconnect** - deltas are delivered only to the connection that opted in, while it's open; this holds for the session-level stream and each thread stream alike. A connection opened after a model request started receives no deltas for that in-flight event. After a drop, follow the consolidation pattern in § Reconnecting after a dropped stream - the history fetch returns any buffered events emitted during the gap; missed deltas cannot be re-requested.
-- **One thread, text only** - previews cover assistant text on the thread the connection is reading. Tool use, tool results, MCP results, and activity on any *other* thread are never previewed on that connection.
-- **Never persisted** - `event_start` / `event_delta` exist only on the live SSE stream, never in `GET /v1/sessions/{id}/events` or any thread's event history.
+**Ограничения:**
+- **Best effort**: под нагрузкой сервер может сбросить дельты для события; вы получаете непрерывный префикс и затем больше никаких дельт для этого события. Буферизованный `agent.message` всё равно приходит целиком. Никогда не считайте накопленное превью финальным.
+- **Нет replay при переподключении**: дельты доставляются только соединению, которое opt in, пока оно открыто; это верно и для потока уровня сессии, и для каждого потока thread. Соединение, открытое после начала запроса модели, не получает дельт для этого уже идущего события. После обрыва следуйте паттерну консолидации в § Reconnecting after a dropped stream: получение истории возвращает любые буферизованные события, выпущенные во время разрыва; пропущенные дельты нельзя запросить снова.
+- **Один thread, только текст**: превью покрывают текст ассистента на thread, который читает соединение. Использование инструментов, результаты инструментов, результаты MCP и активность на любом *другом* thread никогда не превьюируются на этом соединении.
+- **Никогда не сохраняются**: `event_start` / `event_delta` существуют только на живом потоке SSE, никогда в `GET /v1/sessions/{id}/events` или в истории событий любого thread.
 
-**Troubleshooting:**
+**Устранение неполадок:**
 
-| You see | What it means |
+| Что видите | Что это значит |
 | --- | --- |
-| Buffered events but no `event_start` / `event_delta` | This connection didn't opt in (`event_deltas[]` is per connection, not per session), or the turn ran on a different thread. List `GET /v1/sessions/{sid}/threads` to find which one ran. |
-| 404 on the stream URL | Wrong path or ID, or the request carries no managed-agents beta header - the thread endpoints are beta-gated, so without it they don't exist. The thread path is `/threads/{tid}/stream`, **not** `/threads/{tid}/events/stream` (which doesn't exist) and not `/events/stream` (session level only). |
-| 400 naming `event_deltas` | Only `agent.message` and `agent.thinking` are accepted, max 100 values. |
+| Буферизованные события, но нет `event_start` / `event_delta` | Это соединение не opt in (`event_deltas[]` на соединение, не на сессию), или ход шёл на другом thread. Перечислите `GET /v1/sessions/{sid}/threads`, чтобы найти, какой работал. |
+| 404 на URL потока | Неверный путь или ID, или запрос не несёт managed-agents beta header: endpoints thread gated beta, поэтому без него их нет. Путь thread это `/threads/{tid}/stream`, **не** `/threads/{tid}/events/stream` (которого нет) и не `/events/stream` (только уровень сессии). |
+| 400 с именем `event_deltas` | Принимаются только `agent.message` и `agent.thinking`, макс. 100 значений. |
 
 ---
 
-## Steering Patterns
+## Паттерны руления
 
-Practical patterns for driving a session via the events surface.
+Практические паттерны управления сессией через поверхность событий.
 
-### Stream-first ordering
+### Порядок stream-first
 
-**Open the stream before sending events.** The stream only delivers events that occur *after* it's opened - it does not replay current state or historical events. If you send a message first and open the stream second, events emitted before it opens (including fast status transitions) never arrive on that stream; list the session's events to read them.
+**Открывайте поток до отправки событий.** Поток доставляет только события, которые происходят *после* его открытия: он не воспроизводит текущее состояние или исторические события. Если вы сначала отправляете сообщение, а поток открываете вторым, события, выпущенные до его открытия (включая быстрые переходы статуса), никогда не приходят на этот поток; перечислите события сессии, чтобы их прочитать.
 
 ```ts
 // Correct - open the stream, then send
@@ -152,13 +152,13 @@ await sendMessage(sessionId, text);
 const stream = await openStream(sessionId);
 ```
 
-**For full history,** use `GET /v1/sessions/{id}/events` (paginated list) - the stream only gives you live events from connection onward.
+**Для полной истории** используйте `GET /v1/sessions/{id}/events` (постраничный список): поток даёт только живые события с момента соединения и далее.
 
-### Reconnecting after a dropped stream
+### Переподключение после оборванного потока
 
-**The SSE stream has no replay.** If your connection drops (httpx read timeout, network blip) and you reconnect, you only get events emitted *after* reconnection. Any events emitted during the gap are lost from the stream.
+**У потока SSE нет replay.** Если ваше соединение обрывается (таймаут чтения httpx, сбой сети) и вы переподключаетесь, вы получаете только события, выпущенные *после* переподключения. Любые события, выпущенные во время разрыва, теряются из потока.
 
-**The consolidation pattern:** on every (re)connect, overlap the stream with a history fetch and dedupe by event ID:
+**Паттерн консолидации:** на каждом (пере)подключении перекройте поток с получением истории и дедуплицируйте по event ID:
 
 ```python
 def connect_with_consolidation(client, session_id):
@@ -183,11 +183,11 @@ def connect_with_consolidation(client, session_id):
             yield ev
 ```
 
-Don't start a call from the history that has a result or that your own record shows you started, and answer the rest; with async tools, see `shared/managed-agents-async-tools.md` -> Reconnecting.
+Не запускайте из истории вызов, у которого есть результат или который ваша собственная запись показывает, что вы его запустили, и отвечайте на остальные; с async tools см. `shared/managed-agents-async-tools.md` -> Reconnecting.
 
-### Message queuing
+### Очередь сообщений
 
-**You don't have to wait for a response before sending the next message.** User events are queued server-side and processed in order. This is useful for chat bridges where the user sends rapid follow-ups:
+**Не нужно ждать ответа перед отправкой следующего сообщения.** События пользователя ставятся в очередь на сервере и обрабатываются по порядку. Это полезно для чат-мостов, где пользователь быстро шлёт follow-up:
 
 ```ts
 const stream = await openStream(sessionId);
@@ -198,11 +198,11 @@ await sendMessage(sessionId, "And compare the two");
 // Read that stream - agent responds to all three as a coherent turn
 ```
 
-Events can be sent up to the Session at any time. There is no need to wait on a specific session status to enqueue new events via `client.beta.sessions.events.send()`. Two exceptions: while a call is waiting on you (`stop_reason: requires_action`) or the session is paused at its budget (`budget_reached`), only settle events are accepted - a `user.message` there is a 400 (with async tools, a session waiting on you usually accepts it: `shared/managed-agents-async-tools.md`). See § Reaching a session budget.
+События можно отправлять в Session в любой момент. Не нужно ждать конкретного статуса сессии, чтобы поставить новые события в очередь через `client.beta.sessions.events.send()`. Два исключения: пока вызов ждёт вас (`stop_reason: requires_action`) или сессия на паузе на бюджете (`budget_reached`), принимаются только settle-события: `user.message` там это 400 (с async tools сессия, которая ждёт вас, обычно его принимает: `shared/managed-agents-async-tools.md`). См. § Reaching a session budget.
 
 ### Interrupt
 
-A `user.interrupt` event **jumps the queue** (ahead of any pending user messages) and forces the session into `idle`. Exception: while the session is paused at its budget, an interrupt is accepted and ignored - it is never persisted and changes nothing (§ Reaching a session budget). Use this for "stop" / "nevermind" / "cancel" commands:
+Событие `user.interrupt` **прыгает в очереди** (впереди любых ожидающих сообщений пользователя) и принуждает сессию в `idle`. Исключение: пока сессия на паузе на бюджете, interrupt принимается и игнорируется: он никогда не сохраняется и ничего не меняет (§ Reaching a session budget). Используйте это для команд «stop» / «nevermind» / «cancel»:
 
 ```ts
 await client.beta.sessions.events.send(sessionId, {
@@ -210,35 +210,35 @@ await client.beta.sessions.events.send(sessionId, {
 });
 ```
 
-The agent stops mid-task. It does not see the interrupt as a message - it just halts. Send a follow-up `user` event to explain what to do instead. If an outcome is active, the interrupt also marks `span.outcome_evaluation_end.result: "interrupted"` (see `shared/managed-agents-outcomes.md`) - though not at a budget pause, where the interrupt is accepted and ignored (see § Reaching a session budget).
+Агент останавливается посередине задачи. Он не видит interrupt как сообщение: он просто останавливается. Отправьте follow-up событие `user`, чтобы объяснить, что делать вместо этого. Если outcome активен, interrupt также помечает `span.outcome_evaluation_end.result: "interrupted"` (см. `shared/managed-agents-outcomes.md`), хотя не при паузе на бюджете, где interrupt принимается и игнорируется (см. § Reaching a session budget).
 
-**The interrupted turn ends with `stop_reason: end_turn`** - the same value a turn that finishes on its own carries. There is no interruption-specific stop reason, so a drain loop can't distinguish the two from `stop_reason` alone; track that you sent the interrupt.
+**Прерванный ход заканчивается с `stop_reason: end_turn`**: тем же значением, которое несёт ход, закончившийся сам. Нет stop reason, специфичного для прерывания, поэтому цикл слива не может отличить два по одному только `stop_reason`; отслеживайте, что вы отправили interrupt.
 
-**Against an already-`idle` session an interrupt is normally a no-op.** The exception is a session on a self-hosted environment whose worker failed the claimed work item (a memory-store mount error, for instance): it sits `idle` with `stop_reason: requires_action` and no error event, and `user.interrupt` re-queues the work for the next worker claim (`shared/managed-agents-self-hosted-sandboxes.md` § Memory stores -> Troubleshooting).
+**Против уже `idle` сессии interrupt обычно no-op.** Исключение: сессия на self-hosted environment, чей worker не смог выполнить заявленную работу (например ошибка монтирования memory-store): она сидит `idle` с `stop_reason: requires_action` и без события ошибки, и `user.interrupt` снова ставит работу в очередь для следующей заявки worker (`shared/managed-agents-self-hosted-sandboxes.md` § Memory stores -> Troubleshooting).
 
-**In a multiagent session, omitting `session_thread_id` interrupts every non-archived thread, including the primary** - it is not primary-only; with dynamic workflows, `shared/managed-agents-multiagent.md` § Dynamic workflows -> Interrupting with runs open says what it does to runs. Pass `session_thread_id` to stop one thread. See `shared/managed-agents-multiagent.md`.
+**В multiagent-сессии опущение `session_thread_id` прерывает каждый неархивированный thread, включая primary**: это не только primary; с dynamic workflows `shared/managed-agents-multiagent.md` § Dynamic workflows -> Interrupting with runs open говорит, что это делает с прогонами. Передайте `session_thread_id`, чтобы остановить один thread. См. `shared/managed-agents-multiagent.md`.
 
-> **Note**: Interrupt events may have empty IDs in the current implementation. When troubleshooting, use the `processed_at` timestamp along with surrounding event IDs. (Not applicable to an interrupt sent at the budget cap - that event is never persisted, so there is nothing to locate.)
+> **Заметка**: у событий interrupt в текущей реализации могут быть пустые ID. При устранении неполадок используйте timestamp `processed_at` вместе с соседними event ID. (Не применимо к interrupt, отправленному на потолке бюджета: то событие никогда не сохраняется, поэтому нечего искать.)
 
-### Reaching a session budget
+### Достижение бюджета сессии
 
-A session created with a budget (see `shared/managed-agents-core.md` § Session budgets) pauses instead of overspending. Before every model request the platform checks whether consumed list cost has reached the cap and pauses the thread if it has, and the session goes idle with `stop_reason: budget_reached` rather than terminating. On the stream, the pause arrives as three events, in order:
+Сессия, созданная с бюджетом (см. `shared/managed-agents-core.md` § Session budgets), ставится на паузу вместо перерасхода. Перед каждым запросом к модели платформа проверяет, достиг ли потреблённый list cost потолка, и ставит thread на паузу, если достиг, и сессия переходит в idle с `stop_reason: budget_reached`, а не завершается. На потоке пауза приходит как три события, по порядку:
 
-1. `session.thread_status_idle` with `stop_reason: budget_reached`, for each thread as it pauses. When a thread's final request both crosses the cap and finishes its turn, that thread reports `stop_reason: end_turn` while the session still reports `budget_reached` - key on the **session-level** `stop_reason`, not thread-level ones, to detect the pause.
-2. `session.usage` - a snapshot of the session's cumulative usage and tracked list cost.
-3. `session.status_idle` with `stop_reason: budget_reached`. The `session.usage` event always immediately precedes this idle.
+1. `session.thread_status_idle` с `stop_reason: budget_reached`, для каждого thread, как он ставится на паузу. Когда итоговый запрос thread и пересекает потолок, и заканчивает свой ход, тот thread сообщает `stop_reason: end_turn`, пока сессия всё ещё сообщает `budget_reached`: ориентируйтесь на **уровень сессии** `stop_reason`, а не на уровни thread, чтобы обнаружить паузу.
+2. `session.usage`: снимок накопленного использования сессии и отслеживаемого list cost.
+3. `session.status_idle` с `stop_reason: budget_reached`. Событие `session.usage` всегда непосредственно предшествует этому idle.
 
-While at the cap the session accepts **only settle events** (`user.tool_confirmation`, `user.tool_result`, `user.custom_tool_result`, `user.interrupt`); anything that starts new work, including `user.message`, is a 400 naming that list. A `user.interrupt` sent while the session is paused at its budget (all threads paused at the cap) is accepted and ignored: it does not appear in the event list and changes nothing. Raise or remove the budget to continue. When one thread waits on a tool ask and another is paused at the cap, the session-level `stop_reason` is `requires_action`, not `budget_reached` - settling the ask doesn't trigger a model request, so respond as usual. With a workflow run open, see `shared/managed-agents-multiagent.md` § Dynamic workflows: an interrupt at the cap ends no run (the budget has already paused them), and each run the budget pauses gets `workflow_run.status_idle`, then `workflow_run.status_running` when it resumes.
+Пока на потолке, сессия принимает **только settle-события** (`user.tool_confirmation`, `user.tool_result`, `user.custom_tool_result`, `user.interrupt`); всё, что начинает новую работу, включая `user.message`, это 400 с названием этого списка. `user.interrupt`, отправленный пока сессия на паузе на бюджете (все threads на паузе на потолке), принимается и игнорируется: он не появляется в списке событий и ничего не меняет. Поднимите или снимите бюджет, чтобы продолжить. Когда один thread ждёт запрос инструмента, а другой на паузе на потолке, `stop_reason` уровня сессии это `requires_action`, не `budget_reached`: разрешение запроса не запускает запрос к модели, поэтому отвечайте как обычно. С открытым прогоном workflow см. `shared/managed-agents-multiagent.md` § Dynamic workflows: interrupt на потолке не завершает ни один прогон (бюджет уже поставил их на паузу), и каждый прогон, который бюджет ставит на паузу, получает `workflow_run.status_idle`, затем `workflow_run.status_running`, когда возобновляется.
 
-**No event you send resumes a session paused at its cap.** Update the session's budget instead: change it to a value above the consumed list cost (higher or lower than the old cap), or remove it with `"budget": null`. An accepted update resumes the paused work automatically.
+**Никакое событие, которое вы отправляете, не возобновляет сессию, поставленную на паузу на потолке.** Вместо этого обновите бюджет сессии: измените его на значение выше потреблённого list cost (выше или ниже старого потолка) или снимите через `"budget": null`. Принятый update автоматически возобновляет поставленную на паузу работу.
 
-**`session.usage`** carries the session's cumulative token totals, `list_cost` (`{amount, currency}`, rounded to the nearest cent), `active_seconds` (concurrent-thread overlap counted once - the figure runtime cost is priced on), `server_tool_use` counts (`web_search_requests`, and `web_fetch_requests` - informational, currently always 0 since web fetch is not metered), and an echo of the session's `budget` when one is set. It appears in the events list and the session stream - a stream reader sees the final cost of the work that hit the cap without an extra fetch; child threads' own streams do not carry it. The same totals live on the session object's `usage` field, and each thread's own `usage` carries per-thread `list_cost` and `active_seconds` - but per-thread costs do **not** sum to the session total: the session figure additionally includes session running time and each figure is rounded independently, so the session figure is the authoritative one. To enforce a spend limit, set a budget rather than polling usage and interrupting the session yourself - the platform's gate runs before each model request.
+**`session.usage`** несёт накопленные итоги токенов сессии, `list_cost` (`{amount, currency}`, округлённый до ближайшего цента), `active_seconds` (пересечение параллельных thread считается один раз: цифра, по которой оценивается стоимость runtime), счётчики `server_tool_use` (`web_search_requests` и `web_fetch_requests`: информационные, сейчас всегда 0, поскольку web fetch не тарифицируется), и эхо `budget` сессии, когда он задан. Он появляется в списке событий и в потоке сессии: читатель потока видит итоговую стоимость работы, которая упёрлась в потолок, без лишнего fetch; собственные потоки дочерних thread его не несут. Те же итоги живут на поле `usage` объекта сессии, и собственный `usage` каждого thread несёт `list_cost` и `active_seconds` на thread, но стоимости на thread **не** суммируются в итог сессии: цифра сессии дополнительно включает время работы сессии, и каждая цифра округляется независимо, поэтому цифра сессии авторитетная. Чтобы принудительно ограничить расход, задайте бюджет, а не опрашивайте usage и прерывайте сессию сами: шлюз платформы работает перед каждым запросом к модели.
 
-### Event payloads
+### Payload событий
 
-some events carry useful metadata beyond the status change itself:
+некоторые события несут полезные метаданные помимо самой смены статуса:
 
-`session.status_idle` - includes a `stop_reason` field which elaborates on why the session stopped and what type of further action is required by the user.
+`session.status_idle`: включает поле `stop_reason`, которое уточняет, почему сессия остановилась и какое дальнейшее действие требуется от пользователя.
 ```json
 {
   "id": "sevt_456",
@@ -253,7 +253,7 @@ some events carry useful metadata beyond the status change itself:
 }
 ```
 
-`span.model_request_end` contains a `model_usage` field for cost tracking and efficiency analysis:
+`span.model_request_end` содержит поле `model_usage` для учёта стоимости и анализа эффективности:
 
 ```json
 {
@@ -271,7 +271,7 @@ some events carry useful metadata beyond the status change itself:
 }
 ```
 
-**`agent.thread_context_compacted`** - emitted when the conversation history was summarized to fit context. Includes `pre_compaction_tokens` so you know how much was squeezed:
+**`agent.thread_context_compacted`**: выпускается, когда история разговора была суммаризирована, чтобы вместиться в контекст. Включает `pre_compaction_tokens`, чтобы вы знали, сколько было сжато:
 
 ```json
 {
@@ -281,10 +281,8 @@ some events carry useful metadata beyond the status change itself:
 }
 ```
 
-### Archive and delete
+### Archive и delete
 
-Leave sessions in place after a run: they're the user's debugging record in the Console session viewer. Archive (`client.beta.sessions.archive(sessionId)`: read-only, no unarchive) or delete (`client.beta.sessions.delete(sessionId)`: permanent) only when the user explicitly asks.
+Оставляйте сессии на месте после прогона: это запись отладки пользователя в просмотрщике сессий Console. Archive (`client.beta.sessions.archive(sessionId)`: только для чтения, unarchive нет) или delete (`client.beta.sessions.delete(sessionId)`: навсегда) только когда пользователь явно просит.
 
-> Archiving an agent or environment is permanent too, and new sessions can't reference it. See `shared/managed-agents-overview.md` -> Common Pitfalls.
-
-
+> Архивация агента или environment тоже постоянна, и новые сессии не могут на него ссылаться. См. `shared/managed-agents-overview.md` -> Common Pitfalls.

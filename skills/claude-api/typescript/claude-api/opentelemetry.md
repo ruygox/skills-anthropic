@@ -1,10 +1,10 @@
 # OpenTelemetry Tracing - TypeScript
 
-Code for the steps in `shared/opentelemetry.md`. Read that file first: it covers what to check before adding tracing, the install table, the option table, content modes, API tracing and its destinations, and the span reference.
+Код для шагов в `shared/opentelemetry.md`. Сначала прочитайте этот файл: там описано, что проверить перед добавлением tracing, таблица установки, таблица опций, режимы содержимого, API tracing и его назначения, а также справочник span.
 
-## Register a tracer provider
+## Зарегистрировать tracer provider
 
-This example prints each span to the console. Register the tracer provider before the first call that should be traced.
+Этот пример печатает каждый span в консоль. Зарегистрируйте tracer provider до первого вызова, который должен трассироваться.
 
 ```typescript
 import Anthropic from "@anthropic-ai/sdk";
@@ -43,7 +43,7 @@ const message = await client.messages.create({
 });
 ```
 
-## Configure the SDK
+## Настроить SDK
 
 ```typescript
 const client = new Anthropic({
@@ -58,9 +58,9 @@ const message = await client.messages.create(
 );
 ```
 
-## Connect API spans to your own traces
+## Связать API spans с собственными traces
 
-Call the SDK from inside one of your own spans, so your span contains the SDK span, which contains the API span.
+Вызывайте SDK изнутри одного из своих span, чтобы ваш span содержал SDK span, а тот содержал API span.
 
 ```typescript
 import { trace } from "@opentelemetry/api";
@@ -78,8 +78,8 @@ await tracer.startActiveSpan("summarize_issues", async (span) => {
 });
 ```
 
-Without the SDK (raw HTTP or another client), inject the active span's trace context into the request headers:
+Без SDK (сырой HTTP или другой клиент) внедрите trace context активного span в заголовки запроса:
 
 `new W3CTraceContextPropagator().inject(context.active(), headers, defaultTextMapSetter)` (`@opentelemetry/core`, `@opentelemetry/api`)
 
-After the SDK setup, offer setting up Claude API tracing where `shared/opentelemetry.md` -> SDK tracing vs API tracing says to, if you didn't already.
+После настройки SDK предложите настроить Claude API tracing там, где это указано в `shared/opentelemetry.md` -> SDK tracing vs API tracing, если вы ещё этого не сделали.

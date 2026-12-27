@@ -1,73 +1,73 @@
 ---
 name: brand-guidelines
-description: Applies Anthropic's official brand colors and typography to any sort of artifact that may benefit from having Anthropic's look-and-feel. Use it when brand colors or style guidelines, visual formatting, or company design standards apply.
+description: Применяет официальные фирменные цвета и типографику Anthropic к любому артефакту, которому может пойти на пользу внешний вид Anthropic. Используйте, когда применимы фирменные цвета или гайдлайны стиля, визуальное оформление или корпоративные стандарты дизайна.
 license: Complete terms in LICENSE.txt
 ---
 
-# Anthropic Brand Styling
+# Фирменное оформление Anthropic
 
-## Overview
+## Обзор
 
-To access Anthropic's official brand identity and style resources, use this skill.
+Чтобы получить доступ к официальной фирменной идентичности и стилевым ресурсам Anthropic, используйте этот skill.
 
-**Keywords**: branding, corporate identity, visual identity, post-processing, styling, brand colors, typography, Anthropic brand, visual formatting, visual design
+**Ключевые слова**: branding, corporate identity, visual identity, post-processing, styling, brand colors, typography, Anthropic brand, visual formatting, visual design
 
-## Brand Guidelines
+## Гайдлайны бренда
 
-### Colors
+### Цвета
 
-**Main Colors:**
+**Основные цвета:**
 
-- Dark: `#141413` - Primary text and dark backgrounds
-- Light: `#faf9f5` - Light backgrounds and text on dark
-- Mid Gray: `#b0aea5` - Secondary elements
-- Light Gray: `#e8e6dc` - Subtle backgrounds
+- Dark: `#141413` - основной текст и тёмные фоны
+- Light: `#faf9f5` - светлые фоны и текст на тёмном
+- Mid Gray: `#b0aea5` - вторичные элементы
+- Light Gray: `#e8e6dc` - ненавязчивые фоны
 
-**Accent Colors:**
+**Акцентные цвета:**
 
-- Orange: `#d97757` - Primary accent
-- Blue: `#6a9bcc` - Secondary accent
-- Green: `#788c5d` - Tertiary accent
+- Orange: `#d97757` - основной акцент
+- Blue: `#6a9bcc` - вторичный акцент
+- Green: `#788c5d` - третичный акцент
 
-### Typography
+### Типографика
 
-- **Headings**: Poppins (with Arial fallback)
-- **Body Text**: Lora (with Georgia fallback)
-- **Note**: Fonts should be pre-installed in your environment for best results
+- **Заголовки**: Poppins (с запасным Arial)
+- **Основной текст**: Lora (с запасным Georgia)
+- **Примечание**: для лучшего результата шрифты должны быть заранее установлены в вашей среде
 
-## Features
+## Возможности
 
-### Smart Font Application
+### Умное применение шрифтов
 
-- Applies Poppins font to headings (24pt and larger)
-- Applies Lora font to body text
-- Automatically falls back to Arial/Georgia if custom fonts unavailable
-- Preserves readability across all systems
+- Применяет шрифт Poppins к заголовкам (24pt и крупнее)
+- Применяет шрифт Lora к основному тексту
+- Автоматически переходит на Arial/Georgia, если пользовательские шрифты недоступны
+- Сохраняет читаемость на всех системах
 
-### Text Styling
+### Оформление текста
 
-- Headings (24pt+): Poppins font
-- Body text: Lora font
-- Smart color selection based on background
-- Preserves text hierarchy and formatting
+- Заголовки (24pt+): шрифт Poppins
+- Основной текст: шрифт Lora
+- Умный выбор цвета в зависимости от фона
+- Сохраняет иерархию текста и форматирование
 
-### Shape and Accent Colors
+### Формы и акцентные цвета
 
-- Non-text shapes use accent colors
-- Cycles through orange, blue, and green accents
-- Maintains visual interest while staying on-brand
+- Нетекстовые формы используют акцентные цвета
+- Циклически чередует оранжевый, синий и зелёный акценты
+- Сохраняет визуальный интерес, оставаясь в рамках бренда
 
-## Technical Details
+## Технические детали
 
-### Font Management
+### Управление шрифтами
 
-- Uses system-installed Poppins and Lora fonts when available
-- Provides automatic fallback to Arial (headings) and Georgia (body)
-- No font installation required - works with existing system fonts
-- For best results, pre-install Poppins and Lora fonts in your environment
+- Использует системно установленные шрифты Poppins и Lora, когда они доступны
+- Даёт автоматический запасной вариант: Arial (заголовки) и Georgia (основной текст)
+- Установка шрифтов не требуется: работает с уже установленными системными шрифтами
+- Для лучшего результата заранее установите шрифты Poppins и Lora в своей среде
 
-### Color Application
+### Применение цветов
 
-- Uses RGB color values for precise brand matching
-- Applied via python-pptx's RGBColor class
-- Maintains color fidelity across different systems
+- Использует значения RGB для точного соответствия бренду
+- Применяется через класс RGBColor в python-pptx
+- Сохраняет точность цвета на разных системах

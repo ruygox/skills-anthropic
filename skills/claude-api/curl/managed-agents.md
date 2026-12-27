@@ -1,8 +1,8 @@
 # Managed Agents - cURL / Raw HTTP
 
-Use these examples when the user needs raw HTTP requests or is working without an SDK.
+Используйте эти примеры, когда пользователю нужны сырые HTTP-запросы или он работает без SDK.
 
-## Setup
+## Настройка
 
 ```bash
 export ANTHROPIC_API_KEY="your-api-key"
@@ -18,7 +18,7 @@ HEADERS=(
 
 ---
 
-## Create an Environment
+## Создать Environment
 
 ```bash
 curl -X POST https://api.anthropic.com/v1/environments \
@@ -32,7 +32,7 @@ curl -X POST https://api.anthropic.com/v1/environments \
   }'
 ```
 
-### Allowing specific hosts
+### Разрешение конкретных хостов
 
 ```bash
 curl -X POST https://api.anthropic.com/v1/environments \
@@ -53,13 +53,13 @@ curl -X POST https://api.anthropic.com/v1/environments \
 
 ---
 
-## Create an Agent (required first step)
+## Создать Agent (обязательный первый шаг)
 
-> Warning: **A session needs an agent that already exists.** Under `managed-agents-2026-04-01`, `model`/`system`/`tools` are top-level fields on `POST /v1/agents`; a session can override them for that session only, with the `agent_with_overrides` form of `agent` (`shared/managed-agents-core.md` § Override agent configuration for a session). Always create the agent first - the session takes `"agent": "agent_abc123"` or `"agent": {"type": "agent", "id": "agent_abc123", "version": 1}`.
+> Предупреждение: **сессии нужен уже существующий агент.** При `managed-agents-2026-04-01` `model`/`system`/`tools` это верхнеуровневые поля на `POST /v1/agents`; сессия может переопределить их только для этой сессии формой `agent_with_overrides` у `agent` (`shared/managed-agents-core.md` § Override agent configuration for a session). Всегда создавайте агента первым: сессия принимает `"agent": "agent_abc123"` или `"agent": {"type": "agent", "id": "agent_abc123", "version": 1}`.
 
-### Minimal
+### Минимальный
 
-The examples on this page turn both web tools off. Set `enabled` to true on `web_fetch` / `web_search` only when the job as described needs the web (a general-purpose or open-ended job stays off; tell the user how to switch it on) - see `shared/managed-agents-tools.md` § Agent Toolset. They also set the `auto` permission policy, under which a call can pause for your approval - see Confirm a Paused Tool Call. When nobody is watching the run, answer `deny`; never answer `allow` to every paused call.
+Примеры на этой странице выключают оба web-инструмента. Задайте `enabled` в true на `web_fetch` / `web_search` только когда задача в том виде, как описана, нуждается в вебе (универсальная или открытая задача остаётся выключенной; скажите пользователю, как включить): см. `shared/managed-agents-tools.md` § Agent Toolset. Они также задают политику разрешений `auto`, при которой вызов может приостановиться для вашего одобрения: см. Confirm a Paused Tool Call. Когда никто не смотрит за запуском, отвечайте `deny`; никогда не отвечайте `allow` на каждый приостановленный вызов.
 
 ```bash
 # 1. Create the agent
@@ -93,7 +93,7 @@ curl -X POST https://api.anthropic.com/v1/sessions \
 # Trace: https://platform.claude.com/workspaces/default/agents/sessions/sesn_abc123  (swap 'default' for your workspace ID if the API key is not in the Default workspace)
 ```
 
-### With system prompt, custom tools, and GitHub repo
+### С system prompt, пользовательскими инструментами и репозиторием GitHub
 
 ```bash
 # 1. Create the agent
@@ -148,7 +148,7 @@ curl -X POST https://api.anthropic.com/v1/sessions \
   }'
 ```
 
-### With a session budget
+### С бюджетом сессии
 
 ```bash
 # Create a session with a hard $25.00 spend cap (list-priced; USD only; create-only).
@@ -177,11 +177,11 @@ curl -X POST https://api.anthropic.com/v1/sessions/$SESSION_ID \
   -d '{ "budget": null }'
 ```
 
-See `shared/managed-agents-core.md` § Session budgets for list-cost composition, the settle-event allowlist at the cap, and multiagent semantics.
+См. `shared/managed-agents-core.md` § Session budgets: состав list-cost, список событий settle на потолке и семантика multiagent.
 
 ---
 
-## Send a User Message
+## Отправить User Message
 
 ```bash
 curl -X POST https://api.anthropic.com/v1/sessions/$SESSION_ID/events \
@@ -205,7 +205,7 @@ curl -N https://api.anthropic.com/v1/sessions/$SESSION_ID/events/stream \
   "${HEADERS[@]}"
 ```
 
-Response format:
+Формат ответа:
 
 ```
 event: session.status_running
@@ -218,11 +218,11 @@ event: session.status_idle
 data: {"type":"session.status_idle","id":"sevt_...","stop_reason":{"type":"end_turn"},"processed_at":"..."}
 ```
 
-On `requires_action` the agent is not finished: the session is waiting on you - see Confirm a Paused Tool Call and Provide Custom Tool Result below.
+На `requires_action` агент не закончил: сессия ждёт вас. См. Confirm a Paused Tool Call и Provide Custom Tool Result ниже.
 
 ---
 
-## Poll Events
+## Опрашивать Events
 
 ```bash
 # Get all events
@@ -236,9 +236,9 @@ curl "https://api.anthropic.com/v1/sessions/$SESSION_ID/events?page=page_abc123"
 
 ---
 
-## Provide Custom Tool Result
+## Передать результат пользовательского инструмента
 
-When the agent calls a custom tool and the call is allowed (`shared/managed-agents-tools.md` § Custom Tools), run the tool and send the result back:
+Когда агент вызывает пользовательский инструмент и вызов разрешён (`shared/managed-agents-tools.md` § Custom Tools), выполните инструмент и отправьте результат обратно:
 
 ```bash
 curl -X POST https://api.anthropic.com/v1/sessions/$SESSION_ID/events \
@@ -256,9 +256,9 @@ curl -X POST https://api.anthropic.com/v1/sessions/$SESSION_ID/events \
 
 ---
 
-## Confirm a Paused Tool Call
+## Подтвердить приостановленный вызов инструмента
 
-An `agent.tool_use` / `agent.mcp_tool_use` / `agent.custom_tool_use` event with `"evaluated_permission": "ask"` (`always_ask`, or `auto` with no determination) waits until you answer it. Send that event's `id` as `tool_use_id`, with `result` `allow` or `deny`. Ask a person or apply your own rule; deny when unattended. A custom tool's call that you allow is still yours to run (`shared/managed-agents-tools.md` § Custom Tools):
+Событие `agent.tool_use` / `agent.mcp_tool_use` / `agent.custom_tool_use` с `"evaluated_permission": "ask"` (`always_ask` или `auto` без определения) ждёт, пока вы на него ответите. Отправьте `id` этого события как `tool_use_id`, с `result` `allow` или `deny`. Спросите человека или примените своё правило; отклоняйте, когда запуск без присмотра. Вызов пользовательского инструмента, который вы разрешили, всё равно ваш к выполнению (`shared/managed-agents-tools.md` § Custom Tools):
 
 ```bash
 curl -X POST https://api.anthropic.com/v1/sessions/$SESSION_ID/events \
@@ -276,7 +276,7 @@ curl -X POST https://api.anthropic.com/v1/sessions/$SESSION_ID/events \
 
 ---
 
-## Interrupt a Running Session
+## Прервать работающую сессию
 
 ```bash
 curl -X POST https://api.anthropic.com/v1/sessions/$SESSION_ID/events \
@@ -292,7 +292,7 @@ curl -X POST https://api.anthropic.com/v1/sessions/$SESSION_ID/events \
 
 ---
 
-## Get Session Details
+## Получить детали сессии
 
 ```bash
 curl https://api.anthropic.com/v1/sessions/$SESSION_ID \
@@ -301,7 +301,7 @@ curl https://api.anthropic.com/v1/sessions/$SESSION_ID \
 
 ---
 
-## List Sessions
+## Список сессий
 
 ```bash
 curl https://api.anthropic.com/v1/sessions \
@@ -310,7 +310,7 @@ curl https://api.anthropic.com/v1/sessions \
 
 ---
 
-## Delete a Session
+## Удалить сессию
 
 ```bash
 curl -X DELETE https://api.anthropic.com/v1/sessions/$SESSION_ID \
@@ -319,7 +319,7 @@ curl -X DELETE https://api.anthropic.com/v1/sessions/$SESSION_ID \
 
 ---
 
-## Upload a File
+## Загрузить файл
 
 ```bash
 curl -X POST https://api.anthropic.com/v1/files \
@@ -330,9 +330,9 @@ curl -X POST https://api.anthropic.com/v1/files \
 
 ---
 
-## List and Download Session Files
+## Список и скачивание файлов сессии
 
-List files the agent wrote to `/mnt/session/outputs/` during a session, then download them.
+Получите список файлов, которые агент записал в `/mnt/session/outputs/` во время сессии, затем скачайте их.
 
 ```bash
 # List files associated with a session
@@ -350,7 +350,7 @@ curl "https://api.anthropic.com/v1/files/$FILE_ID/content" \
 
 ---
 
-## List Agents
+## Список агентов
 
 ```bash
 curl https://api.anthropic.com/v1/agents \
@@ -359,7 +359,7 @@ curl https://api.anthropic.com/v1/agents \
 
 ---
 
-## MCP Server Integration
+## Интеграция MCP Server
 
 ```bash
 # 1. Agent declares MCP server (no auth here - auth goes in a vault)
@@ -395,11 +395,11 @@ curl -X POST https://api.anthropic.com/v1/sessions \
   }'
 ```
 
-See `shared/managed-agents-tools.md` §Vaults for creating vaults and adding credentials.
+Создание vault и добавление учётных данных: см. `shared/managed-agents-tools.md` §Vaults.
 
 ---
 
-## Tool Configuration
+## Конфигурация инструментов
 
 ```bash
 curl -X POST https://api.anthropic.com/v1/agents \

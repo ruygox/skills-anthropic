@@ -1,16 +1,16 @@
 ---
 name: pdf
-description: Use this skill whenever the user wants to do anything with PDF files. This includes reading or extracting text/tables from PDFs, combining or merging multiple PDFs into one, splitting PDFs apart, rotating pages, adding watermarks, creating new PDFs, filling PDF forms, encrypting/decrypting PDFs, extracting images, and OCR on scanned PDFs to make them searchable. If the user mentions a .pdf file or asks to produce one, use this skill.
+description: Используйте этот skill всякий раз, когда пользователь хочет сделать что угодно с PDF-файлами. Сюда входят чтение или извлечение текста и таблиц из PDF, объединение нескольких PDF в один, разбиение PDF, поворот страниц, добавление водяных знаков, создание новых PDF, заполнение PDF-форм, шифрование и расшифровка PDF, извлечение изображений и OCR сканированных PDF, чтобы сделать их доступными для поиска. Если пользователь упоминает файл .pdf или просит его создать, используйте этот skill.
 license: Complete terms in LICENSE.txt
 ---
 
-# PDF Processing Guide
+# Руководство по обработке PDF
 
-## Overview
+## Обзор
 
-This guide covers essential PDF processing operations using Python libraries and command-line tools. For advanced features, JavaScript libraries, and detailed examples, see REFERENCE.md. If you need to fill out a PDF form, read FORMS.md and follow its instructions.
+Это руководство охватывает основные операции обработки PDF с помощью библиотек Python и инструментов командной строки. Расширенные возможности, JavaScript-библиотеки и подробные примеры см. в REFERENCE.md. Если нужно заполнить PDF-форму, прочитайте FORMS.md и следуйте его инструкциям.
 
-## Quick Start
+## Быстрый старт
 
 ```python
 from pypdf import PdfReader, PdfWriter
@@ -25,11 +25,11 @@ for page in reader.pages:
     text += page.extract_text()
 ```
 
-## Python Libraries
+## Библиотеки Python
 
-### pypdf - Basic Operations
+### pypdf: базовые операции
 
-#### Merge PDFs
+#### Объединение PDF
 ```python
 from pypdf import PdfWriter, PdfReader
 
@@ -43,7 +43,7 @@ with open("merged.pdf", "wb") as output:
     writer.write(output)
 ```
 
-#### Split PDF
+#### Разбиение PDF
 ```python
 reader = PdfReader("input.pdf")
 for i, page in enumerate(reader.pages):
@@ -53,7 +53,7 @@ for i, page in enumerate(reader.pages):
         writer.write(output)
 ```
 
-#### Extract Metadata
+#### Извлечение метаданных
 ```python
 reader = PdfReader("document.pdf")
 meta = reader.metadata
@@ -63,7 +63,7 @@ print(f"Subject: {meta.subject}")
 print(f"Creator: {meta.creator}")
 ```
 
-#### Rotate Pages
+#### Поворот страниц
 ```python
 reader = PdfReader("input.pdf")
 writer = PdfWriter()
@@ -76,9 +76,9 @@ with open("rotated.pdf", "wb") as output:
     writer.write(output)
 ```
 
-### pdfplumber - Text and Table Extraction
+### pdfplumber: извлечение текста и таблиц
 
-#### Extract Text with Layout
+#### Извлечение текста с раскладкой
 ```python
 import pdfplumber
 
@@ -88,7 +88,7 @@ with pdfplumber.open("document.pdf") as pdf:
         print(text)
 ```
 
-#### Extract Tables
+#### Извлечение таблиц
 ```python
 with pdfplumber.open("document.pdf") as pdf:
     for i, page in enumerate(pdf.pages):
@@ -99,7 +99,7 @@ with pdfplumber.open("document.pdf") as pdf:
                 print(row)
 ```
 
-#### Advanced Table Extraction
+#### Расширенное извлечение таблиц
 ```python
 import pandas as pd
 
@@ -118,9 +118,9 @@ if all_tables:
     combined_df.to_excel("extracted_tables.xlsx", index=False)
 ```
 
-### reportlab - Create PDFs
+### reportlab: создание PDF
 
-#### Basic PDF Creation
+#### Базовое создание PDF
 ```python
 from reportlab.lib.pagesizes import letter
 from reportlab.pdfgen import canvas
@@ -139,7 +139,7 @@ c.line(100, height - 140, 400, height - 140)
 c.save()
 ```
 
-#### Create PDF with Multiple Pages
+#### Создание PDF с несколькими страницами
 ```python
 from reportlab.lib.pagesizes import letter
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, PageBreak
@@ -166,11 +166,11 @@ story.append(Paragraph("Content for page 2", styles['Normal']))
 doc.build(story)
 ```
 
-#### Subscripts and Superscripts
+#### Нижние и верхние индексы
 
-**IMPORTANT**: Never use Unicode subscript/superscript characters (₀₁₂₃₄₅₆₇₈₉, ⁰¹²³⁴⁵⁶⁷⁸⁹) in ReportLab PDFs. The built-in fonts do not include these glyphs, causing them to render as solid black boxes.
+**ВАЖНО**: никогда не используйте символы Unicode для нижних и верхних индексов (₀₁₂₃₄₅₆₇₈₉, ⁰¹²³⁴⁵⁶⁷⁸⁹) в PDF ReportLab. Встроенные шрифты не содержат этих глифов, поэтому они отрисовываются сплошными чёрными прямоугольниками.
 
-Instead, use ReportLab's XML markup tags in Paragraph objects:
+Вместо этого используйте теги XML-разметки ReportLab в объектах Paragraph:
 ```python
 from reportlab.platypus import Paragraph
 from reportlab.lib.styles import getSampleStyleSheet
@@ -184,9 +184,9 @@ chemical = Paragraph("H<sub>2</sub>O", styles['Normal'])
 squared = Paragraph("x<super>2</super> + y<super>2</super>", styles['Normal'])
 ```
 
-For canvas-drawn text (not Paragraph objects), manually adjust font the size and position rather than using Unicode subscripts/superscripts.
+Для текста, рисуемого на canvas (не объекты Paragraph), вручную меняйте размер шрифта и позицию, а не используйте Unicode-индексы.
 
-## Command-Line Tools
+## Инструменты командной строки
 
 ### pdftotext (poppler-utils)
 ```bash
@@ -216,7 +216,7 @@ qpdf input.pdf output.pdf --rotate=+90:1  # Rotate page 1 by 90 degrees
 qpdf --password=mypassword --decrypt encrypted.pdf decrypted.pdf
 ```
 
-### pdftk (if available)
+### pdftk (если доступен)
 ```bash
 # Merge
 pdftk file1.pdf file2.pdf cat output merged.pdf
@@ -228,9 +228,9 @@ pdftk input.pdf burst
 pdftk input.pdf rotate 1east output rotated.pdf
 ```
 
-## Common Tasks
+## Типичные задачи
 
-### Extract Text from Scanned PDFs
+### Извлечение текста из сканированных PDF
 ```python
 # Requires: pip install pytesseract pdf2image
 import pytesseract
@@ -249,7 +249,7 @@ for i, image in enumerate(images):
 print(text)
 ```
 
-### Add Watermark
+### Добавление водяного знака
 ```python
 from pypdf import PdfReader, PdfWriter
 
@@ -268,7 +268,7 @@ with open("watermarked.pdf", "wb") as output:
     writer.write(output)
 ```
 
-### Extract Images
+### Извлечение изображений
 ```bash
 # Using pdfimages (poppler-utils)
 pdfimages -j input.pdf output_prefix
@@ -276,7 +276,7 @@ pdfimages -j input.pdf output_prefix
 # This extracts all images as output_prefix-000.jpg, output_prefix-001.jpg, etc.
 ```
 
-### Password Protection
+### Защита паролем
 ```python
 from pypdf import PdfReader, PdfWriter
 
@@ -293,22 +293,22 @@ with open("encrypted.pdf", "wb") as output:
     writer.write(output)
 ```
 
-## Quick Reference
+## Краткая справка
 
-| Task | Best Tool | Command/Code |
+| Задача | Лучший инструмент | Команда/код |
 |------|-----------|--------------|
-| Merge PDFs | pypdf | `writer.add_page(page)` |
-| Split PDFs | pypdf | One page per file |
-| Extract text | pdfplumber | `page.extract_text()` |
-| Extract tables | pdfplumber | `page.extract_tables()` |
-| Create PDFs | reportlab | Canvas or Platypus |
-| Command line merge | qpdf | `qpdf --empty --pages ...` |
-| OCR scanned PDFs | pytesseract | Convert to image first |
-| Fill PDF forms | pdf-lib or pypdf (see FORMS.md) | See FORMS.md |
+| Объединить PDF | pypdf | `writer.add_page(page)` |
+| Разбить PDF | pypdf | Одна страница на файл |
+| Извлечь текст | pdfplumber | `page.extract_text()` |
+| Извлечь таблицы | pdfplumber | `page.extract_tables()` |
+| Создать PDF | reportlab | Canvas или Platypus |
+| Объединение в командной строке | qpdf | `qpdf --empty --pages ...` |
+| OCR сканированных PDF | pytesseract | Сначала преобразовать в изображение |
+| Заполнить PDF-формы | pdf-lib или pypdf (см. FORMS.md) | См. FORMS.md |
 
-## Next Steps
+## Следующие шаги
 
-- For advanced pypdfium2 usage, see REFERENCE.md
-- For JavaScript libraries (pdf-lib), see REFERENCE.md
-- If you need to fill out a PDF form, follow the instructions in FORMS.md
-- For troubleshooting guides, see REFERENCE.md
+- Расширенное использование pypdfium2 см. в REFERENCE.md
+- JavaScript-библиотеки (pdf-lib) см. в REFERENCE.md
+- Если нужно заполнить PDF-форму, следуйте инструкциям в FORMS.md
+- Руководства по устранению неполадок см. в REFERENCE.md

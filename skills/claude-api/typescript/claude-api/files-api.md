@@ -1,20 +1,20 @@
 # Files API - TypeScript
 
-The Files API uploads files for use in Messages API requests. Reference files via `file_id` in content blocks, avoiding re-uploads across multiple API calls.
+Files API загружает файлы для использования в запросах Messages API. Ссылайтесь на файлы через `file_id` в блоках содержимого, чтобы не загружать их повторно при нескольких вызовах API.
 
-The Files API is out of beta: use `client.files` with no beta header. This needs SDK 0.119.0 or later. `shared/beta-header-migration.md` says how to move older code off `files-api-2025-04-14`.
+Files API вышел из beta: используйте `client.files` без beta-заголовка. Нужен SDK 0.119.0 или новее. В `shared/beta-header-migration.md` сказано, как перевести старый код с `files-api-2025-04-14`.
 
-## Key Facts
+## Ключевые факты
 
-- Maximum file size: 500 MB
-- Total storage: 1 TB per organization
-- Files persist until deleted or until their optional expiry
-- File operations (upload, list, delete) are free; content used in messages is billed as input tokens
-- Not available on Amazon Bedrock or Google Vertex AI
+- Максимальный размер файла: 500 МБ
+- Общее хранилище: 1 ТБ на организацию
+- Файлы хранятся до удаления или до необязательного срока действия
+- Операции с файлами (загрузка, список, удаление) бесплатны; содержимое, использованное в сообщениях, тарифицируется как входные токены
+- Недоступно на Amazon Bedrock или Google Vertex AI
 
 ---
 
-## Upload a File
+## Загрузить файл
 
 ```typescript
 import Anthropic, { toFile } from "@anthropic-ai/sdk";
@@ -32,9 +32,9 @@ console.log(`File ID: ${uploaded.id}`);
 console.log(`Size: ${uploaded.size_bytes} bytes`);
 ```
 
-### Set an Expiry
+### Задать срок действия
 
-`expires_in_seconds` sets when a file expires: a whole number of seconds from 3,600 (1 hour) to 7,776,000 (90 days), counted from the upload. It can't be changed later.
+`expires_in_seconds` задаёт, когда файл истекает: целое число секунд от 3 600 (1 час) до 7 776 000 (90 дней), считая с загрузки. Позже изменить нельзя.
 
 ```typescript
 const temporary = await client.files.upload({
@@ -46,13 +46,13 @@ const temporary = await client.files.upload({
 console.log(`Expires at: ${temporary.expires_at}`);
 ```
 
-`expires_at` is `null` for a file with no expiry. Use `client.files` with no beta header, as here: requests that send `files-api-2025-04-14` get it back only when set. A message that references an expired file fails. Expiry isn't a guaranteed-deletion control: before relying on it for data handling, read File expiration in `https://platform.claude.com/docs/en/build-with-claude/files.md`.
+`expires_at` равен `null` у файла без срока. Используйте `client.files` без beta-заголовка, как здесь: запросы, которые отправляют `files-api-2025-04-14`, получают это значение обратно только если оно задано. Сообщение, которое ссылается на истёкший файл, завершается ошибкой. Срок действия не является гарантированным удалением: прежде чем опираться на него при обработке данных, прочитайте File expiration в `https://platform.claude.com/docs/en/build-with-claude/files.md`.
 
 ---
 
-## Use a File in Messages
+## Использовать файл в Messages
 
-### PDF / Text Document
+### PDF / текстовый документ
 
 ```typescript
 const response = await client.messages.create({
@@ -81,9 +81,9 @@ for (const block of response.content) {
 
 ---
 
-## Manage Files
+## Управление файлами
 
-### List Files
+### Список файлов
 
 ```typescript
 for await (const f of client.files.list()) {
@@ -91,20 +91,20 @@ for await (const f of client.files.list()) {
 }
 ```
 
-### Get File Metadata
+### Получить метаданные файла
 
 ```typescript
 const meta = await client.files.retrieveMetadata("file_011CNha8iCJcU1wXNR6q4V8w");
 console.log(meta.filename, meta.size_bytes);
 ```
 
-### Delete a File
+### Удалить файл
 
 ```typescript
 await client.files.delete("file_011CNha8iCJcU1wXNR6q4V8w");
 ```
 
-### Download a File
+### Скачать файл
 
 ```typescript
 const response = await client.files.download("file_011CNha8iCJcU1wXNR6q4V8w");

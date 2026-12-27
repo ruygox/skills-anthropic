@@ -1,13 +1,13 @@
 ---
 title: Incident commander
-description: Triages a Sentry alert, opens a Linear incident ticket, and runs the Slack war room.
+description: Триажирует оповещение Sentry, открывает тикет инцидента в Linear и ведёт war room в Slack.
 console_key: incident-commander
 order: 5
 ---
 
 # Incident commander
 
-Triages a Sentry alert, opens a Linear incident ticket, and runs the Slack war room.
+Триажирует оповещение Sentry, открывает тикет инцидента в Linear и ведёт war room в Slack.
 
 ## agent.md
 

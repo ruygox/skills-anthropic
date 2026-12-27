@@ -1,20 +1,20 @@
 # Message Batches API - Java
 
-The Batches API (`POST /v1/messages/batches`) processes Messages API requests asynchronously at 50% of standard prices.
+Batches API (`POST /v1/messages/batches`) обрабатывает запросы Messages API асинхронно по 50% стандартных цен.
 
-## Key Facts
+## Ключевые факты
 
-- Up to 100,000 requests or 256 MB per batch
-- Most batches complete within 1 hour; maximum 24 hours
-- Results available for 29 days after creation
-- Most Messages API features work (vision, tools, caching, etc.); a batch request can't set `stream`, `speed`, `fallbacks` or `max_tokens: 0`, even where the builder has the method, and can't use async tools (the wait tool, or `status` on a `tool_result`)
-- Results arrive in any order: key by `customId()`, never by position
+- До 100 000 запросов или 256 МБ на один batch
+- Большинство batch завершаются в течение 1 часа; максимум 24 часа
+- Результаты доступны 29 дней после создания
+- Большинство возможностей Messages API работают (vision, tools, caching и т.д.); batch-запрос не может задать `stream`, `speed`, `fallbacks` или `max_tokens: 0`, даже если у builder есть такой метод, и не может использовать async-инструменты (инструмент wait или `status` на `tool_result`)
+- Результаты приходят в любом порядке: сопоставляйте по `customId()`, никогда по позиции
 
 ---
 
-## Create a Batch
+## Создать Batch
 
-`Request.Builder.params(...)` takes only `BatchCreateParams.Request.Params`, not a `MessageCreateParams`. Its builder has the same methods (`.model()`, `.maxTokens()`, `.addUserMessage()`, `.addTool()`).
+`Request.Builder.params(...)` принимает только `BatchCreateParams.Request.Params`, а не `MessageCreateParams`. У его builder те же методы (`.model()`, `.maxTokens()`, `.addUserMessage()`, `.addTool()`).
 
 ```java
 import com.anthropic.models.messages.batches.BatchCreateParams;
@@ -36,9 +36,9 @@ System.out.println(batch.id() + " " + batch.processingStatus());
 
 ---
 
-## Poll for Completion
+## Опрашивать до завершения
 
-`processingStatus()` returns a class, not a Java enum, so compare with `equals`.
+`processingStatus()` возвращает класс, а не Java enum, поэтому сравнивайте через `equals`.
 
 ```java
 while (!batch.processingStatus().equals(MessageBatch.ProcessingStatus.ENDED)) {
@@ -50,7 +50,7 @@ System.out.println("Succeeded: " + batch.requestCounts().succeeded());
 
 ---
 
-## Retrieve Results
+## Получить результаты
 
 ```java
 import com.anthropic.core.http.StreamResponse;
@@ -73,7 +73,7 @@ try (StreamResponse<MessageBatchIndividualResponse> results =
 
 ---
 
-## Cancel and List
+## Отменить и получить список
 
 ```java
 MessageBatch canceled = client.messages().batches().cancel(batch.id());
@@ -84,6 +84,6 @@ client.messages().batches().list().autoPager().forEach(b -> System.out.println(b
 
 ---
 
-## Beta Features in a Batch
+## Beta-возможности в Batch
 
-A batch that needs a beta feature goes through `client.beta().messages().batches()`. The params classes keep their names in `com.anthropic.models.beta.messages.batches` (`BatchCreateParams`, `BatchResultsParams`), so import the one matching the client path, and the result classes gain a `Beta` prefix (`BetaMessageBatch`, `BetaMessageBatchIndividualResponse`). `.addBeta(...)` goes on the outer `BatchCreateParams` builder, not on `Request.Params`. For example, `.addBeta("output-300k-2026-03-24")` raises the `max_tokens` cap to 300,000 for batches on supported models (not Claude Opus 5.6 or Claude Sonnet 5.6).
+Batch, которому нужна beta-возможность, идёт через `client.beta().messages().batches()`. Классы params сохраняют имена в `com.anthropic.models.beta.messages.batches` (`BatchCreateParams`, `BatchResultsParams`), поэтому импортируйте тот, что соответствует пути клиента, а классы результатов получают префикс `Beta` (`BetaMessageBatch`, `BetaMessageBatchIndividualResponse`). `.addBeta(...)` ставится на внешний builder `BatchCreateParams`, а не на `Request.Params`. Например, `.addBeta("output-300k-2026-03-24")` поднимает потолок `max_tokens` до 300 000 для batch на поддерживаемых моделях (не Claude Opus 5.6 и не Claude Sonnet 5.6).

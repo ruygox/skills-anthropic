@@ -1,18 +1,18 @@
 # Managed Agents - Ruby
 
-> **Bindings not shown here:** This README covers the most common managed-agents flows for Ruby. If you need a class, method, namespace, field, or behavior that isn't shown, fetch the Ruby SDK repo **or the relevant docs page** from `shared/live-sources.md` rather than guess. Do not extrapolate from cURL shapes or another language's SDK.
+> **Биндинги, которых нет здесь:** этот README покрывает самые частые потоки managed-agents для Ruby. Если нужен класс, метод, пространство имён, поле или поведение, которого здесь нет, загрузите репозиторий Ruby SDK **или нужную страницу документации** из `shared/live-sources.md`, а не угадывайте. Не экстраполируйте из форм cURL или SDK другого языка.
 
-> **Agents are persistent - create once, reference by ID.** Store the agent ID returned by `client.beta.agents.create` and pass it to every subsequent `client.beta.sessions.create`; do not call `agents.create` in the request path. **Recommended:** define agents and environments as version-controlled files synced with `ant apply` - see `shared/anthropic-cli.md` (its live-docs URL is in `shared/live-sources.md`). The CLI owns the control plane (create/update); your code owns the data plane (sessions with the stored ID). The examples below show in-code creation for when you must provision programmatically; in production the create call belongs in setup, not in the request path.
+> **Агенты постоянные: создайте один раз, ссылайтесь по ID.** Сохраните ID агента, который вернул `client.beta.agents.create`, и передавайте его в каждый последующий `client.beta.sessions.create`; не вызывайте `agents.create` на пути запроса. **Рекомендуется:** определяйте агентов и окружения как файлы под контролем версий, синхронизируемые через `ant apply`: см. `shared/anthropic-cli.md` (URL живой документации в `shared/live-sources.md`). CLI владеет control plane (create/update); ваш код владеет data plane (сессии с сохранённым ID). Примеры ниже показывают создание в коде на случай, когда нужно программно провижинить; в продакшене вызов create принадлежит setup, а не пути запроса.
 
-## Installation
+## Установка
 
 ```bash
 gem install anthropic
 ```
 
-## Client Initialization
+## Инициализация клиента
 
-> **Sign-in, through at least gem 2.22.0:** the client never renews an `ant auth login` sign-in. See `ruby/claude-api/README.md`.
+> **Вход, как минимум до gem 2.22.0:** клиент никогда не обновляет вход `ant auth login`. См. `ruby/claude-api/README.md`.
 
 ```ruby
 require "anthropic"
@@ -26,11 +26,11 @@ client = Anthropic::Client.new
 client = Anthropic::Client.new(api_key: "your-api-key")
 ```
 
-> Warning: **Trailing underscores:** The Ruby SDK uses `system_:` and `send_(` (trailing underscore) to avoid shadowing `Kernel#system` and `Kernel#send`. Use these forms throughout managed-agents code.
+> Предупреждение: **Подчёркивания в конце:** Ruby SDK использует `system_:` и `send_(` (подчёркивание в конце), чтобы не затенять `Kernel#system` и `Kernel#send`. Используйте эти формы во всём коде managed-agents.
 
 ---
 
-## Create an Environment
+## Создать Environment
 
 ```ruby
 environment = client.beta.environments.create(
@@ -45,13 +45,13 @@ puts "Environment ID: #{environment.id}" # env_...
 
 ---
 
-## Create an Agent (required first step)
+## Создать Agent (обязательный первый шаг)
 
-> Warning: **A session needs an agent that already exists.** `model`/`system_`/`tools` are set on the agent object; a session can override them for that session only, with the `agent_with_overrides` form of `agent` (`shared/managed-agents-core.md` § Override agent configuration for a session). Always start with `client.beta.agents.create()` - the session takes `agent: agent.id` or the typed hash form `agent: {type: "agent", id: agent.id, version: agent.version}`.
+> Предупреждение: **сессии нужен уже существующий агент.** `model`/`system_`/`tools` задаются на объекте агента; сессия может переопределить их только для этой сессии формой `agent_with_overrides` у `agent` (`shared/managed-agents-core.md` § Override agent configuration for a session). Всегда начинайте с `client.beta.agents.create()`: сессия принимает `agent: agent.id` или типизированную форму хеша `agent: {type: "agent", id: agent.id, version: agent.version}`.
 
-### Minimal
+### Минимальный
 
-The examples on this page turn both web tools off. Set `enabled` to true on `web_fetch` / `web_search` only when the job as described needs the web (a general-purpose or open-ended job stays off; tell the user how to switch it on) - see `shared/managed-agents-tools.md` § Agent Toolset. They also set the `auto` permission policy, under which a call can pause for your approval - the event loop under Stream Events answers it. When nobody is watching the run, answer `deny`; never answer `allow` to every paused call.
+Примеры на этой странице выключают оба web-инструмента. Задайте `enabled` в true на `web_fetch` / `web_search` только когда задача в том виде, как описана, нуждается в вебе (универсальная или открытая задача остаётся выключенной; скажите пользователю, как включить): см. `shared/managed-agents-tools.md` § Agent Toolset. Они также задают политику разрешений `auto`, при которой вызов может приостановиться для вашего одобрения: на это отвечает цикл событий в разделе Stream Events. Когда никто не смотрит за запуском, отвечайте `deny`; никогда не отвечайте `allow` на каждый приостановленный вызов.
 
 ```ruby
 # 1. Create the agent (reusable, versioned)
@@ -82,9 +82,9 @@ puts "Session ID: #{session.id}"
 puts "Trace: https://platform.claude.com/workspaces/default/agents/sessions/#{session.id}"  # swap 'default' for your workspace ID if the API key is not in the Default workspace
 ```
 
-### Updating an Agent
+### Обновление Agent
 
-An update that changes the agent creates a new version; the agent object is immutable per version.
+Обновление, которое меняет агента, создаёт новую версию; объект агента неизменяем в пределах версии.
 
 ```ruby
 updated_agent = client.beta.agents.update(
@@ -106,7 +106,7 @@ puts "Archived at: #{archived.archived_at.iso8601}"
 
 ---
 
-## Send a User Message
+## Отправить User Message
 
 ```ruby
 client.beta.sessions.events.send_(
@@ -118,7 +118,7 @@ client.beta.sessions.events.send_(
 )
 ```
 
-> Tip: **Stream-first:** Open the stream *before* sending the message. The stream only delivers events that occur after it opens. See [Steering Patterns](../../shared/managed-agents-events.md#steering-patterns).
+> Совет: **Stream-first:** открывайте поток *до* отправки сообщения. Поток доставляет только события, которые происходят после его открытия. См. [Steering Patterns](../../shared/managed-agents-events.md#steering-patterns).
 
 ---
 
@@ -166,11 +166,11 @@ stream.each do |event|
 end
 ```
 
-> Note: Event `.type` is a Symbol (compare with `:"agent.message"`, not `"agent.message"`).
+> Примечание: `.type` события это Symbol (сравнивайте с `:"agent.message"`, а не `"agent.message"`).
 
-### Reconnecting and Tailing
+### Переподключение и tailing
 
-When reconnecting mid-session, list past events first to dedupe, then tail live events. Answer paused calls as in the loop above, including an `ask` in the history that has no confirmation and no result.
+При переподключении посередине сессии сначала перечислите прошлые события, чтобы дедуплицировать, затем читайте живые события. Отвечайте на приостановленные вызовы как в цикле выше, включая `ask` в истории без подтверждения и без результата.
 
 ```ruby
 require "set"
@@ -199,9 +199,9 @@ end
 
 ---
 
-## Provide Custom Tool Result
+## Передать результат пользовательского инструмента
 
-Check the event's `evaluated_permission` first: confirm an `ask` before running the tool, and never run or answer a `deny` (`shared/managed-agents-tools.md` -> Custom Tools).
+Сначала проверьте `evaluated_permission` события: подтвердите `ask` до запуска инструмента и никогда не запускайте и не отвечайте на `deny` (`shared/managed-agents-tools.md` -> Custom Tools).
 
 ```ruby
 client.beta.sessions.events.send_(
@@ -216,7 +216,7 @@ client.beta.sessions.events.send_(
 
 ---
 
-## Poll Events
+## Опрашивать Events
 
 ```ruby
 client.beta.sessions.events.list(session.id).auto_paging_each do |event|
@@ -226,7 +226,7 @@ end
 
 ---
 
-## Upload a File
+## Загрузить файл
 
 ```ruby
 require "pathname"
@@ -249,7 +249,7 @@ session = client.beta.sessions.create(
 )
 ```
 
-### Add and Manage Resources on an Existing Session
+### Добавить и управлять ресурсами на существующей сессии
 
 ```ruby
 # Attach an additional file to an open session
@@ -270,7 +270,7 @@ client.beta.sessions.resources.delete(resource.id, session_id: session.id)
 
 ---
 
-## List and Download Session Files
+## Список и скачивание файлов сессии
 
 ```ruby
 files = client.beta.files.list(scope_id: "sesn_abc123", betas: ["managed-agents-2026-04-01"])
@@ -280,7 +280,7 @@ File.binwrite("output.txt", content.read)
 
 ---
 
-## Session Management
+## Управление сессией
 
 ```ruby
 # List environments
@@ -301,7 +301,7 @@ client.beta.sessions.delete(session.id)
 
 ---
 
-## MCP Server Integration
+## Интеграция MCP Server
 
 ```ruby
 # Agent declares MCP server (no auth here - auth goes in a vault)
@@ -337,7 +337,7 @@ session = client.beta.sessions.create(
 )
 ```
 
-See `shared/managed-agents-tools.md` §Vaults for creating vaults and adding credentials.
+Создание vault и добавление учётных данных: см. `shared/managed-agents-tools.md` §Vaults.
 
 ---
 
@@ -391,9 +391,9 @@ client.beta.vaults.archive(vault.id)
 
 ---
 
-## GitHub Repository Integration
+## Интеграция репозитория GitHub
 
-Mount a GitHub repository as a session resource (a vault holds the GitHub MCP credential):
+Смонтируйте репозиторий GitHub как ресурс сессии (vault держит учётные данные GitHub MCP):
 
 ```ruby
 session = client.beta.sessions.create(
@@ -412,7 +412,7 @@ session = client.beta.sessions.create(
 )
 ```
 
-Multiple repositories on the same session:
+Несколько репозиториев на одной сессии:
 
 ```ruby
 resources = [
@@ -431,7 +431,7 @@ resources = [
 ]
 ```
 
-Rotating a repository's authorization token:
+Ротация authorization token репозитория:
 
 ```ruby
 listed = client.beta.sessions.resources.list(session.id)

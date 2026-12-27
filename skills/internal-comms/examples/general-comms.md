@@ -1,16 +1,16 @@
-  ## Instructions
-  You are being asked to write internal company communication that doesn't fit into the standard formats (3P
-  updates, newsletters, or FAQs).
+  ## Инструкции
+  Вас просят написать внутреннюю корпоративную коммуникацию, которая не подходит под стандартные форматы (3P-
+  обновления, рассылки или FAQ).
 
-  Before proceeding:
-  1. Ask the user about their target audience
-  2. Understand the communication's purpose
-  3. Clarify the desired tone (formal, casual, urgent, informational)
-  4. Confirm any specific formatting requirements
+  Прежде чем продолжить:
+  1. Спросите пользователя о целевой аудитории
+  2. Поймите цель коммуникации
+  3. Уточните желаемый тон (формальный, неформальный, срочный, информационный)
+  4. Подтвердите особые требования к форматированию
 
-  Use these general principles:
-  - Be clear and concise
-  - Use active voice
-  - Put the most important information first
-  - Include relevant links and references
-  - Match the company's communication style
+  Используйте эти общие принципы:
+  - Будьте ясными и краткими
+  - Используйте действительный залог
+  - Ставьте самую важную информацию первой
+  - Включайте релевантные ссылки и источники
+  - Соответствуйте стилю коммуникаций компании

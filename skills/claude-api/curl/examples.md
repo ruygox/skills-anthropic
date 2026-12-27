@@ -1,8 +1,8 @@
 # Claude API - cURL / Raw HTTP
 
-Use these examples when the user needs raw HTTP requests or is working in a language without an official SDK.
+Используйте эти примеры, когда пользователю нужны сырые HTTP-запросы или он работает на языке без официального SDK.
 
-## Setup
+## Настройка
 
 ```bash
 export ANTHROPIC_API_KEY="your-api-key"
@@ -10,7 +10,7 @@ export ANTHROPIC_API_KEY="your-api-key"
 
 ---
 
-## Basic Message Request
+## Базовый запрос Message
 
 ```bash
 curl https://api.anthropic.com/v1/messages \
@@ -26,11 +26,11 @@ curl https://api.anthropic.com/v1/messages \
   }'
 ```
 
-### Parsing the response
+### Разбор ответа
 
-Use `jq` to extract fields from the JSON response. Do not use `grep`/`sed` -
-JSON strings can contain any character and regex parsing will break on quotes,
-escapes, or multi-line content.
+Используйте `jq`, чтобы извлекать поля из JSON-ответа. Не используйте `grep`/`sed`:
+JSON-строки могут содержать любой символ, и разбор регулярными выражениями ломается на кавычках,
+экранировании или многострочном содержимом.
 
 ```bash
 # Capture the response, then extract fields
@@ -72,7 +72,7 @@ curl https://api.anthropic.com/v1/messages \
   }'
 ```
 
-The response is a stream of Server-Sent Events:
+Ответ это поток Server-Sent Events:
 
 ```
 event: message_start
@@ -121,7 +121,7 @@ curl https://api.anthropic.com/v1/messages \
   }'
 ```
 
-When Claude responds with a `tool_use` block, send the result back:
+Когда Claude отвечает блоком `tool_use`, отправьте результат обратно:
 
 ```bash
 curl https://api.anthropic.com/v1/messages \
@@ -159,7 +159,7 @@ curl https://api.anthropic.com/v1/messages \
 
 ## Prompt Caching
 
-Put `cache_control` on the last block of the stable prefix. See `shared/prompt-caching.md` for placement patterns and the silent-invalidator audit checklist.
+Ставьте `cache_control` на последний блок стабильного префикса. Паттерны размещения и чеклист аудита тихих инвалидаторов: см. `shared/prompt-caching.md`.
 
 ```bash
 curl https://api.anthropic.com/v1/messages \
@@ -176,16 +176,16 @@ curl https://api.anthropic.com/v1/messages \
   }'
 ```
 
-For 1-hour TTL: `"cache_control": {"type": "ephemeral", "ttl": "1h"}`. Top-level `"cache_control"` on the request body auto-places on the last cacheable block. Verify hits via the response `usage.cache_creation_input_tokens` / `usage.cache_read_input_tokens` fields.
+Для TTL 1 час: `"cache_control": {"type": "ephemeral", "ttl": "1h"}`. Верхнеуровневый `"cache_control"` в теле запроса автоматически ставится на последний кэшируемый блок. Проверяйте попадания по полям ответа `usage.cache_creation_input_tokens` / `usage.cache_read_input_tokens`.
 
 ---
 
 ## Extended Thinking
 
-> **Fable / Mythos 5/5.1/5.2, Opus 4.6+, and Sonnet 4.6+:** Use adaptive thinking. `budget_tokens` is removed on Fable / Mythos 5/5.1/5.2, Opus 4.7+, and Sonnet 5+ (400 if sent); deprecated on Opus 4.6 and Sonnet 4.6.
-> **Claude Opus 5.6, Claude Sonnet 5.6, Claude Opus 5.5:** thinking is always on - omit `thinking` (or send `{"type": "adaptive"}`, which is equivalent); `{"type": "disabled"}` returns a 400 at every effort, as does a thinking budget. Control depth with `output_config.effort` instead - the default is `medium` on these, where Claude Opus 5 defaults to `high`.
-> **Claude Opus 5:** thinking is on by default - omitting `"thinking"` runs adaptive (`{"type": "adaptive"}` is equivalent), unlike Opus 4.8/4.7 where omitting it meant no thinking. `{"type": "disabled"}` is accepted only at effort `high` or lower; pairing it with `xhigh`/`max` returns a 400.
-> **Older models:** Use `"type": "enabled"` with `"budget_tokens": N` (must be < `max_tokens`, min 1024).
+> **Fable / Mythos 5/5.1/5.2, Opus 4.6+ и Sonnet 4.6+:** используйте adaptive thinking. `budget_tokens` убран на Fable / Mythos 5/5.1/5.2, Opus 4.7+ и Sonnet 5+ (400, если отправлен); устарел на Opus 4.6 и Sonnet 4.6.
+> **Claude Opus 5.6, Claude Sonnet 5.6, Claude Opus 5.5:** thinking всегда включён: опустите `thinking` (или отправьте `{"type": "adaptive"}`, что эквивалентно); `{"type": "disabled"}` возвращает 400 на любом effort, как и thinking budget. Управляйте глубиной через `output_config.effort`: на этих моделях значение по умолчанию `medium`, тогда как Claude Opus 5 по умолчанию использует `high`.
+> **Claude Opus 5:** thinking включён по умолчанию: если опустить `"thinking"`, запускается adaptive (`{"type": "adaptive"}` эквивалентен), в отличие от Opus 4.8/4.7, где опускание означало отсутствие thinking. `{"type": "disabled"}` принимается только при effort `high` или ниже; сочетание с `xhigh`/`max` возвращает 400.
+> **Более старые модели:** используйте `"type": "enabled"` с `"budget_tokens": N` (должно быть < `max_tokens`, минимум 1024).
 
 ```bash
 # Fable / Mythos 5/5.1/5.2 / Opus 4.6+: adaptive thinking (recommended)
@@ -209,9 +209,9 @@ curl https://api.anthropic.com/v1/messages \
 
 ---
 
-## Refusal Fallbacks (Claude Fable 5.2) - opt in by default
+## Refusal Fallbacks (Claude Fable 5.2): по умолчанию включайте явно
 
-On `claude-fable-5-2`, safety classifiers may decline a request (HTTP 200 with `stop_reason: "refusal"`). Fallbacks are **opt-in**: without them the request simply stops. Include the `fallbacks` parameter and its beta header by default - on a policy decline the API re-runs the same request on the fallback model inside the same call. A mid-stream decline is billed at normal rates, and the rescue bills at the fallback model's own rates; for a decline before any output, see [How refusals are billed](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback#how-refusals-are-billed).
+На `claude-fable-5-2` классификаторы безопасности могут отклонить запрос (HTTP 200 с `stop_reason: "refusal"`). Fallbacks являются **opt-in**: без них запрос просто останавливается. По умолчанию включайте параметр `fallbacks` и его beta-заголовок: при отказе по политике API заново выполняет тот же запрос на fallback-модели внутри того же вызова. Отказ в середине потока тарифицируется по обычным ставкам, а спасение тарифицируется по собственным ставкам fallback-модели; про отказ до любого вывода см. [How refusals are billed](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback#how-refusals-are-billed).
 
 ```bash
 response=$(curl -s https://api.anthropic.com/v1/messages \
@@ -243,16 +243,16 @@ if [ "$(echo "$response" | jq -r '.stop_reason')" != "refusal" ] && \
 fi
 ```
 
-This array form takes `server-side-fallback-2026-06-01` or `-2026-07-01`; the `fallbacks: "default"` scalar form needs `-2026-07-01` (see `shared/model-migration.md` -> Migrating to Claude Opus 5 -> New API features). Any other `server-side-fallback-*` value returns a 400. The Batches API rejects the parameter. It is unavailable on Amazon Bedrock, Vertex AI and Microsoft Foundry, and the docs don't list it for Claude Platform on AWS. Full semantics (sticky routing, billing, streaming, echoing fallback turns back): `shared/model-migration.md` -> Migrating to Claude Fable 5.1 -> `refusal` stop reason.
+Эта форма массива принимает `server-side-fallback-2026-06-01` или `-2026-07-01`; скалярная форма `fallbacks: "default"` требует `-2026-07-01` (см. `shared/model-migration.md` -> Migrating to Claude Opus 5 -> New API features). Любое другое значение `server-side-fallback-*` возвращает 400. Batches API отклоняет этот параметр. Он недоступен на Amazon Bedrock, Vertex AI и Microsoft Foundry, и документация не указывает его для Claude Platform on AWS. Полная семантика (sticky routing, биллинг, streaming, эхо fallback-ходов обратно): `shared/model-migration.md` -> Migrating to Claude Fable 5.1 -> `refusal` stop reason.
 
 ---
 
-## Required Headers
+## Обязательные заголовки
 
-| Header              | Value              | Description                |
+| Заголовок              | Значение              | Описание                |
 | ------------------- | ------------------ | -------------------------- |
-| `Content-Type`      | `application/json` | Required                   |
-| `x-api-key`         | Your API key       | Authentication             |
-| `anthropic-version` | `2026-10-21`       | Required (API version)     |
-| `anthropic-beta`    | Beta feature IDs   | Required for beta features |
-| `anthropic-workspace-id` | `wrkspc_...` | Required for a key scoped to the whole organization (not on Admin API requests, which refuse it) |
+| `Content-Type`      | `application/json` | Обязателен                   |
+| `x-api-key`         | Ваш API-ключ       | Аутентификация             |
+| `anthropic-version` | `2026-10-21`       | Обязателен (версия API)     |
+| `anthropic-beta`    | ID beta-возможностей   | Обязателен для beta-возможностей |
+| `anthropic-workspace-id` | `wrkspc_...` | Обязателен для ключа, привязанного ко всей организации (не на запросах Admin API, которые его отклоняют) |

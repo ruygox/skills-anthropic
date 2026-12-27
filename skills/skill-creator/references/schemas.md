@@ -1,12 +1,12 @@
-# JSON Schemas
+# JSON-схемы
 
-This document defines the JSON schemas used by skill-creator.
+Этот документ определяет JSON-схемы, которые использует skill-creator.
 
 ---
 
 ## evals.json
 
-Defines the evals for a skill. Located at `evals/evals.json` within the skill directory.
+Определяет оценки для skill. Расположен по пути `evals/evals.json` внутри каталога skill.
 
 ```json
 {
@@ -26,19 +26,19 @@ Defines the evals for a skill. Located at `evals/evals.json` within the skill di
 }
 ```
 
-**Fields:**
-- `skill_name`: Name matching the skill's frontmatter
-- `evals[].id`: Unique integer identifier
-- `evals[].prompt`: The task to execute
-- `evals[].expected_output`: Human-readable description of success
-- `evals[].files`: Optional list of input file paths (relative to skill root)
-- `evals[].expectations`: List of verifiable statements
+**Поля:**
+- `skill_name`: имя, совпадающее с frontmatter skill
+- `evals[].id`: уникальный целочисленный идентификатор
+- `evals[].prompt`: задача для выполнения
+- `evals[].expected_output`: читаемое человеком описание успеха
+- `evals[].files`: необязательный список путей к входным файлам (относительно корня skill)
+- `evals[].expectations`: список проверяемых утверждений
 
 ---
 
 ## history.json
 
-Tracks version progression in Improve mode. Located at workspace root.
+Отслеживает прогресс версий в режиме Improve. Расположен в корне workspace.
 
 ```json
 {
@@ -71,21 +71,21 @@ Tracks version progression in Improve mode. Located at workspace root.
 }
 ```
 
-**Fields:**
-- `started_at`: ISO timestamp of when improvement started
-- `skill_name`: Name of the skill being improved
-- `current_best`: Version identifier of the best performer
-- `iterations[].version`: Version identifier (v0, v1, ...)
-- `iterations[].parent`: Parent version this was derived from
-- `iterations[].expectation_pass_rate`: Pass rate from grading
-- `iterations[].grading_result`: "baseline", "won", "lost", or "tie"
-- `iterations[].is_current_best`: Whether this is the current best version
+**Поля:**
+- `started_at`: ISO-метка времени начала улучшения
+- `skill_name`: имя улучшаемого skill
+- `current_best`: идентификатор версии лучшего исполнителя
+- `iterations[].version`: идентификатор версии (v0, v1, ...)
+- `iterations[].parent`: родительская версия, от которой она произведена
+- `iterations[].expectation_pass_rate`: доля прохождения из оценки
+- `iterations[].grading_result`: "baseline", "won", "lost" или "tie"
+- `iterations[].is_current_best`: является ли это текущей лучшей версией
 
 ---
 
 ## grading.json
 
-Output from the grader agent. Located at `<run-dir>/grading.json`.
+Вывод агента grader. Расположен по пути `<run-dir>/grading.json`.
 
 ```json
 {
@@ -149,20 +149,20 @@ Output from the grader agent. Located at `<run-dir>/grading.json`.
 }
 ```
 
-**Fields:**
-- `expectations[]`: Graded expectations with evidence
-- `summary`: Aggregate pass/fail counts
-- `execution_metrics`: Tool usage and output size (from executor's metrics.json)
-- `timing`: Wall clock timing (from timing.json)
-- `claims`: Extracted and verified claims from the output
-- `user_notes_summary`: Issues flagged by the executor
-- `eval_feedback`: (optional) Improvement suggestions for the evals, only present when the grader identifies issues worth raising
+**Поля:**
+- `expectations[]`: оценённые ожидания со свидетельствами
+- `summary`: агрегированные счётчики прохождения и провала
+- `execution_metrics`: использование инструментов и размер вывода (из metrics.json исполнителя)
+- `timing`: астрономический тайминг (из timing.json)
+- `claims`: извлечённые и проверенные утверждения из вывода
+- `user_notes_summary`: проблемы, отмеченные исполнителем
+- `eval_feedback`: (необязательно) предложения по улучшению оценок, присутствует только когда grader выявляет проблемы, которые стоит поднять
 
 ---
 
 ## metrics.json
 
-Output from the executor agent. Located at `<run-dir>/outputs/metrics.json`.
+Вывод агента-исполнителя. Расположен по пути `<run-dir>/outputs/metrics.json`.
 
 ```json
 {
@@ -183,22 +183,22 @@ Output from the executor agent. Located at `<run-dir>/outputs/metrics.json`.
 }
 ```
 
-**Fields:**
-- `tool_calls`: Count per tool type
-- `total_tool_calls`: Sum of all tool calls
-- `total_steps`: Number of major execution steps
-- `files_created`: List of output files created
-- `errors_encountered`: Number of errors during execution
-- `output_chars`: Total character count of output files
-- `transcript_chars`: Character count of transcript
+**Поля:**
+- `tool_calls`: число вызовов по типу инструмента
+- `total_tool_calls`: сумма всех вызовов инструментов
+- `total_steps`: число крупных шагов выполнения
+- `files_created`: список созданных выходных файлов
+- `errors_encountered`: число ошибок во время выполнения
+- `output_chars`: общее число символов выходных файлов
+- `transcript_chars`: число символов транскрипта
 
 ---
 
 ## timing.json
 
-Wall clock timing for a run. Located at `<run-dir>/timing.json`.
+Астрономический тайминг запуска. Расположен по пути `<run-dir>/timing.json`.
 
-**How to capture:** When a subagent task completes, the task notification includes `total_tokens` and `duration_ms`. Save these immediately — they are not persisted anywhere else and cannot be recovered after the fact.
+**Как захватить:** когда задача субагента завершается, уведомление задачи включает `total_tokens` и `duration_ms`. Сохраните их сразу: они нигде больше не сохраняются и не могут быть восстановлены постфактум.
 
 ```json
 {
@@ -218,7 +218,7 @@ Wall clock timing for a run. Located at `<run-dir>/timing.json`.
 
 ## benchmark.json
 
-Output from Benchmark mode. Located at `benchmarks/<timestamp>/benchmark.json`.
+Вывод режима Benchmark. Расположен по пути `benchmarks/<timestamp>/benchmark.json`.
 
 ```json
 {
@@ -285,30 +285,30 @@ Output from Benchmark mode. Located at `benchmarks/<timestamp>/benchmark.json`.
 }
 ```
 
-**Fields:**
-- `metadata`: Information about the benchmark run
-  - `skill_name`: Name of the skill
-  - `timestamp`: When the benchmark was run
-  - `evals_run`: List of eval names or IDs
-  - `runs_per_configuration`: Number of runs per config (e.g. 3)
-- `runs[]`: Individual run results
-  - `eval_id`: Numeric eval identifier
-  - `eval_name`: Human-readable eval name (used as section header in the viewer)
-  - `configuration`: Must be `"with_skill"` or `"without_skill"` (the viewer uses this exact string for grouping and color coding)
-  - `run_number`: Integer run number (1, 2, 3...)
-  - `result`: Nested object with `pass_rate`, `passed`, `total`, `time_seconds`, `tokens`, `errors`
-- `run_summary`: Statistical aggregates per configuration
-  - `with_skill` / `without_skill`: Each contains `pass_rate`, `time_seconds`, `tokens` objects with `mean` and `stddev` fields
-  - `delta`: Difference strings like `"+0.50"`, `"+13.0"`, `"+1700"`
-- `notes`: Freeform observations from the analyzer
+**Поля:**
+- `metadata`: сведения о запуске бенчмарка
+  - `skill_name`: имя skill
+  - `timestamp`: когда был запущен бенчмарк
+  - `evals_run`: список имён или ID оценок
+  - `runs_per_configuration`: число запусков на конфигурацию (например, 3)
+- `runs[]`: результаты отдельных запусков
+  - `eval_id`: числовой идентификатор оценки
+  - `eval_name`: читаемое человеком имя оценки (используется как заголовок секции в просмотрщике)
+  - `configuration`: должно быть `"with_skill"` или `"without_skill"` (просмотрщик использует эту точную строку для группировки и цветовой кодировки)
+  - `run_number`: целочисленный номер запуска (1, 2, 3...)
+  - `result`: вложенный объект с `pass_rate`, `passed`, `total`, `time_seconds`, `tokens`, `errors`
+- `run_summary`: статистические агрегаты на конфигурацию
+  - `with_skill` / `without_skill`: каждый содержит объекты `pass_rate`, `time_seconds`, `tokens` с полями `mean` и `stddev`
+  - `delta`: строки разницы вроде `"+0.50"`, `"+13.0"`, `"+1700"`
+- `notes`: свободные наблюдения анализатора
 
-**Important:** The viewer reads these field names exactly. Using `config` instead of `configuration`, or putting `pass_rate` at the top level of a run instead of nested under `result`, will cause the viewer to show empty/zero values. Always reference this schema when generating benchmark.json manually.
+**Важно:** просмотрщик читает эти имена полей точно. Использование `config` вместо `configuration`, или размещение `pass_rate` на верхнем уровне запуска вместо вложения под `result`, приведёт к тому, что просмотрщик покажет пустые или нулевые значения. Всегда сверяйтесь с этой схемой при ручной генерации benchmark.json.
 
 ---
 
 ## comparison.json
 
-Output from blind comparator. Located at `<grading-dir>/comparison-N.json`.
+Вывод слепого компаратора. Расположен по пути `<grading-dir>/comparison-N.json`.
 
 ```json
 {
@@ -383,7 +383,7 @@ Output from blind comparator. Located at `<grading-dir>/comparison-N.json`.
 
 ## analysis.json
 
-Output from post-hoc analyzer. Located at `<grading-dir>/analysis.json`.
+Вывод постфактум-анализатора. Расположен по пути `<grading-dir>/analysis.json`.
 
 ```json
 {

@@ -1,18 +1,18 @@
 # Claude API - TypeScript
 
-| Feature | Namespace | Key types / call |
+| Возможность | Namespace | Ключевые типы / вызов |
 |---|---|---|
-| User profiles | non-beta | `client.userProfiles.create(...)` / `.retrieve(id)` / `.list()`. Pass the returned profile id as `user_profile_id` on `client.messages.create`. |
+| User profiles | non-beta | `client.userProfiles.create(...)` / `.retrieve(id)` / `.list()`. Передайте возвращённый id профиля как `user_profile_id` на `client.messages.create`. |
 
-## Installation
+## Установка
 
 ```bash
 npm install @anthropic-ai/sdk
 ```
 
-> **Reading local files (ESM):** `__dirname` and `__filename` are **undefined** in ES modules - using either throws `ReferenceError: __dirname is not defined` at runtime. For cwd-relative reads, pass the bare relative path (`fs.readFileSync("./sample.png")`). For script-relative paths, derive the directory from `import.meta.url`: `const here = path.dirname(fileURLToPath(import.meta.url))`. Never write `path.join(__dirname, ...)` in an ESM `.ts` file.
+> **Чтение локальных файлов (ESM):** `__dirname` и `__filename` **не определены** в ES-модулях: использование любого из них бросает `ReferenceError: __dirname is not defined` во время выполнения. Для чтения относительно cwd передавайте голый относительный путь (`fs.readFileSync("./sample.png")`). Для путей относительно скрипта получайте каталог из `import.meta.url`: `const here = path.dirname(fileURLToPath(import.meta.url))`. Никогда не пишите `path.join(__dirname, ...)` в ESM-файле `.ts`.
 
-## Client Initialization
+## Инициализация клиента
 
 ```typescript
 import Anthropic from "@anthropic-ai/sdk";
@@ -30,7 +30,7 @@ const client = new Anthropic({ defaultHeaders: { "anthropic-workspace-id": "wrks
 
 ---
 
-## Basic Message Request
+## Базовый запрос Message
 
 ```typescript
 const response = await client.messages.create({
@@ -61,9 +61,9 @@ const response = await client.messages.create({
 });
 ```
 
-### Mid-conversation system messages (model-gated)
+### Системные сообщения в середине диалога (зависит от модели)
 
-For operator instructions that arrive mid-conversation (mode switches, injected state), append `{role: "system", ...}` to `messages` instead of editing top-level `system` - this preserves the cached prefix and carries operator authority. Must follow a user message (or an `assistant` message ending in server-tool use), and must be either the last entry in `messages` or be followed by an `assistant` turn; cannot be `messages[0]`. Unsupported models return a 400 (`role 'system' is not supported on this model`). See `shared/prompt-caching.md` for when to use this vs. top-level `system`.
+Для инструкций оператора, которые приходят в середине диалога (переключение режима, внедрённое состояние), добавляйте `{role: "system", ...}` в `messages`, а не правьте верхнеуровневый `system`: это сохраняет закэшированный префикс и несёт полномочия оператора. Сообщение должно идти после user-сообщения (или после `assistant`-сообщения, которое заканчивается использованием server-tool), и должно быть либо последним элементом в `messages`, либо за ним должен следовать ход `assistant`; оно не может быть `messages[0]`. Неподдерживаемые модели возвращают 400 (`role 'system' is not supported on this model`). См. `shared/prompt-caching.md`, когда использовать это, а когда верхнеуровневый `system`.
 
 ```typescript
 // No beta header needed - use regular client.messages.create.
@@ -83,7 +83,7 @@ const response = await client.messages.create({
 
 ---
 
-## Vision (Images)
+## Vision (изображения)
 
 ### URL
 
@@ -135,11 +135,11 @@ const response = await client.messages.create({
 
 ## Prompt Caching
 
-**Caching is a prefix match** - any byte change anywhere in the prefix invalidates everything after it. For placement patterns, architectural guidance (frozen system prompt, deterministic tool order, where to put volatile content), and the silent-invalidator audit checklist, read `shared/prompt-caching.md`.
+**Кэширование это совпадение префикса**: любое изменение байта в любом месте префикса инвалидирует всё после него. Паттерны размещения, архитектурные рекомендации (замороженный system prompt, детерминированный порядок инструментов, куда класть изменчивое содержимое) и чеклист аудита тихих инвалидаторов: читайте `shared/prompt-caching.md`.
 
-### Automatic Caching (Recommended)
+### Автоматическое кэширование (рекомендуется)
 
-Use top-level `cache_control` to automatically cache the last cacheable block in the request:
+Используйте верхнеуровневый `cache_control`, чтобы автоматически кэшировать последний кэшируемый блок в запросе:
 
 ```typescript
 const response = await client.messages.create({
@@ -151,9 +151,9 @@ const response = await client.messages.create({
 });
 ```
 
-### Manual Cache Control
+### Ручное управление кэшем
 
-For fine-grained control, add `cache_control` to specific content blocks:
+Для тонкой настройки добавляйте `cache_control` к конкретным блокам содержимого:
 
 ```typescript
 const response = await client.messages.create({
@@ -184,7 +184,7 @@ const response2 = await client.messages.create({
 });
 ```
 
-### Verifying Cache Hits
+### Проверка попаданий в кэш
 
 ```typescript
 console.log(response.usage.cache_creation_input_tokens); // tokens written to cache (~1.25x cost)
@@ -192,17 +192,17 @@ console.log(response.usage.cache_read_input_tokens);     // tokens served from c
 console.log(response.usage.input_tokens);                // uncached tokens (full cost)
 ```
 
-If `cache_read_input_tokens` is zero across repeated identical-prefix requests, a silent invalidator is at work - `Date.now()` or a UUID in the system prompt, non-deterministic key ordering, or a varying tool set. See `shared/prompt-caching.md` for the full audit table.
+Если `cache_read_input_tokens` равен нулю при повторных запросах с одинаковым префиксом, работает тихий инвалидатор: `Date.now()` или UUID в system prompt, недетерминированный порядок ключей или меняющийся набор инструментов. Полная таблица аудита: в `shared/prompt-caching.md`.
 
 ---
 
 ## Extended Thinking
 
-> **Fable / Mythos 5/5.1/5.2, Opus 4.6+, and Sonnet 4.6+:** Use adaptive thinking. `budget_tokens` is removed on Fable / Mythos 5/5.1/5.2, Opus 4.7+, and Sonnet 5+ (400 if sent); deprecated on Opus 4.6 and Sonnet 4.6.
-> **Claude Opus 5.6, Claude Sonnet 5.6, Claude Opus 5.5:** thinking is always on - omit `thinking` (or send `{ type: "adaptive" }`, which is equivalent); `{ type: "disabled" }` returns a 400 at every effort, as does a thinking budget. Control depth with `output_config.effort` instead - the default is `medium` on these, where Claude Opus 5 defaults to `high`.
-> **Claude Opus 5:** thinking is on by default - omitting `thinking` runs adaptive (`{ type: "adaptive" }` is equivalent), unlike Opus 4.8/4.7 where omitting it meant no thinking. `{ type: "disabled" }` is accepted only at effort `high` or lower; pairing it with `xhigh`/`max` returns a 400.
-> **Claude Haiku 5.5:** adaptive thinking only, on by default; `budget_tokens` returns a 400.
-> **Older models:** Use `thinking: {type: "enabled", budget_tokens: N}` (must be < `max_tokens`, min 1024).
+> **Fable / Mythos 5/5.1/5.2, Opus 4.6+ и Sonnet 4.6+:** используйте adaptive thinking. `budget_tokens` убран на Fable / Mythos 5/5.1/5.2, Opus 4.7+ и Sonnet 5+ (400, если отправлен); устарел на Opus 4.6 и Sonnet 4.6.
+> **Claude Opus 5.6, Claude Sonnet 5.6, Claude Opus 5.5:** thinking всегда включён: опустите `thinking` (или отправьте `{ type: "adaptive" }`, что эквивалентно); `{ type: "disabled" }` возвращает 400 на любом effort, как и thinking budget. Управляйте глубиной через `output_config.effort`: на этих моделях значение по умолчанию `medium`, тогда как Claude Opus 5 по умолчанию использует `high`.
+> **Claude Opus 5:** thinking включён по умолчанию: если опустить `thinking`, запускается adaptive (`{ type: "adaptive" }` эквивалентен), в отличие от Opus 4.8/4.7, где опускание означало отсутствие thinking. `{ type: "disabled" }` принимается только при effort `high` или ниже; сочетание с `xhigh`/`max` возвращает 400.
+> **Claude Haiku 5.5:** только adaptive thinking, включён по умолчанию; `budget_tokens` возвращает 400.
+> **Более старые модели:** используйте `thinking: {type: "enabled", budget_tokens: N}` (должно быть < `max_tokens`, минимум 1024).
 
 ```typescript
 // Fable / Mythos 5/5.1/5.2 / Opus 4.6+: adaptive thinking (recommended)
@@ -227,9 +227,9 @@ for (const block of response.content) {
 
 ---
 
-## Error Handling
+## Обработка ошибок
 
-Use the SDK's typed exception classes - never check error messages with string matching:
+Используйте типизированные классы исключений SDK: никогда не проверяйте сообщения об ошибках сопоставлением строк:
 
 ```typescript
 import Anthropic from "@anthropic-ai/sdk";
@@ -249,13 +249,13 @@ try {
 }
 ```
 
-All classes extend `Anthropic.APIError` with a typed `status` field. Check from most specific to least specific. See [shared/error-codes.md](../../shared/error-codes.md) for the full error code reference.
+Все классы расширяют `Anthropic.APIError` с типизированным полем `status`. Проверяйте от самого специфичного к наименее специфичному. Полный справочник кодов ошибок: [shared/error-codes.md](../../shared/error-codes.md).
 
 ---
 
-## Multi-Turn Conversations
+## Многоходовые диалоги
 
-The API is stateless - send the full conversation history each time (unless you use a message thread: `shared/message-threads.md`). Use `Anthropic.MessageParam[]` to type the messages array:
+API не хранит состояние: каждый раз отправляйте полную историю диалога (если вы не используете message thread: `shared/message-threads.md`). Используйте `Anthropic.MessageParam[]` для типизации массива сообщений:
 
 ```typescript
 const messages: Anthropic.MessageParam[] = [
@@ -271,17 +271,17 @@ const response = await client.messages.create({
 });
 ```
 
-**Rules:**
+**Правила:**
 
-- Consecutive same-role messages are allowed - the API combines them into a single turn
-- First message must be `user`
-- Use SDK types (`Anthropic.MessageParam`, `Anthropic.Message`, `Anthropic.Tool`, etc.) for all API data structures - don't redefine equivalent interfaces
+- Подряд идущие сообщения с одной ролью допустимы: API объединяет их в один ход
+- Первое сообщение должно быть `user`
+- Используйте типы SDK (`Anthropic.MessageParam`, `Anthropic.Message`, `Anthropic.Tool` и т.д.) для всех структур данных API: не переопределяйте эквивалентные интерфейсы
 
 ---
 
-### Compaction (long conversations)
+### Compaction (длинные диалоги)
 
-> **Beta, Fable / Mythos 5/5.1/5.2, Opus 4.6+, and Sonnet 4.6+.** When input tokens reach the compaction trigger (default 150K), compaction automatically summarizes earlier context server-side. The API returns a `compaction` block; you must pass it back on subsequent requests - append `response.content`, not just the text.
+> **Beta, Fable / Mythos 5/5.1/5.2, Opus 4.6+ и Sonnet 4.6+.** Когда входные токены достигают порога compaction (по умолчанию 150K), compaction автоматически суммирует более ранний контекст на стороне сервера. API возвращает блок `compaction`; его нужно передавать обратно в последующих запросах: добавляйте `response.content`, а не только текст.
 
 ```typescript
 import Anthropic from "@anthropic-ai/sdk";
@@ -321,21 +321,21 @@ console.log(await chat("Now add rate limiting and error handling"));
 
 ## Stop Reasons
 
-The `stop_reason` field in the response indicates why the model stopped generating:
+Поле `stop_reason` в ответе указывает, почему модель остановила генерацию:
 
-| Value           | Meaning                                                         |
+| Значение           | Смысл                                                         |
 | --------------- | --------------------------------------------------------------- |
-| `end_turn`      | Claude finished its response naturally                          |
-| `max_tokens`    | Hit the `max_tokens` limit - increase it or use streaming       |
-| `stop_sequence` | Hit a custom stop sequence                                      |
-| `tool_use`      | Claude wants to call a tool - execute it and continue           |
-| `pause_turn`    | Model paused and can be resumed (agentic flows)                 |
-| `refusal`       | Claude refused for safety reasons - check `stop_details`        |
-| `schema_enforcement_failed` | Output never matched your schema - discard it, run no tools |
+| `end_turn`      | Claude естественно закончил ответ                          |
+| `max_tokens`    | Достигнут лимит `max_tokens`: увеличьте его или используйте streaming       |
+| `stop_sequence` | Достигнута пользовательская stop sequence                                      |
+| `tool_use`      | Claude хочет вызвать инструмент: выполните его и продолжите           |
+| `pause_turn`    | Модель приостановилась и может быть продолжена (агентные потоки)                 |
+| `refusal`       | Claude отказал по соображениям безопасности: проверьте `stop_details`        |
+| `schema_enforcement_failed` | Вывод так и не совпал со схемой: отбросьте его, инструменты не запускайте |
 
-### Structured Stop Details
+### Структурированные Stop Details
 
-When `stop_reason` is `"refusal"`, the response includes a `stop_details` object with structured information about the refusal:
+Когда `stop_reason` равен `"refusal"`, ответ включает объект `stop_details` со структурированной информацией об отказе:
 
 ```typescript
 if (response.stop_reason === "refusal" && response.stop_details) {
@@ -344,9 +344,9 @@ if (response.stop_reason === "refusal" && response.stop_details) {
 }
 ```
 
-### Refusal Fallbacks (Claude Fable 5.2) - opt in by default
+### Refusal Fallbacks (Claude Fable 5.2): по умолчанию включайте явно
 
-Fallbacks are **opt-in**: without them a refused request simply stops. Include the server-side `fallbacks` parameter in `claude-fable-5-2` code by default - on a policy decline the API re-runs the same request on the fallback model inside the same call. A mid-stream decline is billed at normal rates, and the rescue bills at the fallback model's own rates, with cache repricing applied automatically; for a decline before any output, see [How refusals are billed](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback#how-refusals-are-billed).
+Fallbacks являются **opt-in**: без них отказанный запрос просто останавливается. По умолчанию включайте серверный параметр `fallbacks` в код `claude-fable-5-2`: при отказе по политике API заново выполняет тот же запрос на fallback-модели внутри того же вызова. Отказ в середине потока тарифицируется по обычным ставкам, а спасение тарифицируется по собственным ставкам fallback-модели, с автоматической переоценкой кэша; про отказ до любого вывода см. [How refusals are billed](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback#how-refusals-are-billed).
 
 ```typescript
 const response = await client.beta.messages.create({
@@ -374,13 +374,13 @@ if (fallbackRan && response.stop_reason !== "refusal") {
 }
 ```
 
-A `stop_reason: "refusal"` on the final response means the whole chain refused. This array form takes `server-side-fallback-2026-06-01` or `-2026-07-01`; the `fallbacks: "default"` scalar form needs `-2026-07-01` (see `shared/model-migration.md` -> Migrating to Claude Opus 5 -> New API features). Any other `server-side-fallback-*` value returns a 400. The Batches API rejects the parameter. It is unavailable on Amazon Bedrock, Vertex AI and Microsoft Foundry, and the docs don't list it for Claude Platform on AWS - register the client-side `betaRefusalFallbackMiddleware` on the client there instead. Full semantics (sticky routing, billing, streaming, echoing fallback turns back): `shared/model-migration.md` -> Migrating to Claude Fable 5.1 -> `refusal` stop reason.
+`stop_reason: "refusal"` на итоговом ответе означает, что отказала вся цепочка. Эта форма массива принимает `server-side-fallback-2026-06-01` или `-2026-07-01`; скалярная форма `fallbacks: "default"` требует `-2026-07-01` (см. `shared/model-migration.md` -> Migrating to Claude Opus 5 -> New API features). Любое другое значение `server-side-fallback-*` возвращает 400. Batches API отклоняет этот параметр. Он недоступен на Amazon Bedrock, Vertex AI и Microsoft Foundry, и документация не указывает его для Claude Platform on AWS: регистрируйте там на клиенте клиентский `betaRefusalFallbackMiddleware`. Полная семантика (sticky routing, биллинг, streaming, эхо fallback-ходов обратно): `shared/model-migration.md` -> Migrating to Claude Fable 5.1 -> `refusal` stop reason.
 
 ---
 
-## Cost Optimization Strategies
+## Стратегии оптимизации стоимости
 
-### 1. Use Prompt Caching for Repeated Context
+### 1. Используйте Prompt Caching для повторяющегося контекста
 
 ```typescript
 // Automatic caching (simplest - caches the last cacheable block)
@@ -396,7 +396,7 @@ const response = await client.messages.create({
 // Subsequent requests: ~90% cheaper for cached portion
 ```
 
-### 2. Use Token Counting Before Requests
+### 2. Считайте токены до запросов
 
 ```typescript
 const countResponse = await client.messages.countTokens({

@@ -1,6 +1,6 @@
 # Message Batches API - Rust
 
-Run `cargo add tokio --features time` for the wait. Each request takes a `BatchCreateRequestParams`, not a `MessageCreateParams`.
+Выполните `cargo add tokio --features time` для ожидания. Каждый запрос принимает `BatchCreateRequestParams`, а не `MessageCreateParams`.
 
 ```rust
 use anthropic::types::messages::StopReason;
@@ -42,4 +42,4 @@ while let Some(line) = results.try_next().await? {
 }
 ```
 
-To cancel a batch, call `batches.cancel(&batch.id).await?`.
+Чтобы отменить batch, вызовите `batches.cancel(&batch.id).await?`.

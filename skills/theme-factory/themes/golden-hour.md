@@ -1,19 +1,19 @@
 # Golden Hour
 
-A rich and warm autumnal palette that creates an inviting and sophisticated atmosphere.
+Насыщенная и тёплая осенняя палитра, которая создаёт располагающую и изысканную атмосферу.
 
-## Color Palette
+## Цветовая палитра
 
-- **Mustard Yellow**: `#f4a900` - Bold primary accent
-- **Terracotta**: `#c1666b` - Warm secondary color
-- **Warm Beige**: `#d4b896` - Neutral backgrounds
-- **Chocolate Brown**: `#4a403a` - Dark text and anchors
+- **Mustard Yellow**: `#f4a900` - смелый основной акцент
+- **Terracotta**: `#c1666b` - тёплый вторичный цвет
+- **Warm Beige**: `#d4b896` - нейтральные фоны
+- **Chocolate Brown**: `#4a403a` - тёмный текст и якоря
 
-## Typography
+## Типографика
 
-- **Headers**: FreeSans Bold
-- **Body Text**: FreeSans
+- **Заголовки**: FreeSans Bold
+- **Основной текст**: FreeSans
 
-## Best Used For
+## Лучше всего подходит для
 
-Restaurant presentations, hospitality brands, fall campaigns, cozy lifestyle content, artisan products.
+Ресторанных презентаций, брендов гостеприимства, осенних кампаний, уютного lifestyle-контента, ремесленных продуктов.

@@ -1,136 +1,136 @@
-# The Measured Search - Many Changes Weighed on an Eval
+# Измеренный поиск: много изменений, взвешенных на eval
 
-> **The measured search for `shared/latency-optimization.md`.** It assumes three things: the project has an eval that covers this workload, the user wants many changes weighed against each other, and they have approved a budget or are about to ("Agree the plan"). Without all three, go back to the guide's "Try one change". The guide's ground rules and its "Talking to the user" note apply here unchanged.
+> **Измеренный поиск для `shared/latency-optimization.md`.** Он предполагает три вещи: у проекта есть eval, который покрывает эту нагрузку, пользователь хочет взвесить много изменений друг против друга, и они одобрили бюджет или вот-вот это сделают («Согласуйте план»). Без всех трёх вернитесь к «Попробуйте одно изменение» руководства. Основные правила руководства и его заметка «Разговор с пользователем» применяются здесь без изменений.
 
 ---
 
-## The search in brief
+## Поиск кратко
 
-A full cross of every lever with every other is unaffordable on any real eval, so the search goes in stages. Per workload, in this order:
+Полный крест каждого рычага с каждым другим недоступен на любом реальном eval, поэтому поиск идёт стадиями. На нагрузку, в этом порядке:
 
-1. Agree the plan: the levers in, the levers out and why, the budget, the cost limit.
-2. Run the baseline, write five decision rules down, and price the plan with the final re-run held back.
-3. Measure caching, then sweep model x effort x thinking together: each combination of the three is a **configuration**.
-4. Measure every other change once, then try **combinations** of them (sets switched on together) on the best configurations.
-5. Choose two results: the best at no more than today's cost, and the best within the cost limit.
-6. Remove each kept change once, which gives each change's share.
-7. Re-run both results in a fresh pass. Those are the numbers reported, and the user decides.
+1. Согласуйте план: рычаги внутри, рычаги снаружи и почему, бюджет, лимит стоимости.
+2. Прогоните baseline, запишите пять правил решения, и оцените план, держа финальный повторный прогон отложенным.
+3. Измерьте кэширование, затем вместе прогоните модель x effort x thinking: каждая комбинация трёх это **конфигурация**.
+4. Измерьте каждое другое изменение один раз, затем попробуйте **комбинации** из них (наборы, включённые вместе) на лучших конфигурациях.
+5. Выберите два результата: лучший не дороже сегодняшней стоимости, и лучший в пределах лимита стоимости.
+6. Уберите каждое сохранённое изменение один раз, что даёт долю каждого изменения.
+7. Повторно прогоните оба результата свежим проходом. Это числа, которые сообщаются, и решает пользователь.
 
-A **pass** (a "run" in the guide's other files) runs a set of configurations over the same tasks, interleaved, with the baseline (the current setup) always among them; a **full pass** covers the whole eval, less any tasks set aside. Every pass follows `shared/latency-optimization/measuring.md`, "Comparing two versions".
+**Проход** («прогон» в других файлах руководства) гоняет набор конфигураций по тем же задачам, чередуя, с baseline (текущая конфигурация) всегда среди них; **полный проход** покрывает весь eval, минус любые отложенные задачи. Каждый проход следует `shared/latency-optimization/measuring.md`, «Сравнение двух версий».
 
-## Agree the plan
+## Согласуйте план
 
-**A user who named a budget and said not to wait has agreed the plan: write it at the top of the report and start.** Otherwise show it in about a screenful: what will run, in what order, how long, the price as a range, and what they will have at the end.
+**Пользователь, который назвал бюджет и сказал не ждать, уже согласовал план: запишите его вверху отчёта и начинайте.** Иначе покажите его примерно на экран: что будет запущено, в каком порядке, сколько времени, цена как диапазон, и что у них будет в конце.
 
-**What is in:** every lever that fits this workload's shape (`shared/latency-optimization.md`, "Workload shape -> lever"), anything the user named, and anything newer than this guide (`shared/latency-optimization/levers.md`, "Levers this file doesn't name").
+**Что внутри:** каждый рычаг, который подходит форме этой нагрузки (`shared/latency-optimization.md`, «Форма нагрузки -> рычаг»), всё, что назвал пользователь, и всё новее этого руководства (`shared/latency-optimization/levers.md`, «Рычаги, которые этот файл не называет»).
 
-**What is out**, a line each, with the reason beside the lever. Confirm "not available" on the lever's fetched page, never on the cached `shared/platform-availability.md` alone, since a skip is the one decision the eval never gets to correct.
+**Что снаружи**, по строке каждое, с причиной рядом с рычагом. Подтверждайте «недоступно» на загруженной странице рычага, никогда только на закэшированном `shared/platform-availability.md`, поскольку пропуск это единственное решение, которое eval никогда не получает шанса исправить.
 
-**Two decisions go with the plan**, in one `AskUserQuestion` call, unless the request or an earlier answer has settled them:
+**Два решения идут с планом**, в одном вызове `AskUserQuestion`, если запрос или более ранний ответ их не решили:
 
-- **The budget for measuring**, in dollars and time: the whole plan, or a smaller one with what it leaves out.
-- **The cost limit per task**, because the plan puts paid levers on the table; the cost question is in `shared/latency-optimization.md`, "What to ask, and when". A budget for measuring is not a cost limit per task: unless the user named a limit or said speed at any price, paid levers are priced and described ("not tried: above your cost limit"), not measured, except for pairings that could stay within the limit (see "What \"no extra cost\" means" in that file). A larger model or a higher effort level counts as paid too, but its cost per task is known only once it has run, so the sweep gives it the quick first pass and judges it on the cost measured there.
+- **Бюджет на измерение**, в долларах и времени: весь план, или меньший с тем, что он оставляет снаружи.
+- **Лимит стоимости на задачу**, потому что план кладёт платные рычаги на стол; вопрос о стоимости в `shared/latency-optimization.md`, «Что спрашивать и когда». Бюджет на измерение не есть лимит стоимости на задачу: если пользователь не назвал лимит или не сказал «скорость любой ценой», платные рычаги оцениваются и описываются («не пробовали: выше вашего лимита стоимости»), а не измеряются, кроме пар, которые могли бы остаться в лимите (см. «Что значит „без дополнительной стоимости“» в том файле). Большая модель или более высокий уровень effort тоже считаются платными, но их стоимость на задачу известна только после прогона, поэтому проход даёт им быстрый первый проход и судит по стоимости, измеренной там.
 
-**Go back only if the plan outgrows what was approved**, with what fits and what would be left out. With nobody there, cut to fit and say so in the report.
+**Возвращайтесь, только если план перерастает одобренное**, с тем, что влезает и что осталось бы снаружи. Когда никого нет, урежьте под бюджет и скажите это в отчёте.
 
-## Write the rules down first
+## Сначала запишите правила
 
-Write the decision rules and the plan in the report file before the first comparison, and each stage's results before reading the next stage's, so that no rule is chosen after seeing its result. A rule changed later carries its reason beside it.
+Запишите правила решения и план в файл отчёта до первого сравнения, и результаты каждой стадии до чтения результатов следующей, чтобы ни одно правило не выбиралось после того, как увидели его результат. Правило, изменённое позже, несёт свою причину рядом.
 
-**The baseline run comes first and carries no candidate**: the current setup alone, run twice side by side over the same tasks. The gap between the two is the noise, in seconds and in quality, so the rules are written with their numbers filled in. It also feeds the prices and the eval check, which comes before every search (`shared/latency-optimization/measuring.md`, "Checking the eval first").
+**Базовый прогон идёт первым и не несёт кандидата**: только текущая конфигурация, дважды рядом по тем же задачам. Разрыв между двумя это шум, в секундах и в качестве, поэтому правила пишутся с заполненными числами. Он также кормит цены и проверку eval, которая идёт перед каждым поиском (`shared/latency-optimization/measuring.md`, «Сначала проверьте eval»).
 
-1. **The wait and the percentile**, with any limit on a second wait the user watches, held to the same test as the quality bar. Where there is a target, what "meets the target" means: for example, the point estimate is under it in every pass.
-2. **What clears the quality bar, with its number.** The bar is the one the user chose or the default (`shared/latency-optimization.md`, "What to ask, and when"); it decides what is kept, never what is tested. The test: for example, the lower end of the interval over tasks is at or above the bar. **It cuts both ways**: a point estimate within the noise of the bar gets another pass before it is called either way, and one still inside the noise after that is reported as undecided.
-3. **The cost limit per task**, applied to whole configurations. A cost per task within the noise of the limit counts as within it; "no more than today's cost" is read the same way.
-4. **What counts as a difference in seconds**: the test chosen under `shared/latency-optimization/measuring.md`, "Comparing two versions". For the quick first pass, also its subset of tasks and the margin under the quality bar that drops a configuration: for example, the quality noise plus a few points.
-5. **How a tie is settled.** Configurations that rule 4's test can't separate are tied; choose by higher quality, then lower cost, then fewer changes from the baseline.
+1. **Ожидание и перцентиль**, с любым лимитом на второе ожидание, за которым следит пользователь, на том же тесте, что и планка качества. Где есть цель, что значит «выполняет цель»: например, точечная оценка ниже неё в каждом проходе.
+2. **Что проходит планку качества, с её числом.** Планка та, которую выбрал пользователь, или умолчание (`shared/latency-optimization.md`, «Что спрашивать и когда»); она решает, что оставляют, никогда что тестируют. Тест: например, нижний край интервала по задачам на планке или выше. **Это режет в обе стороны**: точечная оценка в пределах шума от планки получает ещё один проход, прежде чем её назовут в любую сторону, и та, что всё ещё внутри шума после этого, сообщается как нерешённая.
+3. **Лимит стоимости на задачу**, применяемый к целым конфигурациям. Стоимость на задачу в пределах шума от лимита считается внутри него; «не дороже сегодняшней стоимости» читается так же.
+4. **Что считается разницей в секундах**: тест, выбранный по `shared/latency-optimization/measuring.md`, «Сравнение двух версий». Для быстрого первого прохода также его подмножество задач и запас под планкой качества, который отбрасывает конфигурацию: например, шум качества плюс несколько пунктов.
+5. **Как решается ничья.** Конфигурации, которые тест правила 4 не может разделить, связаны; выбирайте по более высокому качеству, затем по более низкой стоимости, затем по меньшему числу изменений от baseline.
 
-Settle with them:
+Решите вместе с ними:
 
-- **Tasks set aside for the final re-run**, only if both sets keep enough tasks for the chosen percentile (`shared/latency-optimization/measuring.md`, "Percentiles and how many tasks they need"). Otherwise it is a fresh pass over the same tasks, and the report says so.
-- **Total concurrency**, fixed for the whole search. Where concurrency or items per request is the lever, time the whole job at production's concurrency instead.
-- **A baseline that fails the bar.** The first job is then a configuration that clears it, which serves as the baseline from here on.
+- **Задачи, отложенные для финального повторного прогона**, только если оба набора держат достаточно задач для выбранного перцентиля (`shared/latency-optimization/measuring.md`, «Перцентили и сколько задач они требуют»). Иначе это свежий проход по тем же задачам, и отчёт так и говорит.
+- **Общая concurrency**, фиксированная на весь поиск. Где рычаг это concurrency или элементы на запрос, таймите всю работу при concurrency продакшена вместо этого.
+- **Baseline, который не проходит планку.** Первая работа тогда конфигурация, которая её проходит, и она служит baseline с этого момента.
 
-## Price it, and hold back the final re-run
+## Оцените его, и отложите финальный повторный прогон
 
-Fetch the **Models Overview** row and the **Pricing** row first. Before anything has run, price from the logs' or the code's token counts, and say the range is an estimate. After the baseline run, price the baseline from its measured cost per request, and each other configuration from a check that the API accepts it: about twenty requests spread over the task types, read only for acceptance, tokens and seconds. Say which limit binds, dollars or minutes, and re-price from what each stage cost.
+Сначала загрузите строку **Models Overview** и строку **Pricing**. Прежде чем что-либо запущено, оценивайте по счётам токенов из логов или кода, и скажите, что диапазон оценка. После базового прогона оценивайте baseline по его измеренной стоимости на запрос, и каждую другую конфигурацию по проверке, что API её принимает: около двадцати запросов, растянутых по типам задач, читаемых только на принятие, токены и секунды. Скажите, какой лимит связывает, доллары или минуты, и переоцените по тому, сколько стоила каждая стадия.
 
-**Hold back enough for the final re-run, and cut the plan before cutting that**: its one fresh full pass, plus two rounds of "Remove each kept change once".
+**Отложите достаточно для финального повторного прогона, и урежьте план раньше, чем урезать это**: его один свежий полный проход, плюс два круга «Уберите каждое сохранённое изменение один раз».
 
-**If what remains can't hold the whole plan, spend it in this order and stop where it runs out**: the single-request, log and count routes, caching first; the quick first pass over the model configurations; the first full pass of those still in; their later passes; the changes measured alone on the eval, by expected saving; the combinations.
+**Если оставшееся не может удержать весь план, тратьте его в этом порядке и останавливайтесь там, где он кончается**: пути одного запроса, логов и подсчёта, кэширование первым; быстрый первый проход по конфигурациям моделей; первый полный проход тех, что ещё внутри; их последующие проходы; изменения, измеренные отдельно на eval, по ожидаемой экономии; комбинации.
 
-**Fitting a small budget.** Start with whatever makes later runs cheaper (caching, where input tokens dominate the cost of a run). Shrink the slice of tasks before dropping the side-by-side baseline, which is never dropped. When the budget can't reach a final re-run, say so at the start and report directions with rough sizes: which are solid, which are hints, and what it would cost to settle each.
+**Подгонка маленького бюджета.** Начните с того, что делает последующие прогоны дешевле (кэширование, где входные токены доминируют стоимость прогона). Уменьшайте срез задач раньше, чем отбрасывать baseline рядом, который никогда не отбрасывается. Когда бюджет не может дойти до финального повторного прогона, скажите это в начале и сообщите направления с грубыми размерами: какие твёрдые, какие намёки, и сколько стоило бы уладить каждый.
 
-## Model, effort and thinking together
+## Модель, effort и thinking вместе
 
-**Settle caching first**: time one representative request shape cold against cached, repeated. Once kept, it joins the baseline. It still meets the eval: where this search turned it on, the first pass carries one baseline without it.
+**Сначала уладьте кэширование**: затаймите одну представительную форму запроса холодный против закэшированного, с повторами. Однажды оставленное, оно входит в baseline. Оно всё равно встречает eval: где этот поиск его включил, первый проход несёт один baseline без него.
 
-Model, effort and thinking are one space: a larger model at lower effort can beat a smaller one at higher effort on both axes, or the reverse.
+Модель, effort и thinking одно пространство: большая модель на более низком effort может обойти меньшую на более высоком effort по обеим осям, или наоборот.
 
-1. **Lay out the configurations.** Every model in the fetched lineup's current generation that the account can call (older models only if the project runs one now or the user asks) x every effort level that model accepts x the thinking settings it accepts (on, off, up-front thinking off). Read these from the **Models Overview** row, the **Effort Parameter** row and the **Thinking** row, above the current model as well as below. Where the task runs subagents, their model and effort are a separate axis, searched the same way, and the cost limit applies to the whole configuration. Every other lever stays at its baseline setting.
-2. **Fast mode is a fourth axis where the cost limit admits it, where the user asked what it buys, or where it is paired with savings that could keep total cost per task within the limit, such as a smaller model.** Where no such pairing is promising, the options table lists it as "not tried: above your cost limit", with its price from the **Fast Mode** row.
-3. **Run a quick first pass on rule 4's subset**: stratified, large enough for the chosen percentile, with the hardest tasks kept. If it can't hold every configuration, put off those with the highest measured cost and seconds per task, never by list price, and keep each model at its default settings, so that no model is left out whole.
-4. **Drop only clear losers**: under the bar by more than rule 4's margin, or slower than another by more than the noise with no better quality and no lower cost. One that measures above the cost limit by more than the noise is marked "above your cost limit" and gets no full pass.
-5. **Give the rest the full eval**, then carry forward the best configuration within the cost limit, the best at no more than today's cost where that is another one, and every configuration tied with either.
+1. **Разложите конфигурации.** Каждая модель текущего поколения из загруженного lineup, которую аккаунт может вызвать (более старые модели, только если проект сейчас на одной или пользователь просит) x каждый уровень effort, который эта модель принимает x настройки thinking, которые она принимает (включён, выключен, thinking в начале выключен). Читайте это из строки **Models Overview**, строки **Effort Parameter** и строки **Thinking**, выше текущей модели так же, как ниже. Где задача запускает субагентов, их модель и effort отдельная ось, ищется тем же способом, и лимит стоимости применяется ко всей конфигурации. Каждый другой рычаг остаётся на своей настройке baseline.
+2. **Fast mode четвёртая ось, где лимит стоимости его пускает, где пользователь спросил, что он покупает, или где он в паре с экономией, которая могла бы удержать суммарную стоимость на задачу в лимите, например меньшая модель.** Где ни одна такая пара не обещает, таблица вариантов перечисляет его как «не пробовали: выше вашего лимита стоимости», с ценой из строки **Fast Mode**.
+3. **Прогоните быстрый первый проход на подмножестве правила 4**: стратифицированном, достаточно большом для выбранного перцентиля, с самыми трудными задачами сохранёнными. Если он не может удержать каждую конфигурацию, отложите те с самой высокой измеренной стоимостью и секундами на задачу, никогда по цене прайса, и держите каждую модель на её настройках по умолчанию, чтобы ни одна модель не выпала целиком.
+4. **Отбрасывайте только явных проигравших**: ниже планки больше, чем запас правила 4, или медленнее другой больше, чем шум, без лучшего качества и без более низкой стоимости. Ту, что измеряется выше лимита стоимости больше, чем шум, помечают «выше вашего лимита стоимости», и она не получает полного прохода.
+5. **Дайте остальным полный eval**, затем несите дальше лучшую конфигурацию в пределах лимита стоимости, лучшую не дороже сегодняшней стоимости, где это другая, и каждую конфигурацию, связанную с любой из них.
 
-## Every other change once
+## Каждое другое изменение один раз
 
-Every other lever in the plan gets one measurement, in the profile's order, against the baseline and not against the changes kept so far, so that the order doesn't decide the verdicts. Use the cheapest route that can see it (`shared/latency-optimization/measuring.md`, "The cheapest route that can see a change"). A change timed on one request or sized from logs has shown seconds only, and still meets the eval once, in a combination or in "Remove each kept change once". Give each a status and a one-line reason:
+Каждый другой рычаг в плане получает одно измерение, в порядке профиля, против baseline, а не против изменений, сохранённых до сих пор, чтобы порядок не решал вердикты. Используйте самый дешёвый путь, который может его увидеть (`shared/latency-optimization/measuring.md`, «Самый дешёвый путь, который может увидеть изменение»). Изменение, измеренное на одном запросе или оценённое из логов, показало только секунды, и всё равно один раз встречает eval, в комбинации или в «Уберите каждое сохранённое изменение один раз». Дайте каждому статус и причину в одну строку:
 
-- **kept**: it did its job on this workload - a shorter wait on the chosen metric, or for a limit, quality held, how many tasks it ended and the new worst case. Note whether it costs quality or money: one that does is a trade.
-- **can't tell**: quality within the noise of the bar, or seconds within the noise. It stays in play where the point estimate is favorable.
-- **dropped**: it fails the bar or the limit on the second wait by more than the noise, or it made what it targets measurably worse.
+- **kept**: оно сделало свою работу на этой нагрузке: более короткое ожидание на выбранной метрике, или для лимита, качество удержалось, сколько задач оно закончило и новый худший случай. Отметьте, стоит ли оно качества или денег: то, что стоит, это обмен.
+- **can't tell**: качество в пределах шума от планки, или секунды в пределах шума. Оно остаётся в игре, где точечная оценка благоприятна.
+- **dropped**: оно не проходит планку или лимит на втором ожидании больше, чем шум, или сделало то, на что целило, измеримо хуже.
 
-## Combinations on the best configurations
+## Комбинации на лучших конфигурациях
 
-A change measured on one model is only an estimate on another, so:
+Изменение, измеренное на одной модели, только оценка на другой, поэтому:
 
-- **The combinations**: every change off; every kept change that isn't a trade on; and that set plus, in turn, each trade and each "can't tell" still in play. Changes sized from the logs aren't crossed.
-- **Changes that can't run together** go in alternative combinations, never in one.
-  - What a message thread excludes: `shared/latency-optimization/levers.md`, "Message threads - stop re-sending the conversation".
-- **Each runs on each configuration carried forward**, with the results in one table. Per-message effort is reset to each configuration's own accepted levels.
-- **When the budget can't hold them all**, cut changes first, keeping those with the largest measured effects and any that moved the second wait; then configurations, keeping the best for each of the two results.
-- **A stack counts only once that exact configuration has been measured**.
+- **Комбинации**: каждое изменение выключено; каждое сохранённое изменение, которое не обмен, включено; и этот набор плюс, по очереди, каждый обмен и каждое «can't tell», всё ещё в игре. Изменения, оценённые из логов, не пересекаются.
+- **Изменения, которые не могут работать вместе**, идут в альтернативные комбинации, никогда в одну.
+  - Что исключает message thread: `shared/latency-optimization/levers.md`, «Message threads: перестать заново отправлять разговор».
+- **Каждая запускается на каждой конфигурации, которую несли дальше**, с результатами в одной таблице. Per-message effort сбрасывается на принятые уровни каждой конфигурации.
+- **Когда бюджет не может удержать их все**, сначала урежьте изменения, оставляя те с самыми большими измеренными эффектами и любые, что двигали второе ожидание; затем конфигурации, оставляя лучшую для каждого из двух результатов.
+- **Стек считается, только когда эта точная конфигурация измерена**.
 
-## Choose: two results
+## Выберите: два результата
 
-**Eligible**: a configuration, with the combination it carries, that clears the bar by rule 2, holds any limit on the second wait, and sits within the cost limit.
+**Допустима**: конфигурация, с комбинацией, которую она несёт, которая проходит планку по правилу 2, держит любой лимит на втором ожидании, и сидит в пределах лимита стоимости.
 
-**Two results, side by side.** Take the fastest eligible configuration on the chosen wait twice: among those that cost no more per task than the baseline, and among all that are eligible. The first shows what the changes give with no money added, and the gap between the two is what the extra dollars buy. Where one configuration is both, as it is whenever the cost limit is no higher than today's cost, say so. Rule 5 settles ties, and each result lists its tied set. Where a target was given, say whether each result meets it.
+**Два результата, рядом.** Возьмите самую быструю допустимую конфигурацию на выбранном ожидании дважды: среди тех, что стоят не больше на задачу, чем baseline, и среди всех допустимых. Первый показывает, что дают изменения без добавленных денег, и разрыв между двумя это то, что покупают лишние доллары. Где одна конфигурация это оба, как бывает всякий раз, когда лимит стоимости не выше сегодняшней стоимости, скажите это. Правило 5 решает ничьи, и каждый результат перечисляет свой связанный набор. Где была дана цель, скажите, выполняет ли её каждый результат.
 
-**Recommend one, and say what would change the choice.** The user decides, and may choose another configuration.
+**Рекомендуйте один, и скажите, что изменило бы выбор.** Решает пользователь, и может выбрать другую конфигурацию.
 
-## Remove each kept change once
+## Уберите каждое сохранённое изменение один раз
 
-In the same passes as each result, remove each kept change once, caching included. A sweep setting the result changed (model, effort, thinking, fast mode) counts as a kept change: set it back to the baseline's. **A kept change's share is how the result's seconds, quality and cost per task move when it alone is removed.** Changes interact, so the shares needn't add up to the whole gain. A kept change whose removal changes nothing measurable on what it targets comes out, since fewer changes is better.
+В тех же проходах, что и каждый результат, уберите каждое сохранённое изменение один раз, включая кэширование. Настройка прохода, которую результат изменил (модель, effort, thinking, fast mode), считается сохранённым изменением: верните её к baseline. **Доля сохранённого изменения это то, как секунды, качество и стоимость на задачу результата двигаются, когда его одно убирают.** Изменения взаимодействуют, поэтому доли не обязаны складываться в весь выигрыш. Сохранённое изменение, чьё удаление ничего измеримо не меняет в том, на что оно целило, выходит, поскольку меньше изменений лучше.
 
-In those passes, also add once each change left out of the combinations and each one that hasn't yet met the eval. An addition that helps goes in, and the check repeats once on the new result.
+В тех проходах также добавьте один раз каждое изменение, оставленное вне комбинаций, и каждое, которое ещё не встретило eval. Добавление, которое помогает, входит, и проверка повторяется один раз на новом результате.
 
-## Final re-run, then hand over
+## Финальный повторный прогон, затем передача
 
-Re-run each result, up to two of its ties and the baseline in a fresh full pass, on the tasks set aside where there are any, and report those numbers.
+Повторно прогоните каждый результат, до двух его ничьих и baseline в свежем полном проходе, на отложенных задачах, где они есть, и сообщите эти числа.
 
-**Three full passes, the final re-run included, for each result and the baseline.** A pass under "Remove each kept change once" counts for every configuration it runs. Other configurations can stay at one pass, marked indicative; a result short of three is reported as provisional.
+**Три полных прохода, включая финальный повторный прогон, для каждого результата и baseline.** Проход под «Уберите каждое сохранённое изменение один раз» считается для каждой конфигурации, которую он гоняет. Другие конфигурации могут остаться на одном проходе, помеченные как ориентировочные; результат, которому не хватает до трёх, сообщается как предварительный.
 
-**If a result fails the bar or the limit on the second wait there**, take the next in the tied set, or the next eligible configuration, and re-run that one.
+**Если результат там не проходит планку или лимит на втором ожидании**, возьмите следующий в связанном наборе, или следующую допустимую конфигурацию, и повторно прогоните её.
 
-**Hand over** the two results, their ties and the baseline, side by side: seconds at the chosen percentile, the second wait if there is one, quality, cost per task and the number of full passes, and under each result every kept change's share (where the search ended before a change was removed, its own measured ratio, labeled so; nothing more is billed just to fill in the report). During the search, settings stay in the test runner or behind a flag. The chosen result's changes then follow the guide's ground rule 4: uncommitted edits, one change at a time, or a patch file each where the user is away, committed only on the user's word. Offer to commit the report and the timing code, with "don't commit" as an option. After cutover, check the production timing logs at the chosen percentile.
+**Передайте** два результата, их ничьи и baseline, рядом: секунды на выбранном перцентиле, второе ожидание, если оно есть, качество, стоимость на задачу и число полных проходов, и под каждым результатом долю каждого сохранённого изменения (где поиск закончился до того, как изменение убрали, его собственное измеренное отношение, так помеченное; ничего больше не тарифицируется только ради заполнения отчёта). Во время поиска настройки остаются в тестовом раннере или за флагом. Изменения выбранного результата затем следуют основному правилу 4 руководства: незакоммиченные правки, по одному изменению, или файл патча каждое, где пользователя нет, коммитятся только по слову пользователя. Предложите закоммитить отчёт и код тайминга, с «не коммитить» как вариантом. После переключения проверьте логи тайминга продакшена на выбранном перцентиле.
 
-## When it ends
+## Когда это заканчивается
 
-- **The plan is done**: every lever in it has a measurement, and the sweep and the combinations have run.
-- **The target is met.** With the user there, say so and ask whether to go on, with "stop here" recommended. Unattended, stop searching.
-- **The budget or the time is down to what was held back.**
-- **The user says stop.** Nothing more is billed: report what stands.
+- **План выполнен**: у каждого рычага в нём есть измерение, и проход и комбинации прогнаны.
+- **Цель достигнута.** С пользователем на месте, скажите это и спросите, продолжать ли, с «остановиться здесь» рекомендованным. Без присутствия остановите поиск.
+- **Бюджет или время опустились до того, что было отложено.**
+- **Пользователь говорит стоп.** Ничего больше не тарифицируется: сообщите то, что есть.
 
-In the first three cases the closing stages still run, from "Choose: two results" to the final re-run. However it ends, the report lists the levers not tried, the configurations not run and the combinations not crossed, each with its expected size and the cost to test it. When the baseline is both results, the finding is "no changes recommended".
+В первых трёх случаях закрывающие стадии всё равно идут, от «Выберите: два результата» до финального повторного прогона. Как бы это ни закончилось, отчёт перечисляет рычаги, которые не пробовали, конфигурации, которые не запускали, и комбинации, которые не пересекали, каждое с ожидаемым размером и стоимостью теста. Когда baseline это оба результата, вывод «изменений не рекомендуется».
 
-## The options table and the longer report
+## Таблица вариантов и более длинный отчёт
 
-**The options table** has one row per lever looked at: `Option | What it moves | Status | Result: seconds, quality, cost | Note`.
+**Таблица вариантов** имеет одну строку на рассмотренный рычаг: `Option | What it moves | Status | Result: seconds, quality, cost | Note`.
 
-- **Status** is one of four: kept / dropped / can't tell / not tried. "Not tried" carries its reason: doesn't apply here, not available, already in the baseline, not asked for, small expected gain, above your cost limit (with the price; where the limit is the default and not one the user named, say that no extra cost was agreed), out of budget, needs an eval.
-- **Result** is the ratio to the same pass's baseline with its interval, then quality and cost per task. **Note** says which route measured it, and what a trade gives up.
-- **The guide's tags on diffs follow from the status**: kept, dropped and can't tell are *measured* once the change has met the eval and *quality not checked* until then; not tried is *proposed*.
+- **Status** одно из четырёх: kept / dropped / can't tell / not tried. «Not tried» несёт свою причину: не применяется здесь, недоступно, уже в baseline, не просили, маленький ожидаемый выигрыш, выше вашего лимита стоимости (с ценой; где лимит это умолчание, а не названный пользователем, скажите, что дополнительная стоимость не согласовывалась), вне бюджета, нужен eval.
+- **Result** это отношение к baseline того же прохода с его интервалом, затем качество и стоимость на задачу. **Note** говорит, какой путь его измерил, и чем обмен поступается.
+- **Теги руководства на diff следуют из статуса**: kept, dropped и can't tell это *measured*, когда изменение встретило eval, и *quality not checked* до тех пор; not tried это *proposed*.
 
-**The report** follows the skeleton in `shared/latency-optimization.md`, "What to hand back", with a plot or table of every configuration under its results and the options table as what was tried. It adds two sections: **the rules written beforehand**, with the budget approved and what was spent; and **combinations by configurations**, with what the first pass dropped, on what number, and what was left out.
+**Отчёт** следует каркасу в `shared/latency-optimization.md`, «Что вернуть», с графиком или таблицей каждой конфигурации под его результатами и таблицей вариантов как то, что пробовали. Он добавляет два раздела: **правила, записанные заранее**, с одобренным бюджетом и тем, что потратили; и **комбинации по конфигурациям**, с тем, что отбросил первый проход, на каком числе, и что осталось снаружи.

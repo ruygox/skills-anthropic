@@ -1,13 +1,13 @@
-# PDF Processing Advanced Reference
+# Расширенная справка по обработке PDF
 
-This document contains advanced PDF processing features, detailed examples, and additional libraries not covered in the main skill instructions.
+Этот документ содержит расширенные возможности обработки PDF, подробные примеры и дополнительные библиотеки, не покрытые основными инструкциями skill.
 
-## pypdfium2 Library (Apache/BSD License)
+## Библиотека pypdfium2 (лицензия Apache/BSD)
 
-### Overview
-pypdfium2 is a Python binding for PDFium (Chromium's PDF library). It's excellent for fast PDF rendering, image generation, and serves as a PyMuPDF replacement.
+### Обзор
+pypdfium2 это Python-привязка к PDFium (PDF-библиотеке Chromium). Она отлично подходит для быстрой отрисовки PDF, генерации изображений и служит заменой PyMuPDF.
 
-### Render PDF to Images
+### Отрисовка PDF в изображения
 ```python
 import pypdfium2 as pdfium
 from PIL import Image
@@ -33,7 +33,7 @@ for i, page in enumerate(pdf):
     img.save(f"page_{i+1}.jpg", "JPEG", quality=90)
 ```
 
-### Extract Text with pypdfium2
+### Извлечение текста с pypdfium2
 ```python
 import pypdfium2 as pdfium
 
@@ -44,13 +44,13 @@ for i, page in enumerate(pdf):
     print(f"Page {i+1} text length: {len(text)} chars")
 ```
 
-## JavaScript Libraries
+## Библиотеки JavaScript
 
-### pdf-lib (MIT License)
+### pdf-lib (лицензия MIT)
 
-pdf-lib is a powerful JavaScript library for creating and modifying PDF documents in any JavaScript environment.
+pdf-lib это мощная JavaScript-библиотека для создания и изменения PDF-документов в любой среде JavaScript.
 
-#### Load and Manipulate Existing PDF
+#### Загрузка и изменение существующего PDF
 ```javascript
 import { PDFDocument } from 'pdf-lib';
 import fs from 'fs';
@@ -78,7 +78,7 @@ async function manipulatePDF() {
 }
 ```
 
-#### Create Complex PDFs from Scratch
+#### Создание сложных PDF с нуля
 ```javascript
 import { PDFDocument, rgb, StandardFonts } from 'pdf-lib';
 import fs from 'fs';
@@ -139,7 +139,7 @@ async function createPDF() {
 }
 ```
 
-#### Advanced Merge and Split Operations
+#### Расширенные операции объединения и разбиения
 ```javascript
 import { PDFDocument } from 'pdf-lib';
 import fs from 'fs';
@@ -168,11 +168,11 @@ async function mergePDFs() {
 }
 ```
 
-### pdfjs-dist (Apache License)
+### pdfjs-dist (лицензия Apache)
 
-PDF.js is Mozilla's JavaScript library for rendering PDFs in the browser.
+PDF.js это JavaScript-библиотека Mozilla для отрисовки PDF в браузере.
 
-#### Basic PDF Loading and Rendering
+#### Базовая загрузка и отрисовка PDF
 ```javascript
 import * as pdfjsLib from 'pdfjs-dist';
 
@@ -206,7 +206,7 @@ async function renderPDF() {
 }
 ```
 
-#### Extract Text with Coordinates
+#### Извлечение текста с координатами
 ```javascript
 import * as pdfjsLib from 'pdfjs-dist';
 
@@ -242,7 +242,7 @@ async function extractText() {
 }
 ```
 
-#### Extract Annotations and Forms
+#### Извлечение аннотаций и форм
 ```javascript
 import * as pdfjsLib from 'pdfjs-dist';
 
@@ -263,11 +263,11 @@ async function extractAnnotations() {
 }
 ```
 
-## Advanced Command-Line Operations
+## Расширенные операции командной строки
 
-### poppler-utils Advanced Features
+### Расширенные возможности poppler-utils
 
-#### Extract Text with Bounding Box Coordinates
+#### Извлечение текста с координатами ограничивающих прямоугольников
 ```bash
 # Extract text with bounding box coordinates (essential for structured data)
 pdftotext -bbox-layout document.pdf output.xml
@@ -275,7 +275,7 @@ pdftotext -bbox-layout document.pdf output.xml
 # The XML output contains precise coordinates for each text element
 ```
 
-#### Advanced Image Conversion
+#### Расширенное преобразование изображений
 ```bash
 # Convert to PNG images with specific resolution
 pdftoppm -png -r 300 document.pdf output_prefix
@@ -287,7 +287,7 @@ pdftoppm -png -r 600 -f 1 -l 3 document.pdf high_res_pages
 pdftoppm -jpeg -jpegopt quality=85 -r 200 document.pdf jpeg_output
 ```
 
-#### Extract Embedded Images
+#### Извлечение встроенных изображений
 ```bash
 # Extract all embedded images with metadata
 pdfimages -j -p document.pdf page_images
@@ -299,9 +299,9 @@ pdfimages -list document.pdf
 pdfimages -all document.pdf images/img
 ```
 
-### qpdf Advanced Features
+### Расширенные возможности qpdf
 
-#### Complex Page Manipulation
+#### Сложные манипуляции страницами
 ```bash
 # Split PDF into groups of pages
 qpdf --split-pages=3 input.pdf output_group_%02d.pdf
@@ -313,7 +313,7 @@ qpdf input.pdf --pages input.pdf 1,3-5,8,10-end -- extracted.pdf
 qpdf --empty --pages doc1.pdf 1-3 doc2.pdf 5-7 doc3.pdf 2,4 -- combined.pdf
 ```
 
-#### PDF Optimization and Repair
+#### Оптимизация и восстановление PDF
 ```bash
 # Optimize PDF for web (linearize for streaming)
 qpdf --linearize input.pdf optimized.pdf
@@ -329,7 +329,7 @@ qpdf --fix-qdf damaged.pdf repaired.pdf
 qpdf --show-all-pages input.pdf > structure.txt
 ```
 
-#### Advanced Encryption
+#### Расширенное шифрование
 ```bash
 # Add password protection with specific permissions
 qpdf --encrypt user_pass owner_pass 256 --print=none --modify=none -- input.pdf encrypted.pdf
@@ -341,11 +341,11 @@ qpdf --show-encryption encrypted.pdf
 qpdf --password=secret123 --decrypt encrypted.pdf decrypted.pdf
 ```
 
-## Advanced Python Techniques
+## Расширенные приёмы Python
 
-### pdfplumber Advanced Features
+### Расширенные возможности pdfplumber
 
-#### Extract Text with Precise Coordinates
+#### Извлечение текста с точными координатами
 ```python
 import pdfplumber
 
@@ -361,7 +361,7 @@ with pdfplumber.open("document.pdf") as pdf:
     bbox_text = page.within_bbox((100, 100, 400, 200)).extract_text()
 ```
 
-#### Advanced Table Extraction with Custom Settings
+#### Расширенное извлечение таблиц с пользовательскими настройками
 ```python
 import pdfplumber
 import pandas as pd
@@ -383,9 +383,9 @@ with pdfplumber.open("complex_table.pdf") as pdf:
     img.save("debug_layout.png")
 ```
 
-### reportlab Advanced Features
+### Расширенные возможности reportlab
 
-#### Create Professional Reports with Tables
+#### Создание профессиональных отчётов с таблицами
 ```python
 from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph
 from reportlab.lib.styles import getSampleStyleSheet
@@ -424,17 +424,17 @@ elements.append(table)
 doc.build(elements)
 ```
 
-## Complex Workflows
+## Сложные процессы
 
-### Extract Figures/Images from PDF
+### Извлечение рисунков и изображений из PDF
 
-#### Method 1: Using pdfimages (fastest)
+#### Метод 1: с pdfimages (самый быстрый)
 ```bash
 # Extract all images with original quality
 pdfimages -all document.pdf images/img
 ```
 
-#### Method 2: Using pypdfium2 + Image Processing
+#### Метод 2: с pypdfium2 + обработка изображений
 ```python
 import pypdfium2 as pdfium
 from PIL import Image
@@ -461,7 +461,7 @@ def extract_figures(pdf_path, output_dir):
         # ... implementation depends on specific needs
 ```
 
-### Batch PDF Processing with Error Handling
+### Пакетная обработка PDF с обработкой ошибок
 ```python
 import os
 import glob
@@ -507,7 +507,7 @@ def batch_process_pdfs(input_dir, operation='merge'):
                 continue
 ```
 
-### Advanced PDF Cropping
+### Расширенная обрезка PDF
 ```python
 from pypdf import PdfWriter, PdfReader
 
@@ -526,27 +526,27 @@ with open("cropped.pdf", "wb") as output:
     writer.write(output)
 ```
 
-## Performance Optimization Tips
+## Советы по оптимизации производительности
 
-### 1. For Large PDFs
-- Use streaming approaches instead of loading entire PDF in memory
-- Use `qpdf --split-pages` for splitting large files
-- Process pages individually with pypdfium2
+### 1. Для больших PDF
+- Используйте потоковые подходы вместо загрузки всего PDF в память
+- Используйте `qpdf --split-pages` для разбиения больших файлов
+- Обрабатывайте страницы по отдельности с pypdfium2
 
-### 2. For Text Extraction
-- `pdftotext` is fastest for plain text extraction
-- Use pdfplumber for structured data and tables
-- Avoid `pypdf.extract_text()` for very large documents
+### 2. Для извлечения текста
+- `pdftotext` самый быстрый для извлечения простого текста
+- Используйте pdfplumber для структурированных данных и таблиц
+- Избегайте `pypdf.extract_text()` для очень больших документов
 
-### 3. For Image Extraction
-- `pdfimages` is much faster than rendering pages
-- Use low resolution for previews, high resolution for final output
+### 3. Для извлечения изображений
+- `pdfimages` намного быстрее, чем отрисовка страниц
+- Для превью используйте низкое разрешение, для финального результата высокое
 
-### 4. For Form Filling
-- pdf-lib maintains form structure better than most alternatives
-- Pre-validate form fields before processing
+### 4. Для заполнения форм
+- pdf-lib лучше большинства альтернатив сохраняет структуру формы
+- Предварительно проверяйте поля формы до обработки
 
-### 5. Memory Management
+### 5. Управление памятью
 ```python
 # Process PDFs in chunks
 def process_large_pdf(pdf_path, chunk_size=10):
@@ -565,9 +565,9 @@ def process_large_pdf(pdf_path, chunk_size=10):
             writer.write(output)
 ```
 
-## Troubleshooting Common Issues
+## Устранение типичных проблем
 
-### Encrypted PDFs
+### Зашифрованные PDF
 ```python
 # Handle password-protected PDFs
 from pypdf import PdfReader
@@ -580,14 +580,14 @@ except Exception as e:
     print(f"Failed to decrypt: {e}")
 ```
 
-### Corrupted PDFs
+### Повреждённые PDF
 ```bash
 # Use qpdf to repair
 qpdf --check corrupted.pdf
 qpdf --replace-input corrupted.pdf
 ```
 
-### Text Extraction Issues
+### Проблемы с извлечением текста
 ```python
 # Fallback to OCR for scanned PDFs
 import pytesseract
@@ -601,13 +601,13 @@ def extract_text_with_ocr(pdf_path):
     return text
 ```
 
-## License Information
+## Сведения о лицензиях
 
-- **pypdf**: BSD License
-- **pdfplumber**: MIT License
-- **pypdfium2**: Apache/BSD License
-- **reportlab**: BSD License
-- **poppler-utils**: GPL-2 License
-- **qpdf**: Apache License
-- **pdf-lib**: MIT License
-- **pdfjs-dist**: Apache License
+- **pypdf**: лицензия BSD
+- **pdfplumber**: лицензия MIT
+- **pypdfium2**: лицензия Apache/BSD
+- **reportlab**: лицензия BSD
+- **poppler-utils**: лицензия GPL-2
+- **qpdf**: лицензия Apache
+- **pdf-lib**: лицензия MIT
+- **pdfjs-dist**: лицензия Apache

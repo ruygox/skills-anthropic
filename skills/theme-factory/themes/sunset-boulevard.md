@@ -1,19 +1,19 @@
 # Sunset Boulevard
 
-A warm and vibrant theme inspired by golden hour sunsets, perfect for energetic and creative presentations.
+Тёплая и яркая тема, вдохновлённая закатами золотого часа, идеальная для энергичных и творческих презентаций.
 
-## Color Palette
+## Цветовая палитра
 
-- **Burnt Orange**: `#e76f51` - Primary accent color
-- **Coral**: `#f4a261` - Secondary warm accent
-- **Warm Sand**: `#e9c46a` - Highlighting and backgrounds
-- **Deep Purple**: `#264653` - Dark contrast and text
+- **Burnt Orange**: `#e76f51` - основной акцентный цвет
+- **Coral**: `#f4a261` - вторичный тёплый акцент
+- **Warm Sand**: `#e9c46a` - выделение и фоны
+- **Deep Purple**: `#264653` - тёмный контраст и текст
 
-## Typography
+## Типографика
 
-- **Headers**: DejaVu Serif Bold
-- **Body Text**: DejaVu Sans
+- **Заголовки**: DejaVu Serif Bold
+- **Основной текст**: DejaVu Sans
 
-## Best Used For
+## Лучше всего подходит для
 
-Creative pitches, marketing presentations, lifestyle brands, event promotions, inspirational content.
+Творческих питчей, маркетинговых презентаций, lifestyle-брендов, продвижения мероприятий, вдохновляющего контента.

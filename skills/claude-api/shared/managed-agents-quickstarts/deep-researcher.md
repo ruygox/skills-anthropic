@@ -1,13 +1,13 @@
 ---
 title: Deep researcher
-description: Conducts multi-step web research with source synthesis and citations.
+description: Проводит многошаговое веб-исследование со синтезом источников и цитатами.
 console_key: deep-research
 order: 1
 ---
 
 # Deep researcher
 
-Conducts multi-step web research with source synthesis and citations.
+Проводит многошаговое веб-исследование со синтезом источников и цитатами.
 
 ## agent.md
 

@@ -1,18 +1,18 @@
 # Message Batches API - Python
 
-The Batches API (`POST /v1/messages/batches`) processes Messages API requests asynchronously at 50% of standard prices.
+Batches API (`POST /v1/messages/batches`) обрабатывает запросы Messages API асинхронно по 50% стандартных цен.
 
-## Key Facts
+## Ключевые факты
 
-- Up to 100,000 requests or 256 MB per batch
-- Most batches complete within 1 hour; maximum 24 hours
-- Results available for 29 days after creation
-- 50% cost reduction on all token usage
-- Most Messages API features supported (vision, tools, caching, etc.); a batch request can't set `stream`, `speed`, `fallbacks` or `max_tokens: 0`, or use async tools (the wait tool, or `status` on a `tool_result`)
+- До 100 000 запросов или 256 МБ на один batch
+- Большинство batch завершаются в течение 1 часа; максимум 24 часа
+- Результаты доступны 29 дней после создания
+- Снижение стоимости на 50% за всё использование токенов
+- Большинство возможностей Messages API поддерживаются (vision, tools, caching и т.д.); batch-запрос не может задать `stream`, `speed`, `fallbacks` или `max_tokens: 0`, а также использовать async-инструменты (инструмент wait или `status` на `tool_result`)
 
 ---
 
-## Create a Batch
+## Создать Batch
 
 ```python
 import anthropic
@@ -48,7 +48,7 @@ print(f"Status: {message_batch.processing_status}")
 
 ---
 
-## Poll for Completion
+## Опрашивать до завершения
 
 ```python
 import time
@@ -67,9 +67,9 @@ print(f"Errored: {batch.request_counts.errored}")
 
 ---
 
-## Retrieve Results
+## Получить результаты
 
-> **Note:** Examples below use `match/case` syntax, requiring Python 3.10+. For earlier versions, use `if/elif` chains instead.
+> **Примечание:** примеры ниже используют синтаксис `match/case`, нужен Python 3.10+. Для более ранних версий используйте цепочки `if/elif`.
 
 ```python
 for result in client.messages.batches.results(message_batch.id):
@@ -92,7 +92,7 @@ for result in client.messages.batches.results(message_batch.id):
 
 ---
 
-## Cancel a Batch
+## Отменить Batch
 
 ```python
 cancelled = client.messages.batches.cancel(message_batch.id)
@@ -101,20 +101,20 @@ print(f"Status: {cancelled.processing_status}")  # "canceling"
 
 ---
 
-## List Batches (auto-pagination)
+## Список Batch (автопагинация)
 
-Iterating the return value of any `list()` call auto-paginates across all pages - do not index into `.data` if you want the full set:
+Итерация по возвращаемому значению любого вызова `list()` автоматически проходит все страницы: не индексируйте `.data`, если нужен полный набор:
 
 ```python
 for batch in client.messages.batches.list(limit=20):
     print(batch.id, batch.processing_status)
 ```
 
-For manual control, use `first_page.has_next_page()` / `first_page.get_next_page()` / `first_page.next_page_info()`; `first_page.data` holds the current page's items and `first_page.last_id` is the cursor.
+Для ручного управления используйте `first_page.has_next_page()` / `first_page.get_next_page()` / `first_page.next_page_info()`; `first_page.data` содержит элементы текущей страницы, а `first_page.last_id` это курсор.
 
 ---
 
-## Batch with Prompt Caching
+## Batch с Prompt Caching
 
 ```python
 shared_system = [
@@ -144,7 +144,7 @@ message_batch = client.messages.batches.create(
 
 ---
 
-## Full End-to-End Example
+## Полный сквозной пример
 
 ```python
 import anthropic

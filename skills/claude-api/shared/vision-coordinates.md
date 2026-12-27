@@ -1,15 +1,15 @@
-# Image Coordinates and Resizing
+# Координаты изображений и изменение размера
 
-Read this when code uses pixel coordinates Claude returns (bounding boxes, click points, UI elements), or needs the size Claude processes an image at.
+Читайте это, когда код использует пиксельные координаты, которые возвращает Claude (bounding boxes, точки клика, элементы UI), или нужна величина, в которой Claude обрабатывает изображение.
 
-Coordinates are pixel positions in the image Claude processes: your image after any resize, with the origin at the top left. An image within the model's limits is not resized, so coordinates match it directly. A larger one is downscaled first, so its coordinates need converting back.
+Координаты это пиксельные позиции в изображении, которое обрабатывает Claude: ваше изображение после любого изменения размера, с началом координат в левом верхнем углу. Изображение в пределах лимитов модели не изменяется, поэтому координаты совпадают с ним напрямую. Более крупное сначала уменьшается, поэтому его координаты нужно конвертировать обратно.
 
-| Tier | Models | Max long edge | Max visual tokens |
+| Уровень | Модели | Макс. длинная сторона | Макс. visual tokens |
 |---|---|---|---|
-| High-resolution | Claude 4.7 and later models | 2576 px | 4784 |
-| Standard | All other models | 1568 px | 1568 |
+| Высокое разрешение | Claude 4.7 и более новые модели | 2576 px | 4784 |
+| Стандартный | Все остальные модели | 1568 px | 1568 |
 
-An image costs `ceil(width / 28) * ceil(height / 28)` visual tokens. Claude resizes to the largest aspect-preserving size that fits both limits, and for most photos and screenshots the token limit decides, not the edge. So compute the size rather than scaling to the edge limit: on the standard tier a 1920x1080 screenshot becomes 1456x819, not 1568x882, and a 1075x1520 scan becomes 924x1307 though both sides are under 1568.
+Изображение стоит `ceil(width / 28) * ceil(height / 28)` visual tokens. Claude изменяет размер до наибольшего размера с сохранением пропорций, который укладывается в оба лимита, и для большинства фото и скриншотов решает лимит токенов, а не сторона. Поэтому вычисляйте размер, а не масштабируйте к лимиту стороны: на стандартном уровне скриншот 1920x1080 становится 1456x819, а не 1568x882, а скан 1075x1520 становится 924x1307, хотя обе стороны ниже 1568.
 
 ```python
 import math
@@ -36,12 +36,12 @@ def resized_size(width, height, max_edge, max_tokens):
     return lo, max(round(lo / aspect), 1)
 ```
 
-- **Resize before sending (most reliable).** Send the image at the size `resized_size` returns, then use the coordinates as they are on that resized image. To mark the original, scale them as in the next bullet.
-- **Or rescale what comes back.** Clamp x and y to the resized width and height, then compute `x_original = x * original_width / resized_width`, and the same for y. Use the limits of the model you called: the wrong tier silently shifts every coordinate.
-- **Padding.** Claude pads every image up to a multiple of 28 on the bottom and right. The origin doesn't move; never divide by the padded size, and don't pad it yourself.
-- **Ask for pixels.** Request absolute pixel coordinates in the prompt. Claude does poorly with normalized ones such as 0 to 1000; normalize in your own code.
-- **Turn a silent resize into an error.** Set `"transformations": {"oversized_image": "error"}` on the image block, and an image that would be resized gets a 400 naming the size that fits.
-- **Computer use and browser use.** With `computer_toolset_20260801` or `browser_toolset_20260801`, a screenshot over the limits is rejected when returned as a `tool_result`, not resized. With earlier computer tool versions, it is downscaled like any other image. Either way, resize it first, then scale coordinates back to your screen.
-- **PDFs.** Pages are rasterized server-side at sizes you don't control, so coordinates can't be reliably mapped back. Rasterize pages to images yourself.
+- **Измените размер до отправки (самый надёжный путь).** Отправьте изображение в размере, который возвращает `resized_size`, затем используйте координаты как есть на этом изменённом изображении. Чтобы отметить оригинал, масштабируйте их как в следующем пункте.
+- **Или перемасштабируйте то, что пришло.** Ограничьте x и y шириной и высотой после изменения размера, затем вычислите `x_original = x * original_width / resized_width`, и то же для y. Используйте лимиты модели, которую вызвали: неверный уровень молча сдвигает каждую координату.
+- **Padding.** Claude дополняет каждое изображение снизу и справа до кратного 28. Начало координат не сдвигается; никогда не делите на дополненный размер и не дополняйте сами.
+- **Просите пиксели.** Запрашивайте абсолютные пиксельные координаты в промпте. Claude плохо работает с нормализованными, такими как 0 до 1000; нормализуйте в своём коде.
+- **Превратите тихое изменение размера в ошибку.** Задайте `"transformations": {"oversized_image": "error"}` на блоке изображения, и изображение, которое было бы изменено, получит 400 с указанием размера, который помещается.
+- **Computer use и browser use.** С `computer_toolset_20260801` или `browser_toolset_20260801` скриншот сверх лимитов отвергается, когда возвращается как `tool_result`, а не изменяется. С более ранними версиями computer tool он уменьшается как любое другое изображение. В любом случае сначала измените размер, затем масштабируйте координаты обратно к вашему экрану.
+- **PDF.** Страницы растеризуются на сервере в размерах, которые вы не контролируете, поэтому координаты нельзя надёжно отобразить обратно. Растеризуйте страницы в изображения сами.
 
-Full guide: `https://platform.claude.com/docs/en/build-with-claude/vision-coordinates.md`
+Полное руководство: `https://platform.claude.com/docs/en/build-with-claude/vision-coordinates.md`

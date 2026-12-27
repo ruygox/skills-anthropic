@@ -1,34 +1,34 @@
-# HTTP Error Codes Reference
+# Справочник HTTP-кодов ошибок
 
-This file documents HTTP error codes returned by the Claude API, their common causes, and how to handle them. For language-specific error handling examples, see the `python/` or `typescript/` folders.
+Этот файл документирует HTTP-коды ошибок, которые возвращает Claude API, их частые причины и как их обрабатывать. Для примеров обработки ошибок, специфичных для языка, см. папки `python/` или `typescript/`.
 
-## Error Code Summary
+## Сводка кодов ошибок
 
-| Code | Error Type              | Retryable | Common Cause                         |
+| Код | Тип ошибки | Повторяемая | Частая причина |
 | ---- | ----------------------- | --------- | ------------------------------------ |
-| 400  | `invalid_request_error` | No        | Invalid request format or parameters |
-| 401  | `authentication_error`  | No        | Invalid or missing API key           |
-| 402  | `billing_error`         | No        | Billing or payment problem           |
-| 403  | `permission_error`      | No        | Not allowed for this credential      |
-| 404  | `not_found_error`       | No        | Unknown endpoint, or model not found or not available to your org |
-| 413  | `request_too_large`     | No        | Request exceeds size limits          |
-| 429  | `rate_limit_error`      | Yes, except a spend-cap 429 | Too many requests, or a monthly spend cap |
-| 500  | `api_error`             | Yes       | Anthropic service issue              |
-| 529  | `overloaded_error`      | Yes       | API is temporarily overloaded        |
+| 400 | `invalid_request_error` | No | Неверный формат запроса или параметры |
+| 401 | `authentication_error` | No | Неверный или отсутствующий API key |
+| 402 | `billing_error` | No | Проблема биллинга или оплаты |
+| 403 | `permission_error` | No | Не разрешено для этих учётных данных |
+| 404 | `not_found_error` | No | Неизвестный endpoint, или модель не найдена или недоступна вашей org |
+| 413 | `request_too_large` | No | Запрос превышает лимиты размера |
+| 429 | `rate_limit_error` | Yes, кроме 429 потолка расхода | Слишком много запросов, или месячный потолок расхода |
+| 500 | `api_error` | Yes | Проблема сервиса Anthropic |
+| 529 | `overloaded_error` | Yes | API временно перегружен |
 
-## Detailed Error Information
+## Подробная информация об ошибках
 
 ### 400 Bad Request
 
-**Causes:**
+**Причины:**
 
-- Malformed JSON in request body
-- Missing required parameters (`model`, `max_tokens`, `messages`)
-- Invalid parameter types (e.g., string where integer expected)
-- Empty messages array
-- An `anthropic-beta` value that does not exist or is not enabled for your organization. Both cases return the same message: ``Unexpected value(s) `<value>` for the `anthropic-beta` header.``
+- Некорректный JSON в теле запроса
+- Отсутствуют обязательные параметры (`model`, `max_tokens`, `messages`)
+- Неверные типы параметров (например строка, где ожидается целое)
+- Пустой массив messages
+- Значение `anthropic-beta`, которое не существует или не включено для вашей организации. Оба случая возвращают одно и то же сообщение: ``Unexpected value(s) `<value>` for the `anthropic-beta` header.``
 
-**Example error:**
+**Пример ошибки:**
 
 ```json
 {
@@ -41,97 +41,97 @@ This file documents HTTP error codes returned by the Claude API, their common ca
 }
 ```
 
-**Fix:** Validate request structure before sending. Check that:
+**Исправление:** валидируйте структуру запроса до отправки. Проверьте, что:
 
-- `model` is a valid model ID
-- `max_tokens` is a positive integer
-- `messages` array is non-empty
+- `model` это валидный ID модели
+- `max_tokens` положительное целое
+- массив `messages` непустой
 
 ---
 
 ### 401 Unauthorized
 
-**Causes:**
+**Причины:**
 
-- Missing `x-api-key` or `Authorization` header. With no credential, the Python and TypeScript SDKs fail before sending, so there is no 401 to catch
-- Invalid API key format
-- Revoked or deleted API key
-- A proxy or gateway that reads only `X-Api-Key`: SDK and `ant` releases that send API version `2026-10-21` by default send the key as `Authorization: Bearer` (Microsoft Foundry clients don't). Change the gateway to read `Authorization`, or if you can't, see `shared/api-version-migration.md`, change 5
-- OAuth bearer token sent via `x-api-key` instead of `Authorization: Bearer`
-- Both `ANTHROPIC_API_KEY` and `ANTHROPIC_AUTH_TOKEN` set - the API key wins over the token (some older SDK majors send both headers), so a stale key fails even when the token is valid; unset the one you don't mean to use
+- Отсутствует заголовок `x-api-key` или `Authorization`. Без учётных данных Python и TypeScript SDK падают до отправки, поэтому нет 401, который можно поймать
+- Неверный формат API key
+- Отозванный или удалённый API key
+- Прокси или шлюз, который читает только `X-Api-Key`: релизы SDK и `ant`, которые по умолчанию отправляют версию API `2026-10-21`, отправляют ключ как `Authorization: Bearer` (клиенты Microsoft Foundry нет). Измените шлюз, чтобы читал `Authorization`, или если нельзя, см. `shared/api-version-migration.md`, изменение 5
+- OAuth bearer token, отправленный через `x-api-key` вместо `Authorization: Bearer`
+- Заданы и `ANTHROPIC_API_KEY`, и `ANTHROPIC_AUTH_TOKEN`: API key побеждает token (некоторые более старые major SDK отправляют оба заголовка), поэтому устаревший ключ не проходит, даже когда token валиден; снимите тот, который не собираетесь использовать
 
-**Fix:** Set `ANTHROPIC_API_KEY`, or run `ant auth login` and leave the client constructor empty. For raw HTTP with an OAuth token, use `Authorization: Bearer <token>` (not `x-api-key:`); if it still answers 401, see `shared/anthropic-cli.md`.
+**Исправление:** задайте `ANTHROPIC_API_KEY` или выполните `ant auth login` и оставьте конструктор клиента пустым. Для сырого HTTP с OAuth token используйте `Authorization: Bearer <token>` (не `x-api-key:`); если всё ещё отвечает 401, см. `shared/anthropic-cli.md`.
 
 ---
 
 ### 403 Forbidden
 
-**Causes:**
+**Причины:**
 
-- The credential's organization or workspace is not allowed to perform this operation.
-- The request was blocked by an access requirement, such as a region restriction or identity verification, for a model your organization can otherwise use. The message says what to do.
-- Rarely, the model server denies a request that passed the API's access check. The message is `Access to this model requires an access grant your request does not have.`
+- Организация или workspace учётных данных не имеют права выполнять эту операцию.
+- Запрос был заблокирован требованием доступа, например ограничением региона или проверкой личности, для модели, которую ваша организация иначе может использовать. Сообщение говорит, что делать.
+- Редко сервер модели отказывает запросу, который прошёл проверку доступа API. Сообщение: `Access to this model requires an access grant your request does not have.`
 
-A model your organization cannot use is normally a 404, not a 403 (see below). A beta header your organization is not enabled for is a 400.
+Модель, которую ваша организация не может использовать, обычно это 404, не 403 (см. ниже). Beta-заголовок, для которого ваша организация не включена, это 400.
 
-**Fix:** Check your organization's access and workspace settings in the Console.
+**Исправление:** проверьте доступ организации и настройки workspace в Console.
 
 ---
 
 ### 404 Not Found
 
-**Causes:**
+**Причины:**
 
-- Typo in model ID (e.g., `claude-sonnet-4.6` instead of `claude-sonnet-4-6`)
-- Using a retired model ID (see `shared/models.md`)
-- A model ID that exists but is not available to your organization
-- Invalid API endpoint
+- Опечатка в ID модели (например `claude-sonnet-4.6` вместо `claude-sonnet-4-6`)
+- Использование снятого ID модели (см. `shared/models.md`)
+- ID модели, который существует, но недоступен вашей организации
+- Неверный endpoint API
 
-A model that does not exist and a model your organization cannot use return the same response, `not_found_error` with a message that starts with `model: <id>`. The API does not reveal whether a model exists to callers who cannot use it.
+Модель, которой не существует, и модель, которую ваша организация не может использовать, возвращают один и тот же ответ: `not_found_error` с сообщением, начинающимся с `model: <id>`. API не раскрывает, существует ли модель, вызывающим, которые не могут её использовать.
 
-**Fix:** Use exact model IDs from the models documentation. You can use aliases (e.g., `claude-opus-5-6`). To see which models your organization can use, call `GET /v1/models`.
+**Исправление:** используйте точные ID моделей из документации по моделям. Можно использовать алиасы (например `claude-opus-5-6`). Чтобы увидеть, какие модели может использовать ваша организация, вызовите `GET /v1/models`.
 
 ---
 
 ### 413 Request Too Large
 
-**Causes:**
+**Причины:**
 
-- Request body exceeds maximum size
-- Image data too large
+- Тело запроса превышает максимальный размер
+- Данные изображения слишком большие
 
-**Fix:** Reduce input size - truncate conversation history, compress/resize images, or split large documents into chunks.
+**Исправление:** уменьшите размер ввода: обрежьте историю разговора, сожмите/измените размер изображений или разбейте большие документы на куски.
 
-Input over the model's context window is a different error: 400 `invalid_request_error` (`prompt is too long`).
+Ввод сверх окна контекста модели это другая ошибка: 400 `invalid_request_error` (`prompt is too long`).
 
 ---
 
 ### 400 Validation Errors
 
-Some 400 errors are specifically related to parameter validation:
+Некоторые ошибки 400 специально связаны с валидацией параметров:
 
-- `max_tokens` exceeds model's limit
-- On API version `2023-06-01`: an invalid `temperature` value (must be 0.0-1.0)
-- On API version `2026-10-21`: any `temperature`, `top_p` or `top_k` (every model), a `document` block directly in an `assistant` message, or a `text` block with non-empty `citations` in a `user` message - see `shared/api-version-migration.md`
-- `budget_tokens` >= `max_tokens` in extended thinking
-- Invalid tool definition schema
+- `max_tokens` превышает лимит модели
+- На версии API `2023-06-01`: неверное значение `temperature` (должно быть 0.0-1.0)
+- На версии API `2026-10-21`: любой `temperature`, `top_p` или `top_k` (любая модель), блок `document` непосредственно в сообщении `assistant`, или блок `text` с непустыми `citations` в сообщении `user`: см. `shared/api-version-migration.md`
+- `budget_tokens` >= `max_tokens` в extended thinking
+- Неверная схема определения инструмента
 
-**Model-specific 400s on Claude Opus 5.6 / Claude Sonnet 5.6 / Claude Opus 5.5 / Claude Opus 5 / Fable 5/5.1/5.2 / Opus 4.8 / 4.7:**
+**400, специфичные для моделей Claude Opus 5.6 / Claude Sonnet 5.6 / Claude Opus 5.5 / Claude Opus 5 / Fable 5/5.1/5.2 / Opus 4.8 / 4.7:**
 
-- `temperature`, `top_p`, `top_k` are removed - sending any of them returns 400 (Claude Sonnet 5.6 can accept a default value before API version `2026-10-21`). Delete the parameter; see `shared/model-migration.md` -> Per-SDK Syntax Reference.
-- `thinking: {type: "enabled", budget_tokens: N}` is removed - sending it returns 400. Use `thinking: {type: "adaptive"}` instead.
-- **Claude Opus 5:** `thinking: {type: "disabled"}` returns 400 when `effort` is `xhigh` or `max` - it is accepted at `high` or below. Thinking is on by default, so omitting the param runs adaptive rather than disabling it.
-- **Fable 5/5.1/5.2, Mythos 5/5.1/5.2:** an explicit `thinking: {type: "disabled"}` returns 400 at any effort (it is accepted on Opus 4.8/4.7). Omit the `thinking` param entirely instead.
-- **Fable 5/5.1/5.2, Mythos 5/5.1/5.2:** if the organization or workspace is set to zero data retention (ZDR) - or any retention below the required 30 days - then **all** requests to these models return `400 invalid_request_error` ("In order to access this model, your organization or workspace must have data retention enabled."), even with a perfectly valid payload; ZDR only if expressly authorized by Anthropic. Check the retention configuration before debugging the request body.
-- **Claude Opus 5.6:** the same 400, unless Anthropic has authorized the organization to use this model with ZDR. On a cloud platform, 30-day retention may need turning on. Claude Opus 5.5 and Claude Sonnet 5.6 have no such requirement.
-- **Claude Opus 5.6 / Claude Sonnet 5.6:** the `thinking` and `computer_20251124` 400s in the next bullet apply (on Amazon Bedrock too), and `thinking: {type: "between_tools"}` is a 400 too. So is `speed: "fast"` (unless the Fast Mode page lists it for the platform), and so is a structured-output or strict-tool schema with a keyword that isn't part of JSON Schema, such as `nullable`. Output that never matches its schema is a 200 with `stop_reason: "schema_enforcement_failed"`, but a 400 on Amazon Bedrock (`shared/tool-use-concepts.md` -> When output doesn't match the schema).
-- **Claude Opus 5.5:** `thinking: {type: "disabled"}` or `{type: "enabled", budget_tokens: N}` returns 400 `"thinking.type.disabled" is not supported for this model. ...` (`"thinking.type.enabled"` for the budget form) at every effort level - omit `thinking` and lower `output_config.effort` instead. On the Claude API, a `tools` entry of type `computer_20251124` returns 400 `'claude-opus-5-5' does not support tool types: computer_20251124.` followed by `Did you mean one of` and the accepted types - declare `{type: "computer_toolset_20260801"}` instead (no beta header, no `name` / display size). See `shared/model-migration.md` -> Migrating to Claude Opus 5.5.
-- **Claude Haiku 5.5:** `thinking: {type: "enabled", budget_tokens: N}`, a non-default `temperature` / `top_p` (and any `top_k`; on API version `2026-10-21`, any value of any of the three), and an assistant prefill each return 400 (Claude Haiku 4.5 accepts `budget_tokens` and prefill on every API version, and the sampling parameters only on `2023-06-01`); a `fallbacks` list returns 400 (no server-side fallback); `thinking: {type: "disabled"}` returns 400 when `effort` is `xhigh` or `max` - it is accepted at `high` or below - and a per-message effort change with thinking off returns 400; on the Claude API and Google Cloud a `tools` entry of type `computer_20250124` returns 400 - send `computer_toolset_20260801`. See `shared/model-migration.md` -> Migrating to Claude Haiku 5.5.
-- **Claude Fable 5.2 / Claude Mythos 5.2 / Claude Fable 5.1 / Claude Mythos 5.1 / Claude Opus 5.6 / Claude Opus 5.5 / Claude Sonnet 5.6 / Claude Sonnet 5.5:** `tool_choice: {type: "any"}` or `{type: "tool", name: ...}` returns 400 `tool_choice: type "tool" and "any" are not supported for this model.` - also on `count_tokens` and Batches. Use `{type: "auto"}` plus a prompt instruction (`strict: true` for schema-valid arguments), or structured outputs.
-- **Claude Sonnet 5.5:** `thinking: {type: "disabled"}` returns 400 `To turn thinking off on this model, send "thinking": {"type": "between_tools"} instead of {"type": "disabled"}. The model does not think before responding. The short updates it writes between tool calls come back as thinking blocks.` - send `{type: "between_tools"}` to turn thinking off, or leave thinking on at a lower effort. `between_tools` has its own 400s: at effort `xhigh` / `max` (`output_config.effort 'xhigh' is not supported when thinking is disabled on this model. Use effort 'high' or below, or enable thinking.`), with `display`, `budget_tokens`, or `block_binding` beside it, on a per-message effort change (`messages.N: output_config.effort 'low' differs from the 'high' in effect before it; ...`), and on any other model (`"thinking.type.between_tools" is not supported for this model.`). On the Claude API and Google Cloud a `computer_20251124` tool returns 400 `'claude-sonnet-5-5' does not support tool types: computer_20251124.` - declare `{type: "computer_toolset_20260801"}` (Amazon Bedrock still accepts the earlier tool). An advisor tool `model` of Claude Opus 4.8, Claude Opus 4.7, Claude Opus 4.6, Claude Sonnet 5, or Sonnet 4.6 returns 400 with a Claude Sonnet 5.5 executor. The history-editing check in the next bullet also applies to Claude Sonnet 5.5 thinking blocks (with `prefix_mismatch_behavior` unset, a request that fails it might or might not get the 400), and `block_binding` is accepted only with thinking on. See `shared/model-migration.md` -> Migrating to Claude Sonnet 5.5.
-- **Claude Fable 5.2 / Claude Mythos 5.2 / Claude Fable 5.1 / Claude Mythos 5.1 / Claude Opus 5.6 / Claude Sonnet 5.6 / Claude Opus 5.5 - preserved thinking / history-editing check (every account on Claude Fable 5.2, Claude Mythos 5.2, Claude Opus 5.6 and Claude Sonnet 5.6, and on Claude Mythos 5.1 on the Claude API, Vertex and Foundry; on the others, always when `prefix_mismatch_behavior` is `"error"`, and possibly when it is unset (on Bedrock and Vertex, that possible 400 applies to accounts and projects that first used Claude there on or after August 31, 2026; earlier ones might or might not get it)):** ``messages.N.content.M: Invalid `signature` in `thinking` block. The block is bound to a different conversation. Remove the block, or set `thinking.block_binding.prefix_mismatch_behavior` to "drop_block".`` (plus a sentence naming the beta header when it wasn't sent, and optionally one naming the first message that changed) means the system prompt, tool list, or an earlier message changed since that thinking block was produced. Account age doesn't rule this out, and the fix is the same work on every account. Retrying the same body never clears it; `count_tokens` can return the same 400. (In the Message Batches API the *unset* default drops the failing blocks or, on some models, can let them through, instead of failing the item - a Batches item fails as `errored` only with `prefix_mismatch_behavior: "error"` set.) Strip the named block and every thinking block after it (every thinking block, if the history holds `role: "system"` messages or two same-role messages in a row) and retry once, or resend with `thinking.block_binding.prefix_mismatch_behavior: "drop_block"` under beta `thinking-binding-controls-2026-08-01` (the beta is available on the Claude API, Claude Platform on AWS, Bedrock, and Vertex; Foundry unconfirmed - `shared/platform-availability.md`; without the header that field is a 400 ending `block_binding: Extra inputs are not permitted`); then fix the harness so it stops editing history (see `shared/model-migration.md` -> Migrating to Claude Fable 5.1 from Claude Fable 5). The same leading clause with *no* "bound to a different conversation" sentence is a tampered signature - always a 400, regardless of the setting.
+- `temperature`, `top_p`, `top_k` убраны: отправка любого из них возвращает 400 (Claude Sonnet 5.6 может принять значение по умолчанию до версии API `2026-10-21`). Удалите параметр; см. `shared/model-migration.md` -> Per-SDK Syntax Reference.
+- `thinking: {type: "enabled", budget_tokens: N}` убран: отправка возвращает 400. Используйте вместо этого `thinking: {type: "adaptive"}`.
+- **Claude Opus 5:** `thinking: {type: "disabled"}` возвращает 400, когда `effort` это `xhigh` или `max`: он принимается при `high` или ниже. Thinking включено по умолчанию, поэтому опущение параметра запускает adaptive, а не отключает его.
+- **Fable 5/5.1/5.2, Mythos 5/5.1/5.2:** явный `thinking: {type: "disabled"}` возвращает 400 при любом effort (он принимается на Opus 4.8/4.7). Вместо этого полностью опустите параметр `thinking`.
+- **Fable 5/5.1/5.2, Mythos 5/5.1/5.2:** если организация или workspace настроены на zero data retention (ZDR) или любое хранение ниже требуемых 30 дней, то **все** запросы к этим моделям возвращают `400 invalid_request_error` («In order to access this model, your organization or workspace must have data retention enabled.»), даже с совершенно валидным payload; ZDR только если явно разрешено Anthropic. Проверьте конфигурацию хранения, прежде чем отлаживать тело запроса.
+- **Claude Opus 5.6:** тот же 400, если Anthropic не авторизовал организацию использовать эту модель с ZDR. На облачной платформе 30-дневное хранение может потребовать включения. У Claude Opus 5.5 и Claude Sonnet 5.6 такого требования нет.
+- **Claude Opus 5.6 / Claude Sonnet 5.6:** применяются 400 про `thinking` и `computer_20251124` из следующего пункта (также на Amazon Bedrock), и `thinking: {type: "between_tools"}` тоже 400. Так же и `speed: "fast"` (если страница Fast Mode не перечисляет его для платформы), и так же схема structured-output или strict-tool с ключевым словом, которое не часть JSON Schema, например `nullable`. Вывод, который никогда не соответствует схеме, это 200 с `stop_reason: "schema_enforcement_failed"`, но 400 на Amazon Bedrock (`shared/tool-use-concepts.md` -> When output doesn't match the schema).
+- **Claude Opus 5.5:** `thinking: {type: "disabled"}` или `{type: "enabled", budget_tokens: N}` возвращает 400 `"thinking.type.disabled" is not supported for this model. ...` (`"thinking.type.enabled"` для формы с budget) на каждом уровне effort: опустите `thinking` и понизьте `output_config.effort` вместо этого. На Claude API запись `tools` типа `computer_20251124` возвращает 400 `'claude-opus-5-5' does not support tool types: computer_20251124.` и затем `Did you mean one of` и принятые типы: объявите вместо этого `{type: "computer_toolset_20260801"}` (без beta-заголовка, без `name` / размера отображения). См. `shared/model-migration.md` -> Migrating to Claude Opus 5.5.
+- **Claude Haiku 5.5:** `thinking: {type: "enabled", budget_tokens: N}`, не-default `temperature` / `top_p` (и любой `top_k`; на версии API `2026-10-21` любое значение любого из трёх), и assistant prefill каждый возвращают 400 (Claude Haiku 4.5 принимает `budget_tokens` и prefill на каждой версии API, а параметры sampling только на `2023-06-01`); список `fallbacks` возвращает 400 (нет server-side fallback); `thinking: {type: "disabled"}` возвращает 400, когда `effort` это `xhigh` или `max`: он принимается при `high` или ниже, и смена effort на сообщение при выключенном thinking возвращает 400; на Claude API и Google Cloud запись `tools` типа `computer_20250124` возвращает 400: отправьте `computer_toolset_20260801`. См. `shared/model-migration.md` -> Migrating to Claude Haiku 5.5.
+- **Claude Fable 5.2 / Claude Mythos 5.2 / Claude Fable 5.1 / Claude Mythos 5.1 / Claude Opus 5.6 / Claude Opus 5.5 / Claude Sonnet 5.6 / Claude Sonnet 5.5:** `tool_choice: {type: "any"}` или `{type: "tool", name: ...}` возвращает 400 `tool_choice: type "tool" and "any" are not supported for this model.`: также на `count_tokens` и Batches. Используйте `{type: "auto"}` плюс инструкцию в промпте (`strict: true` для аргументов, валидных по схеме) или structured outputs.
+- **Claude Sonnet 5.5:** `thinking: {type: "disabled"}` возвращает 400 `To turn thinking off on this model, send "thinking": {"type": "between_tools"} instead of {"type": "disabled"}. The model does not think before responding. The short updates it writes between tool calls come back as thinking blocks.`: отправьте `{type: "between_tools"}`, чтобы выключить thinking, или оставьте thinking включённым при более низком effort. У `between_tools` свои 400: при effort `xhigh` / `max` (`output_config.effort 'xhigh' is not supported when thinking is disabled on this model. Use effort 'high' or below, or enable thinking.`), с `display`, `budget_tokens` или `block_binding` рядом, при смене effort на сообщение (`messages.N: output_config.effort 'low' differs from the 'high' in effect before it; ...`), и на любой другой модели (`"thinking.type.between_tools" is not supported for this model.`). На Claude API и Google Cloud инструмент `computer_20251124` возвращает 400 `'claude-sonnet-5-5' does not support tool types: computer_20251124.`: объявите `{type: "computer_toolset_20260801"}` (Amazon Bedrock всё ещё принимает более ранний инструмент). Advisor tool `model` из Claude Opus 4.8, Claude Opus 4.7, Claude Opus 4.6, Claude Sonnet 5 или Sonnet 4.6 возвращает 400 с исполнителем Claude Sonnet 5.5. Проверка history-editing из следующего пункта также применяется к thinking-блокам Claude Sonnet 5.5 (при незаданном `prefix_mismatch_behavior` запрос, который её не проходит, может получить 400 или нет), и `block_binding` принимается только при thinking on. См. `shared/model-migration.md` -> Migrating to Claude Sonnet 5.5.
+- **Claude Fable 5.2 / Claude Mythos 5.2 / Claude Fable 5.1 / Claude Mythos 5.1 / Claude Opus 5.6 / Claude Sonnet 5.6 / Claude Opus 5.5: проверка preserved thinking / history-editing (каждый аккаунт на Claude Fable 5.2, Claude Mythos 5.2, Claude Opus 5.6 и Claude Sonnet 5.6, и на Claude Mythos 5.1 на Claude API, Vertex и Foundry; на остальных всегда, когда `prefix_mismatch_behavior` равен `"error"`, и возможно, когда он не задан (на Bedrock и Vertex этот возможный 400 применяется к аккаунтам и проектам, которые впервые использовали Claude там 31 августа 2026 или позже; более ранние могут получить его или нет)):** ``messages.N.content.M: Invalid `signature` in `thinking` block. The block is bound to a different conversation. Remove the block, or set `thinking.block_binding.prefix_mismatch_behavior` to "drop_block".`` (плюс предложение, называющее beta-заголовок, когда он не был отправлен, и необязательно одно, называющее первое сообщение, которое изменилось) означает, что system prompt, список инструментов или более раннее сообщение изменились с тех пор, как этот thinking-блок был произведён. Возраст аккаунта этого не исключает, и исправление это та же работа на каждом аккаунте. Повтор того же тела никогда его не снимает; `count_tokens` может вернуть тот же 400. (В Message Batches API *незаданное* умолчание отбрасывает падающие блоки или, на некоторых моделях, может их пропустить, вместо провала элемента: элемент Batches падает как `errored` только с заданным `prefix_mismatch_behavior: "error"`.) Снимите названный блок и каждый thinking-блок после него (каждый thinking-блок, если история держит сообщения `role: "system"` или два сообщения одной роли подряд) и повторите один раз, или снова отправьте с `thinking.block_binding.prefix_mismatch_behavior: "drop_block"` под beta `thinking-binding-controls-2026-08-01` (beta доступна на Claude API, Claude Platform on AWS, Bedrock и Vertex; Foundry unconfirmed: `shared/platform-availability.md`; без заголовка это поле это 400, заканчивающееся `block_binding: Extra inputs are not permitted`); затем исправьте harness, чтобы он перестал редактировать историю (см. `shared/model-migration.md` -> Migrating to Claude Fable 5.1 from Claude Fable 5). Тот же ведущий clause *без* предложения «bound to a different conversation» это подделанная signature: всегда 400, независимо от настройки.
 
-**Common mistake with extended thinking on older models (Opus 4.6 and earlier):**
+**Частая ошибка с extended thinking на более старых моделях (Opus 4.6 и ранее):**
 
 ```
 # Wrong: budget_tokens must be < max_tokens
@@ -145,73 +145,73 @@ thinking: budget_tokens=10000, max_tokens=16000
 
 ### 429 Rate Limited
 
-**Causes:**
+**Причины:**
 
-- Exceeded requests per minute (RPM)
-- Exceeded input tokens per minute (ITPM) or output tokens per minute (OTPM)
-- Reached the usage tier's monthly spend cap (no `retry-after` header, and retries fail until access resumes; on the Messages API, `error.details.error_code` is `enforced_spend_limit_reached`)
-- On Claude Opus 5.6 and Claude Sonnet 5.6, used up the organization's share of time to compile JSON output schemas (error code `schema_compilation_rate_limit_exceeded`; a 529 on Amazon Bedrock and Vertex AI) - retry later, or send fewer different schemas. On those two platforms, and with HIPAA readiness or a customer-managed encryption key, it is more likely even with one schema, so send more slowly
+- Превышены запросы в минуту (RPM)
+- Превышены входные токены в минуту (ITPM) или выходные токены в минуту (OTPM)
+- Достигнут месячный потолок расхода usage tier (нет заголовка `retry-after`, и повторы не проходят, пока доступ не возобновится; на Messages API `error.details.error_code` это `enforced_spend_limit_reached`)
+- На Claude Opus 5.6 и Claude Sonnet 5.6 израсходована доля организации во времени компиляции JSON-схем вывода (код ошибки `schema_compilation_rate_limit_exceeded`; 529 на Amazon Bedrock и Vertex AI): повторите позже или отправляйте меньше разных схем. На этих двух платформах, и с HIPAA readiness или customer-managed encryption key, это вероятнее даже с одной схемой, поэтому отправляйте медленнее
 
-**Headers to check:**
+**Заголовки для проверки:**
 
-- `retry-after`: Seconds to wait before retrying
-- `anthropic-ratelimit-*-limit`: Your limits
-- `anthropic-ratelimit-*-remaining`: Remaining quota
+- `retry-after`: секунды ожидания перед повтором
+- `anthropic-ratelimit-*-limit`: ваши лимиты
+- `anthropic-ratelimit-*-remaining`: оставшаяся квота
 
-**Fix:** The Anthropic SDKs automatically retry 429 and 5xx errors with exponential backoff (default: `max_retries=2`).
+**Исправление:** SDK Anthropic автоматически повторяют ошибки 429 и 5xx с exponential backoff (по умолчанию: `max_retries=2`).
 
 ---
 
 ### 500 Internal Server Error
 
-**Causes:**
+**Причины:**
 
-- Temporary Anthropic service issue
-- Bug in API processing
+- Временная проблема сервиса Anthropic
+- Баг в обработке API
 
-**Fix:** Retry with exponential backoff. If persistent, check [status.anthropic.com](https://status.anthropic.com).
+**Исправление:** повторите с exponential backoff. Если сохраняется, проверьте [status.anthropic.com](https://status.anthropic.com).
 
 ---
 
 ### 529 Overloaded
 
-**Causes:**
+**Причины:**
 
-- High API demand
-- Service capacity reached
+- Высокий спрос на API
+- Достигнута ёмкость сервиса
 
-**Fix:** Retry with exponential backoff. Consider using a different model (Haiku is often less loaded), spreading requests over time, or implementing request queuing.
+**Исправление:** повторите с exponential backoff. Рассмотрите другую модель (Haiku часто менее загружен), разнесение запросов во времени или очередь запросов.
 
 ---
 
-## Common Mistakes and Fixes
+## Частые ошибки и исправления
 
-| Mistake                         | Error            | Fix                                                     |
+| Ошибка | Код | Исправление |
 | ------------------------------- | ---------------- | ------------------------------------------------------- |
-| `temperature`/`top_p`/`top_k` on Claude Opus 5.6 / Claude Sonnet 5.6 / Claude Opus 5.5 / Claude Opus 5 / Fable 5/5.1/5.2 / Opus 4.8 / 4.7 | 400 | Remove the parameter (see `shared/model-migration.md`)  |
-| `budget_tokens` on Claude Opus 5.6 / Claude Sonnet 5.6 / Claude Opus 5.5 / Claude Opus 5 / Fable 5/5.1/5.2 / Opus 4.8 / 4.7 | 400  | Use `thinking: {type: "adaptive"}`                      |
-| `thinking: {type: "disabled"}` on Fable 5/5.1/5.2 | 400    | Omit the `thinking` param entirely (accepted on Opus 4.8/4.7) |
-| Org set to ZDR / retention below 30 days (Claude Opus 5.6 unless authorized, Fable 5/5.1/5.2, Mythos 5/5.1/5.2) | 400 on every request | The payload isn't the problem. Use a model without the requirement, such as `claude-opus-5-5`, unless the user chooses to turn retention on |
-| `thinking: {type: "disabled"}` or `budget_tokens` on Claude Opus 5.6 / Claude Sonnet 5.6 / Claude Opus 5.5 | 400 `"thinking.type.disabled" is not supported for this model` | Omit `thinking`; control depth with `output_config.effort` (default `medium`) |
-| `computer_20251124` tool on Claude Opus 5.6 / Claude Sonnet 5.6, or on Claude Opus 5.5 on the Claude API | 400 `does not support tool types: computer_20251124` | `{type: "computer_toolset_20260801"}` - no beta header, no `name` / display size; update the agent loop for member tool calls |
-| `computer_20251124` tool on Claude Fable 5.2 / Claude Mythos 5.2, anywhere except Amazon Bedrock | 400 `does not support tool types: computer_20251124` | `{type: "computer_toolset_20260801"}` - no beta header, no `name` / display size; update the agent loop for member tool calls |
-| `thinking: {type: "disabled"}` on Claude Sonnet 5.5 | 400 `To turn thinking off on this model, send "thinking": {"type": "between_tools"} ...` | `{type: "between_tools"}` at effort `high` or below (no other `thinking` field, no per-message effort change), or thinking on at a lower effort |
-| `budget_tokens`, non-default sampling parameters, or assistant prefill on Claude Haiku 5.5 (code carried over from Haiku 4.5) | 400 | `thinking: {type: "adaptive"}` + `output_config.effort`; remove the sampling parameters; end `messages` with a user turn and use structured outputs |
-| `thinking: {type: "between_tools"}` on any other model, or at `xhigh` / `max` | 400 | Send it only to Claude Sonnet 5.5 at effort `high` or below; otherwise omit `thinking` |
-| `tool_choice` `any` / `tool` on Claude Fable 5.2 / Claude Mythos 5.2 / Claude Fable 5.1 / Claude Mythos 5.1 / Claude Opus 5.6 / Claude Opus 5.5 / Claude Sonnet 5.6 / Claude Sonnet 5.5 | 400 | `{type: "auto"}` + name the tool in the prompt (`strict: true` for schema-valid args), or structured outputs |
-| Edited history replayed with thinking blocks (Claude Fable 5.2 / Claude Mythos 5.2 / Claude Opus 5.6 / Claude Sonnet 5.6 on every account; Claude Fable 5.1 / Claude Mythos 5.1 / Claude Opus 5.5 / Claude Sonnet 5.5 / Claude Haiku 5.5, preserved thinking) | 400 `Invalid signature in thinking block ... bound to a different conversation` | Stop editing history - keep the transcript append-only, using mid-conversation `role: "system"` / tool-change messages, turn-scoped `clear_at` reminders that are never deleted, server-side context editing, and summary-only compaction instead of edits; recover once by stripping the named block and every thinking block after it (every thinking block, if the history holds `role: "system"` messages or two same-role messages in a row; text and tool calls stay), or `prefix_mismatch_behavior: "drop_block"` (thinking on only - not with Claude Sonnet 5.5's `between_tools`) |
-| `thinking.block_binding` without `thinking-binding-controls-2026-08-01` | 400 `block_binding: Extra inputs are not permitted` | Send the beta header where the controls beta is offered (`shared/platform-availability.md`); elsewhere remove `block_binding` and use strip-and-retry |
-| `budget_tokens` >= `max_tokens` (older models) | 400 | Ensure `budget_tokens` < `max_tokens`                  |
-| Typo in model ID                | 404              | Use valid model ID like `claude-opus-5-6`               |
-| First message is `assistant`    | 400              | First message must be `user`                            |
-| API key in code                 | 401 (leaked key) | Use environment variable                                |
-| Custom retry needs              | 429/5xx          | SDK retries automatically; customize with `max_retries` |
+| `temperature`/`top_p`/`top_k` на Claude Opus 5.6 / Claude Sonnet 5.6 / Claude Opus 5.5 / Claude Opus 5 / Fable 5/5.1/5.2 / Opus 4.8 / 4.7 | 400 | Уберите параметр (см. `shared/model-migration.md`) |
+| `budget_tokens` на Claude Opus 5.6 / Claude Sonnet 5.6 / Claude Opus 5.5 / Claude Opus 5 / Fable 5/5.1/5.2 / Opus 4.8 / 4.7 | 400 | Используйте `thinking: {type: "adaptive"}` |
+| `thinking: {type: "disabled"}` на Fable 5/5.1/5.2 | 400 | Полностью опустите параметр `thinking` (принимается на Opus 4.8/4.7) |
+| Org на ZDR / хранение ниже 30 дней (Claude Opus 5.6, если не авторизовано, Fable 5/5.1/5.2, Mythos 5/5.1/5.2) | 400 на каждом запросе | Проблема не в payload. Используйте модель без этого требования, например `claude-opus-5-5`, если пользователь не выбирает включить хранение |
+| `thinking: {type: "disabled"}` или `budget_tokens` на Claude Opus 5.6 / Claude Sonnet 5.6 / Claude Opus 5.5 | 400 `"thinking.type.disabled" is not supported for this model` | Опустите `thinking`; управляйте глубиной через `output_config.effort` (по умолчанию `medium`) |
+| Инструмент `computer_20251124` на Claude Opus 5.6 / Claude Sonnet 5.6, или на Claude Opus 5.5 на Claude API | 400 `does not support tool types: computer_20251124` | `{type: "computer_toolset_20260801"}`: без beta-заголовка, без `name` / размера отображения; обновите цикл агента для вызовов member tools |
+| Инструмент `computer_20251124` на Claude Fable 5.2 / Claude Mythos 5.2, везде кроме Amazon Bedrock | 400 `does not support tool types: computer_20251124` | `{type: "computer_toolset_20260801"}`: без beta-заголовка, без `name` / размера отображения; обновите цикл агента для вызовов member tools |
+| `thinking: {type: "disabled"}` на Claude Sonnet 5.5 | 400 `To turn thinking off on this model, send "thinking": {"type": "between_tools"} ...` | `{type: "between_tools"}` при effort `high` или ниже (без другого поля `thinking`, без смены effort на сообщение), или thinking on при более низком effort |
+| `budget_tokens`, не-default параметры sampling или assistant prefill на Claude Haiku 5.5 (код, перенесённый с Haiku 4.5) | 400 | `thinking: {type: "adaptive"}` + `output_config.effort`; уберите параметры sampling; заканчивайте `messages` ходом user и используйте structured outputs |
+| `thinking: {type: "between_tools"}` на любой другой модели, или при `xhigh` / `max` | 400 | Отправляйте только Claude Sonnet 5.5 при effort `high` или ниже; иначе опустите `thinking` |
+| `tool_choice` `any` / `tool` на Claude Fable 5.2 / Claude Mythos 5.2 / Claude Fable 5.1 / Claude Mythos 5.1 / Claude Opus 5.6 / Claude Opus 5.5 / Claude Sonnet 5.6 / Claude Sonnet 5.5 | 400 | `{type: "auto"}` + назовите инструмент в промпте (`strict: true` для аргументов, валидных по схеме) или structured outputs |
+| Отредактированная история, replay с thinking-блоками (Claude Fable 5.2 / Claude Mythos 5.2 / Claude Opus 5.6 / Claude Sonnet 5.6 на каждом аккаунте; Claude Fable 5.1 / Claude Mythos 5.1 / Claude Opus 5.5 / Claude Sonnet 5.5 / Claude Haiku 5.5, preserved thinking) | 400 `Invalid signature in thinking block ... bound to a different conversation` | Перестаньте редактировать историю: держите транскрипт append-only, используя сообщения `role: "system"` / изменения инструментов посередине разговора, напоминания turn-scoped `clear_at`, которые никогда не удаляются, server-side context editing и compaction только сводкой вместо правок; восстановитесь один раз, сняв названный блок и каждый thinking-блок после него (каждый thinking-блок, если история держит сообщения `role: "system"` или два сообщения одной роли подряд; текст и вызовы инструментов остаются), или `prefix_mismatch_behavior: "drop_block"` (только thinking on: не с `between_tools` у Claude Sonnet 5.5) |
+| `thinking.block_binding` без `thinking-binding-controls-2026-08-01` | 400 `block_binding: Extra inputs are not permitted` | Отправьте beta-заголовок, где предлагается controls beta (`shared/platform-availability.md`); в других местах уберите `block_binding` и используйте strip-and-retry |
+| `budget_tokens` >= `max_tokens` (более старые модели) | 400 | Убедитесь, что `budget_tokens` < `max_tokens` |
+| Опечатка в ID модели | 404 | Используйте валидный ID модели вроде `claude-opus-5-6` |
+| Первое сообщение `assistant` | 400 | Первое сообщение должно быть `user` |
+| API key в коде | 401 (утёкший ключ) | Используйте переменную окружения |
+| Нужны свои повторы | 429/5xx | SDK повторяет автоматически; настройте через `max_retries` |
 
-## Typed Exceptions in SDKs
+## Типизированные исключения в SDK
 
-**Always use the SDK's typed exception classes** instead of checking error messages with string matching. Each HTTP status code maps to a specific exception class per SDK. For Rust, see `rust/claude-api/README.md` -> Error Handling.
+**Всегда используйте типизированные классы исключений SDK** вместо проверки сообщений об ошибках строковым совпадением. Каждый HTTP-статус отображается на конкретный класс исключения в каждом SDK. Для Rust см. `rust/claude-api/README.md` -> Error Handling.
 
-### Exception class names by language
+### Имена классов исключений по языкам
 
 | HTTP | Python (`anthropic.*`) / TypeScript (`Anthropic.*`) | Ruby (`Anthropic::Errors::*`) | Java (`com.anthropic.errors.*`) | C# | PHP (`Anthropic\Core\Exceptions\*`) |
 |---|---|---|---|---|---|
@@ -223,13 +223,13 @@ thinking: budget_tokens=10000, max_tokens=16000
 | 429 | `RateLimitError` | `RateLimitError` | `RateLimitException` | `AnthropicRateLimitException` | `RateLimitException` |
 | >=500 | `InternalServerError` | `InternalServerError` | `InternalServerException` | `Anthropic5xxException` | `InternalServerException` |
 | net | `APIConnectionError` | `APIConnectionError` | `AnthropicIoException` | `AnthropicIOException` | `APIConnectionException` |
-| base | `APIError` (both); `APIStatusError` (Python only) | `APIStatusError` / `APIError` | `AnthropicServiceException` | `AnthropicApiException` | `APIStatusException` / `APIException` |
+| base | `APIError` (оба); `APIStatusError` (только Python) | `APIStatusError` / `APIError` | `AnthropicServiceException` | `AnthropicApiException` | `APIStatusException` / `APIException` |
 
-The Ruby and PHP classes live in a dedicated errors namespace - write `Anthropic::Errors::RateLimitError` and `Anthropic\Core\Exceptions\RateLimitException` (not bare `Anthropic::RateLimitError`). All 4xx C# exceptions also inherit from `Anthropic4xxException`.
+Классы Ruby и PHP живут в отдельном пространстве имён errors: пишите `Anthropic::Errors::RateLimitError` и `Anthropic\Core\Exceptions\RateLimitException` (не голый `Anthropic::RateLimitError`). Все исключения 4xx в C# также наследуют от `Anthropic4xxException`.
 
-### Catch most-specific first, in a chain
+### Ловите самое специфичное первым, в цепочке
 
-Order `catch`/`except`/`rescue` clauses from the most specific subclass to the base class, with a separate clause for each category you handle differently - retryable (429, >=500, network) vs. non-retryable (4xx). The SDK defines a distinct class per status for exactly this reason; a single broad catch-all discards that information.
+Упорядочивайте clauses `catch`/`except`/`rescue` от самого специфичного подкласса к базовому классу, с отдельным clause для каждой категории, которую обрабатываете по-разному: повторяемые (429, >=500, сеть) vs неповторяемые (4xx). SDK определяет отдельный класс на статус именно по этой причине; один широкий catch-all теряет эту информацию.
 
 ```python
 try:
@@ -244,11 +244,11 @@ except anthropic.APIConnectionError as e:     # network failure before a respons
     ...
 ```
 
-The same chain shape applies in every SDK except Go and Rust: TypeScript `instanceof Anthropic.NotFoundError` -> `RateLimitError` -> `APIConnectionError` -> `APIError` (check `APIConnectionError` before `APIError` - in the TypeScript SDK it's a subclass of `APIError`, unlike Python where it's a sibling); Ruby `rescue Anthropic::Errors::NotFoundError` -> `...::RateLimitError` -> `...::APIStatusError`; Java `catch (NotFoundException) ... catch (RateLimitException) ... catch (AnthropicServiceException)`; C# `catch (AnthropicNotFoundException) ... catch (AnthropicRateLimitException) ... catch (AnthropicApiException)`; PHP `catch (NotFoundException) ... catch (RateLimitException) ... catch (APIStatusException)`.
+Та же форма цепочки применяется в каждом SDK, кроме Go и Rust: TypeScript `instanceof Anthropic.NotFoundError` -> `RateLimitError` -> `APIConnectionError` -> `APIError` (проверяйте `APIConnectionError` до `APIError`: в TypeScript SDK это подкласс `APIError`, в отличие от Python, где это sibling); Ruby `rescue Anthropic::Errors::NotFoundError` -> `...::RateLimitError` -> `...::APIStatusError`; Java `catch (NotFoundException) ... catch (RateLimitException) ... catch (AnthropicServiceException)`; C# `catch (AnthropicNotFoundException) ... catch (AnthropicRateLimitException) ... catch (AnthropicApiException)`; PHP `catch (NotFoundException) ... catch (RateLimitException) ... catch (APIStatusException)`.
 
-### Go - `errors.As` then branch on status
+### Go: `errors.As`, затем ветвление по статусу
 
-The Go SDK returns a single `*anthropic.Error` for all non-2xx responses. Unwrap it with `errors.As`, then branch on `StatusCode`:
+Go SDK возвращает один `*anthropic.Error` для всех ответов не-2xx. Распакуйте его через `errors.As`, затем ветвитесь по `StatusCode`:
 
 ```go
 _, err := client.Messages.New(ctx, params)
@@ -269,9 +269,9 @@ if err != nil {
 }
 ```
 
-### Error `.type` Field
+### Поле ошибки `.type`
 
-All `APIStatusError` subclasses now expose a `.type` property (Python: `.type`, TypeScript: `.type`, Java: `.errorType()`, Go: `.Type()`, Ruby: `.type`, PHP: `.type`) that returns the API error type string (e.g., `"invalid_request_error"`, `"authentication_error"`, `"rate_limit_error"`, `"overloaded_error"`). Use this to classify errors by type name instead of by status code. `"billing_error"` is a 402 and `"permission_error"` is a 403.
+Все подклассы `APIStatusError` теперь дают свойство `.type` (Python: `.type`, TypeScript: `.type`, Java: `.errorType()`, Go: `.Type()`, Ruby: `.type`, PHP: `.type`), которое возвращает строку типа ошибки API (например `"invalid_request_error"`, `"authentication_error"`, `"rate_limit_error"`, `"overloaded_error"`). Используйте это, чтобы классифицировать ошибки по имени типа, а не по статусу. `"billing_error"` это 402, и `"permission_error"` это 403.
 
 ```python
 except anthropic.APIStatusError as e:

@@ -15,11 +15,11 @@ message = stream.accumulated_message  # waits for the end of the stream
 puts message.usage.output_tokens      # final usage
 ```
 
-`client.messages.stream` is the way to stream: `client.messages.create(..., stream: true)` raises `ArgumentError`. With beta features, call `client.beta.messages.stream(..., betas: [...])`, which has the same helpers. Call `stream.text` before `stream.accumulated_message`: once the stream is consumed, `stream.text` yields nothing.
+`client.messages.stream` это способ стримить: `client.messages.create(..., stream: true)` бросает `ArgumentError`. С beta-возможностями вызывайте `client.beta.messages.stream(..., betas: [...])`, у него те же помощники. Вызывайте `stream.text` до `stream.accumulated_message`: после того как поток потреблён, `stream.text` ничего не выдаёт.
 
-### Tool input
+### Вход инструмента
 
-On a new stream created with `tools:`, `stream.each` yields the raw events plus helper events. Tool input arrives as fragments, and the accumulated message holds it parsed:
+На новом потоке, созданном с `tools:`, `stream.each` выдаёт сырые события плюс вспомогательные события. Вход инструмента приходит фрагментами, а накопленное сообщение держит его уже разобранным:
 
 ```ruby
 stream.each do |event|
@@ -32,4 +32,3 @@ end
 ```
 
 ---
-

@@ -1,19 +1,19 @@
 # Arctic Frost
 
-A cool and crisp winter-inspired theme that conveys clarity, precision, and professionalism.
+Прохладная и чёткая зимняя тема, которая передаёт ясность, точность и профессионализм.
 
-## Color Palette
+## Цветовая палитра
 
-- **Ice Blue**: `#d4e4f7` - Light backgrounds and highlights
-- **Steel Blue**: `#4a6fa5` - Primary accent color
-- **Silver**: `#c0c0c0` - Metallic accent elements
-- **Crisp White**: `#fafafa` - Clean backgrounds and text
+- **Ice Blue**: `#d4e4f7` - светлые фоны и выделения
+- **Steel Blue**: `#4a6fa5` - основной акцентный цвет
+- **Silver**: `#c0c0c0` - металлические акцентные элементы
+- **Crisp White**: `#fafafa` - чистые фоны и текст
 
-## Typography
+## Типографика
 
-- **Headers**: DejaVu Sans Bold
-- **Body Text**: DejaVu Sans
+- **Заголовки**: DejaVu Sans Bold
+- **Основной текст**: DejaVu Sans
 
-## Best Used For
+## Лучше всего подходит для
 
-Healthcare presentations, technology solutions, winter sports, clean tech, pharmaceutical content.
+Медицинских презентаций, технологических решений, зимних видов спорта, clean tech, фармацевтического контента.

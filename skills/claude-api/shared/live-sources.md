@@ -1,17 +1,17 @@
-# Live Documentation Sources
+# Живые источники документации
 
-This file lists the URLs of the current docs on platform.claude.com and of the SDK repositories.
+Этот файл перечисляет URL текущей документации на platform.claude.com и репозиториев SDK.
 
-## How to fetch
+## Как получать
 
-- The recommended way is the Claude Platform docs MCP server. If its tools `search_docs` and `get_doc` are available in this session, use them; it also has `get_navigation` and `get_api_endpoint`. A tool is this server's only if its server's name contains `claude-platform`; in Claude Code the full name starts with `mcp__` and that server name, such as `mcp__claude-platform-docs__search_docs`. A `search_docs` tool of any other server is not this server's.
-- If the docs MCP server's tools are not available, or a call to one of them fails, use a web fetch tool or `curl` (docs URLs ending in `.md` return Markdown). Try the fetch rather than assuming it's blocked.
+- Рекомендуемый способ: MCP-сервер документации Claude Platform. Если его инструменты `search_docs` и `get_doc` доступны в этой сессии, используйте их; у него также есть `get_navigation` и `get_api_endpoint`. Инструмент принадлежит этому серверу, только если имя его сервера содержит `claude-platform`; в Claude Code полное имя начинается с `mcp__` и имени этого сервера, например `mcp__claude-platform-docs__search_docs`. Инструмент `search_docs` любого другого сервера не принадлежит этому серверу.
+- Если инструменты MCP-сервера документации недоступны или вызов одного из них не удался, используйте инструмент web fetch или `curl` (URL документации, заканчивающиеся на `.md`, возвращают Markdown). Пробуйте fetch, а не предполагайте, что он заблокирован.
 
-## Claude API Documentation URLs
+## URL документации Claude API
 
-### Models & Pricing
+### Модели и цены
 
-| Topic | URL | What to look for |
+| Тема | URL | Что искать |
 | --- | --- | --- |
 | Models Overview | `https://platform.claude.com/docs/en/about-claude/models/overview.md` | "Extract current model IDs, context windows, pricing, and comparative latency for all Claude models" |
 | Migration Guide | `https://platform.claude.com/docs/en/about-claude/models/migration-guide.md` | "List the per-model migration guides, so the one for the target model can be fetched next" |
@@ -24,16 +24,16 @@ This file lists the URLs of the current docs on platform.claude.com and of the S
 | Release Notes | `https://platform.claude.com/docs/en/release-notes/overview.md` | "Extract recent entries that add or change a model, feature, parameter or default, with dates" |
 | Features Overview | `https://platform.claude.com/docs/en/build-with-claude/overview.md` | "Extract the list of features with what each is for and where it is available" |
 
-### Core Features
+### Основные возможности
 
-| Topic | URL | What to look for |
+| Тема | URL | Что искать |
 | --- | --- | --- |
 | Extended Thinking | `https://platform.claude.com/docs/en/build-with-claude/extended-thinking.md` | "Extract extended thinking parameters, budget_tokens requirements, and usage examples" |
 | Adaptive Thinking | `https://platform.claude.com/docs/en/build-with-claude/adaptive-thinking.md` | "Extract adaptive thinking setup, effort levels, and Claude Opus 5.6 usage examples" |
 | Thinking | `https://platform.claude.com/docs/en/build-with-claude/thinking.md` | "Extract the thinking configuration per model, which models can run without thinking and how to check it through the Models API, the display options with their beta headers and streaming behavior, which models write progress updates, and how thinking relates to effort" |
 | Effort Parameter | `https://platform.claude.com/docs/en/build-with-claude/effort.md` | "Extract effort levels, cost-quality tradeoffs, interaction with thinking, and the two ways to change effort mid-conversation" |
 | Per-message Effort | `https://platform.claude.com/docs/en/build-with-claude/effort-per-message.md` | "Extract the per-message effort request shape (system message and beta header), where the message must go, when a change takes effect and how long it holds, its errors and restrictions, and the platforms and models that support it" |
-| Tool Use | `https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview.md` | "Extract tool definition schema, tool_choice options, and handling tool results" (async tools have their own pages in the same folder: async-tools.md, make-tool-calls-async.md, async-tool-loop.md, handle-async-tool-output-safely.md, manage-async-tool-calls.md, async-tools-with-other-features.md, async-tool-errors.md) |
+| Tool Use | `https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview.md` | "Extract tool definition schema, tool_choice options, and handling tool results" (у async tools свои страницы в той же папке: async-tools.md, make-tool-calls-async.md, async-tool-loop.md, handle-async-tool-output-safely.md, manage-async-tool-calls.md, async-tools-with-other-features.md, async-tool-errors.md) |
 | Streaming | `https://platform.claude.com/docs/en/build-with-claude/streaming.md` | "Extract streaming event types, SDK examples, and best practices" |
 | Prompt Caching | `https://platform.claude.com/docs/en/build-with-claude/prompt-caching.md` | "Extract cache_control usage, cache durations, pre-warming and what it rejects, what invalidates the cache, concurrent-request timing, pricing benefits, and implementation examples" |
 | Cache Diagnostics | `https://platform.claude.com/docs/en/build-with-claude/cache-diagnostics.md` | "Extract how to find out why a request missed the prompt cache, and any beta header it needs" |
@@ -42,16 +42,16 @@ This file lists the URLs of the current docs on platform.claude.com and of the S
 | Task Budgets | `https://platform.claude.com/docs/en/build-with-claude/task-budgets.md` | "Extract what a task budget counts, how the model sees and paces to it, supported models and beta header, and what happens when it runs out" |
 | Mid-conversation System Messages | `https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages.md` | "Extract how to append a system message mid-conversation, which models accept it, turn-scoped messages and their beta header, and the effect on the prompt cache" |
 
-### Media & Files
+### Медиа и файлы
 
-| Topic | URL | What to look for |
+| Тема | URL | Что искать |
 | --- | --- | --- |
 | Vision | `https://platform.claude.com/docs/en/build-with-claude/vision.md` | "Extract supported image formats, size limits, resolution and token cost, and code examples" |
 | PDF Support | `https://platform.claude.com/docs/en/build-with-claude/pdf-support.md` | "Extract PDF handling capabilities, limits, and examples" |
 
-### API Operations
+### Операции API
 
-| Topic | URL | What to look for |
+| Тема | URL | Что искать |
 | --- | --- | --- |
 | Create a Message | `https://platform.claude.com/docs/en/api/messages/create.md` | "Extract the response fields, the usage object including cache and thinking token counts, stop reasons, and the streaming event types" |
 | Batch Processing | `https://platform.claude.com/docs/en/build-with-claude/batch-processing.md` | "Extract batch API endpoints, request format, and polling for results" |
@@ -70,7 +70,7 @@ This file lists the URLs of the current docs on platform.claude.com and of the S
 
 ### OpenTelemetry
 
-| Topic | URL | What to look for |
+| Тема | URL | Что искать |
 | --- | --- | --- |
 | OpenTelemetry overview | `https://platform.claude.com/docs/en/manage-claude/opentelemetry.md` | "Extract SDK vs API tracing coverage, content modes and limits, example traces, and token counting rules" |
 | SDK tracing | `https://platform.claude.com/docs/en/manage-claude/opentelemetry/sdk.md` | "Extract the install command for my language, tracer provider setup, SDK options and environment variables" |
@@ -78,11 +78,11 @@ This file lists the URLs of the current docs on platform.claude.com and of the S
 | Telemetry destinations API reference | `https://platform.claude.com/docs/en/api/beta/organization/telemetry_destinations.md` | "Extract the create, list, update, delete and test requests for telemetry destinations and their workspaces, every request field, and the response fields including state and delivery_health" |
 | Span reference | `https://platform.claude.com/docs/en/api/opentelemetry/spans.md` | "Extract span names, parents and children, and the attributes of the span I ask about" |
 
-If a fetch fails, use `shared/opentelemetry.md`.
+Если fetch не удался, используйте `shared/opentelemetry.md`.
 
-### Admin API (Organization Management)
+### Admin API (управление организацией)
 
-| Topic | URL | What to look for |
+| Тема | URL | Что искать |
 | --- | --- | --- |
 | Admin API Guide | `https://platform.claude.com/docs/en/manage-claude/admin-api.md` | "Extract Admin API authentication, SDK/CLI usage, and member/invite/key management" |
 | Admin API Reference | `https://platform.claude.com/docs/en/api/admin.md` | "Extract endpoint parameters, responses, and pagination for the Admin API" |
@@ -91,9 +91,9 @@ If a fetch fails, use `shared/opentelemetry.md`.
 | WIF Admin | `https://platform.claude.com/docs/en/manage-claude/wif-admin-api.md` | "Extract service account, federation issuer, and federation rule management" |
 | Usage & Cost Reports (legacy) | `https://platform.claude.com/docs/en/manage-claude/usage-cost-api.md` | "Extract the legacy usage_report and cost_report endpoints (curl-only, not in the SDKs) and which platforms offer them" |
 
-### Tools
+### Инструменты
 
-| Topic | URL | What to look for |
+| Тема | URL | Что искать |
 | --- | --- | --- |
 | Code Execution | `https://platform.claude.com/docs/en/agents-and-tools/tool-use/code-execution-tool.md` | "Extract code execution tool setup, file upload, container reuse, and response handling" |
 | Computer Use | `https://platform.claude.com/docs/en/agents-and-tools/tool-use/computer-use-tool.md` | "Extract the computer_toolset_20260801 setup (configs, member tools, batch actions, toolset_name on results), the API support section, and the migration steps from computer_20251124" |
@@ -107,9 +107,9 @@ If a fetch fails, use `shared/opentelemetry.md`.
 | Skills | `https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview.md` | "Extract skill folder structure, SKILL.md format, and loading behavior" |
 | Skills Guide | `https://platform.claude.com/docs/en/build-with-claude/skills-guide.md` | "Extract the Skills API (/v1/skills) usage and the migration steps from skills-2025-10-02" |
 
-### Advanced Features
+### Продвинутые возможности
 
-| Topic | URL | What to look for |
+| Тема | URL | Что искать |
 | --- | --- | --- |
 | Structured Outputs | `https://platform.claude.com/docs/en/build-with-claude/structured-outputs.md` | "Extract output_config.format usage, schema enforcement, and grammar compilation and caching" |
 | Compaction | `https://platform.claude.com/docs/en/build-with-claude/compaction.md` | "Extract compaction setup, every way it can be triggered, trigger config, supported models and beta headers, and streaming with compaction" |
@@ -120,9 +120,9 @@ If a fetch fails, use `shared/opentelemetry.md`.
 
 ### Managed Agents
 
-Use these when a managed-agents binding, behavior, or wire-level detail isn't covered in the cached `shared/managed-agents-*.md` concept files or in `{lang}/managed-agents/README.md`.
+Используйте их, когда binding, поведение или деталь уровня провода managed-agents не покрыты в кэшированных концептуальных файлах `shared/managed-agents-*.md` или в `{lang}/managed-agents/README.md`.
 
-| Topic | URL | What to look for |
+| Тема | URL | Что искать |
 | --- | --- | --- |
 | Overview | `https://platform.claude.com/docs/en/managed-agents/overview.md` | "Extract the high-level architecture and how agents/sessions/environments/vaults fit together" |
 | Quickstart | `https://platform.claude.com/docs/en/managed-agents/quickstart.md` | "Extract the minimal end-to-end agent -> environment -> session -> stream code path" |
@@ -151,9 +151,9 @@ Use these when a managed-agents binding, behavior, or wire-level detail isn't co
 
 ### Anthropic CLI
 
-The `ant` CLI exposes every API resource as a subcommand. It is the recommended way to keep agents, environments, skills, memory stores, vaults and deployments as version-controlled files (`ant apply` - see `shared/anthropic-cli.md`).
+CLI `ant` даёт каждый ресурс API как подкоманду. Это рекомендуемый способ держать agents, environments, skills, memory stores, vaults и deployments как файлы под контролем версий (`ant apply`: см. `shared/anthropic-cli.md`).
 
-| Topic | URL | What to look for |
+| Тема | URL | Что искать |
 | --- | --- | --- |
 | Anthropic CLI | `https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart.md` | "Extract CLI install, authentication, command structure, and sending a first request" |
 | `ant apply` | `https://platform.claude.com/docs/en/cli-sdks-libraries/cli/apply.md` | "Extract the file layout per resource kind, how a file's kind is inferred, path references between files, `claude-lock.json`, the flags (`--dry-run`, `--yes`, `--force`, `--prune`, `--upgrade`, `--lock-file`), and the CI setup" |
@@ -164,11 +164,11 @@ The `ant` CLI exposes every API resource as a subcommand. It is the recommended 
 
 ---
 
-## Anthropic SDK Repositories
+## Репозитории SDK Anthropic
 
-Fetch these when a binding (class, method, namespace, field) isn't covered in the cached `{lang}/` skill files or in the managed-agents docs above. The SDKs include beta managed-agents support for `/v1/agents`, `/v1/sessions`, `/v1/environments`, and related resources - search the repo for `BetaManagedAgents`, `beta.agents`, `beta.sessions`, or the equivalent namespace for that language.
+Получайте их, когда binding (класс, метод, пространство имён, поле) не покрыт в кэшированных файлах skill `{lang}/` или в документации managed-agents выше. SDK включают beta-поддержку managed-agents для `/v1/agents`, `/v1/sessions`, `/v1/environments` и связанных ресурсов: ищите в репозитории `BetaManagedAgents`, `beta.agents`, `beta.sessions` или эквивалентное пространство имён для этого языка.
 
-| SDK | URL | What to look for |
+| SDK | URL | Что искать |
 | --- | --- | --- |
 | Python | `https://github.com/anthropics/anthropic-sdk-python` | "Extract beta managed-agents namespaces, classes, and method signatures (`client.beta.agents`, `client.beta.sessions`)" |
 | TypeScript | `https://github.com/anthropics/anthropic-sdk-typescript` | "Extract beta managed-agents namespaces, classes, and method signatures (`client.beta.agents`, `client.beta.sessions`)" |
@@ -179,22 +179,22 @@ Fetch these when a binding (class, method, namespace, field) isn't covered in th
 | PHP | `https://github.com/anthropics/anthropic-sdk-php` | "Extract beta managed-agents classes and method signatures (`$client->beta->agents`, `BetaManagedAgents*` params)" |
 | Rust | `https://github.com/anthropics/anthropic-sdk-rust` | "Extract method signatures from `api.md` (`client.beta().agents()`, `BetaManagedAgents*` types)" |
 
-Each SDK repo also ships runnable programs under `examples/` - including, except in Rust, the refusal-fallback / `fallbacks` examples (client-side middleware registration, fallback state, server-side `fallbacks` param). Fetch those for exact per-language syntax instead of translating another language's example.
+Каждый репозиторий SDK также поставляет запускаемые программы под `examples/`, включая, кроме Rust, примеры refusal-fallback / `fallbacks` (регистрация client-side middleware, состояние fallback, параметр server-side `fallbacks`). Получайте их для точного синтаксиса по языкам, а не переводите пример другого языка.
 
-### SDK major-version upgrade guides
+### Руководства по major-обновлению SDK
 
-Authoritative change lists for upgrading the SDK package itself across a major version. The bundled `{lang}/claude-api/sdk-upgrade.md` is the executable form; when the two disagree, the repository guide wins.
+Авторитетные списки изменений для обновления самого пакета SDK через major-версию. Вложенный `{lang}/claude-api/sdk-upgrade.md` это исполняемая форма; когда они расходятся, побеждает руководство репозитория.
 
-| SDK | URL | What to look for |
+| SDK | URL | Что искать |
 | --- | --- | --- |
 | Python (0.x -> 1.x) | `https://github.com/anthropics/anthropic-sdk-python/blob/main/MIGRATION.md` | "Extract every breaking change with its before/after code, the new minimum Python version, and the upgrade command" |
 
 ---
 
-## Fallback Strategy
+## Запасная стратегия
 
-If a fetch fails (network issues, URL changed):
+Если fetch не удался (проблемы сети, URL изменился):
 
-1. Use cached content from the language-specific files (note the cache date)
-2. Inform user the data may be outdated
-3. Suggest they check platform.claude.com or the GitHub repos directly
+1. Используйте кэшированное содержимое из файлов, специфичных для языка (отметьте дату кэша)
+2. Сообщите пользователю, что данные могут быть устаревшими
+3. Предложите проверить platform.claude.com или репозитории GitHub напрямую

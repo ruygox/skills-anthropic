@@ -1,24 +1,24 @@
-# Managed Agents - Memory Stores
+# Managed Agents: memory stores
 
-> **Public beta.** Memory stores ship under the `agent-memory-2026-07-22` beta header; the SDK sets it automatically on all `client.beta.memory_stores.*` calls. Don't add `managed-agents-2026-04-01` to these calls - sending both headers on a memory store request returns a 400. Attaching a store to a session is a session call and still uses `managed-agents-2026-04-01`. If `client.beta.memory_stores` is missing, upgrade to the latest SDK release.
+> **Public beta.** Memory stores поставляются под beta-заголовком `agent-memory-2026-07-22`; SDK ставит его автоматически на все вызовы `client.beta.memory_stores.*`. Не добавляйте `managed-agents-2026-04-01` к этим вызовам: отправка обоих заголовков на запрос memory store возвращает 400. Присоединение store к сессии это вызов сессии и всё ещё использует `managed-agents-2026-04-01`. Если `client.beta.memory_stores` отсутствует, обновитесь до последнего релиза SDK.
 
-By default, a session can't see what the agent learned in earlier sessions. A **memory store** is a workspace-scoped collection of small text documents that persists across sessions. When a store is attached to a session (via `resources[]`), it is mounted into the container as a filesystem directory; the agent reads and writes it with the ordinary file tools, and a system-prompt note tells it the mount is there.
+По умолчанию сессия не видит, что агент узнал в более ранних сессиях. **Memory store** это коллекция небольших текстовых документов в области workspace, которая сохраняется между сессиями. Когда store присоединяют к сессии (через `resources[]`), он монтируется в контейнер как каталог файловой системы; агент читает и пишет его обычными файловыми инструментами, а заметка в system-промпте говорит ему, что монтирование есть.
 
-Every mutation to a memory produces an immutable **memory version** (`memver_...`), giving you an audit trail and point-in-time rollback/redact.
+Каждая мутация памяти производит неизменяемую **версию памяти** (`memver_...`), давая аудиторский след и откат/редакцию на момент времени.
 
-> Warning: **Never store credentials, API keys, or tokens in memory stores.** Memories persist across sessions and are returned verbatim into future contexts - a key written once is replayed into every later session that mounts the store. Use vault `environment_variable` credentials instead (`shared/managed-agents-tools.md` -> Vaults). If a secret has already been written, delete the memory and redact the affected versions (see "Redact a version" below).
+> Предупреждение: **Никогда не храните учётные данные, API keys или токены в memory stores.** Память сохраняется между сессиями и возвращается дословно в будущие контексты: ключ, записанный один раз, проигрывается в каждую более позднюю сессию, которая монтирует store. Используйте вместо этого учётные данные vault `environment_variable` (`shared/managed-agents-tools.md` -> Vaults). Если секрет уже записан, удалите память и отредактируйте затронутые версии (см. "Редактировать версию" ниже).
 
-## Object model
+## Модель объектов
 
-| Object | ID prefix | Scope | Notes |
+| Объект | Префикс ID | Область | Заметки |
 | --- | --- | --- | --- |
-| Memory store | `memstore_...` | Workspace | Attach to sessions via `resources[]` |
-| Memory | `mem_...` | Store | One text file, addressed by `path` (<= 100KB each - prefer many small files) |
-| Memory version | `memver_...` | Memory | Immutable snapshot per mutation; `operation` in `created` / `modified` / `deleted` |
+| Memory store | `memstore_...` | Workspace | Присоединяйте к сессиям через `resources[]` |
+| Memory | `mem_...` | Store | Один текстовый файл, адресуемый по `path` (<= 100KB каждый: предпочитайте много небольших файлов) |
+| Memory version | `memver_...` | Memory | Неизменяемый снимок на каждую мутацию; `operation` в `created` / `modified` / `deleted` |
 
-## Create a store
+## Создать store
 
-`description` is passed to the agent so it knows what the store contains - write it for the model, not for humans.
+`description` передаётся агенту, чтобы он знал, что содержит store: пишите его для модели, не для людей.
 
 ```python
 store = client.beta.memory_stores.create(
@@ -28,13 +28,13 @@ store = client.beta.memory_stores.create(
 print(store.id)  # memstore_01Hx...
 ```
 
-Other SDKs: TypeScript `client.beta.memoryStores.create({...})`; Go `client.Beta.MemoryStores.New(ctx, ...)`. See `shared/managed-agents-api-reference.md` -> SDK Method Reference for the full per-language table.
+Другие SDK: TypeScript `client.beta.memoryStores.create({...})`; Go `client.Beta.MemoryStores.New(ctx, ...)`. Полная таблица по языкам: `shared/managed-agents-api-reference.md` -> SDK Method Reference.
 
-Stores support `retrieve` / `update` / `list` (with `include_archived`, `created_at_{gte,lte}` filters) / `delete` / **`archive`**. An archived store can't be attached to new sessions, its memories can't be created or updated, and the store itself can't be updated; no unarchive. Through the API you can still read and delete its memories, redact past versions, and delete the store. Existing session attachments continue, but the store rejects new memory writes.
+Stores поддерживают `retrieve` / `update` / `list` (с фильтрами `include_archived`, `created_at_{gte,lte}`) / `delete` / **`archive`**. Архивный store нельзя присоединить к новым сессиям, его память нельзя создать или обновить, и сам store нельзя обновить; unarchive нет. Через API всё ещё можно читать и удалять его память, редактировать прошлые версии и удалить store. Существующие присоединения сессий продолжаются, но store отвергает новые записи памяти.
 
-### Seed with content (optional)
+### Засеять содержимым (опционально)
 
-Pre-load reference material before any session runs. `memories.create` creates a memory at the given `path`; if a memory already exists there the call returns `409` (`memory_path_conflict_error`, with the `conflicting_memory_id`). The store ID is the first positional argument.
+Предзагрузите справочный материал до того, как начнётся любая сессия. `memories.create` создаёт память по данному `path`; если память там уже существует, вызов возвращает `409` (`memory_path_conflict_error`, с `conflicting_memory_id`). ID store это первый позиционный аргумент.
 
 ```python
 client.beta.memory_stores.memories.create(
@@ -44,9 +44,9 @@ client.beta.memory_stores.memories.create(
 )
 ```
 
-## Attach to a session
+## Присоединить к сессии
 
-Memory stores go in the session's `resources[]` array alongside `file` and `github_repository` resources (see `shared/managed-agents-environments.md` -> Resources). Memory stores attach at **session create time only** - `sessions.resources.add()` does not accept `memory_store`. Sessions on **self-hosted** environments attach them the same way (and `memory_store` is the *only* resource type those environments accept) - see the self-hosted note below.
+Memory stores идут в массив `resources[]` сессии рядом с ресурсами `file` и `github_repository` (см. `shared/managed-agents-environments.md` -> Resources). Memory stores присоединяются **только во время создания сессии**: `sessions.resources.add()` не принимает `memory_store`. Сессии на окружениях **self-hosted** присоединяют их тем же способом (и `memory_store` это *единственный* тип ресурса, который те окружения принимают): см. заметку про self-hosted ниже.
 
 ```python
 session = client.beta.sessions.create(
@@ -63,30 +63,30 @@ session = client.beta.sessions.create(
 )
 ```
 
-| Field | Required | Notes |
+| Поле | Обязательно | Заметки |
 | --- | --- | --- |
-| `type` | Yes | `"memory_store"` |
-| `memory_store_id` | Yes | `memstore_...` |
-| `access` | - | `"read_write"` (default) or `"read_only"` - enforced at the filesystem level on the cloud mount; on self-hosted sandboxes enforced by the worker's `write`/`edit` tools and by the upload path (see below) |
-| `instructions` | - | Session-specific guidance for this store, in addition to the store's `name`/`description`. <= 4,096 chars. |
+| `type` | Да | `"memory_store"` |
+| `memory_store_id` | Да | `memstore_...` |
+| `access` | - | `"read_write"` (по умолчанию) или `"read_only"`: на облачном монтировании применяется на уровне файловой системы; на self-hosted sandbox применяется инструментами `write`/`edit` воркера и путём загрузки (см. ниже) |
+| `instructions` | - | Указания для этой сессии по этому store, в дополнение к `name`/`description` store. <= 4,096 символов. |
 
-**Max 8 memory stores per session.** Attach multiple when different slices of memory have different owners or lifecycles - e.g. one read-only shared-reference store plus one read-write per-user store, or one store per end-user/team/project sharing a single agent config.
+**Максимум 8 memory stores на сессию.** Присоединяйте несколько, когда разные срезы памяти имеют разных владельцев или жизненные циклы: например один read-only store общего справочника плюс один read-write store на пользователя, или один store на конечного пользователя/команду/проект, разделяющий одну конфигурацию агента.
 
-### How the agent sees it (FUSE mount)
+### Как это видит агент (монтирование FUSE)
 
-Each attached store is mounted in the session container at `/mnt/memory/<store-name>/`. The agent interacts with it using the standard file tools (`bash`, `read`, `write`, `edit`, `glob`, `grep`) - there are no dedicated memory tools. On cloud sandboxes `access: "read_only"` makes the mount read-only at the filesystem level (on self-hosted sandboxes it is enforced by the worker's `write`/`edit` tools and the upload path - see below); `"read_write"` allows the agent to create, edit, and delete files under it. A short description of each mount (name, path, `instructions`, access) is automatically injected into the system prompt so the agent knows the store exists without you having to mention it.
+Каждый присоединённый store монтируется в контейнере сессии по пути `/mnt/memory/<store-name>/`. Агент взаимодействует с ним стандартными файловыми инструментами (`bash`, `read`, `write`, `edit`, `glob`, `grep`): выделенных memory-инструментов нет. На облачных sandbox `access: "read_only"` делает монтирование read-only на уровне файловой системы (на self-hosted sandbox это применяют инструменты `write`/`edit` воркера и путь загрузки: см. ниже); `"read_write"` позволяет агенту создавать, править и удалять файлы под ним. Короткое описание каждого монтирования (имя, путь, `instructions`, доступ) автоматически внедряется в system-промпт, чтобы агент знал, что store существует, без необходимости вам это упоминать.
 
-Writes the agent makes under the mount are persisted back to the store and produce memory versions just like host-side `memories.update` calls.
+Записи, которые агент делает под монтированием, сохраняются обратно в store и производят версии памяти так же, как вызовы `memories.update` на стороне хоста.
 
-**Self-hosted sandboxes: a synced local copy, not a live mount.** On a `self_hosted` environment the SDK worker (`EnvironmentWorker` - Python, TypeScript, Go; the `ant` CLI worker does not mount stores) downloads each attached store to the same `/mnt/memory/<store-name>/` path and reconciles it with the store on an interval, so writes are visible to other sessions only after sync, conflicts resolve in favor of the store, and `read_only` is enforced by the worker's tools rather than the filesystem (`bash` can still alter the local copy). Everything else - sync interval, per-session `secret`, host prep, troubleshooting - lives in `shared/managed-agents-self-hosted-sandboxes.md` § Memory stores. Not available on self-hosted environments on Claude Platform on AWS or Claude Models on Google Cloud (Anthropic managed).
+**Self-hosted sandbox: синхронизированная локальная копия, не живое монтирование.** На окружении `self_hosted` SDK-воркер (`EnvironmentWorker`: Python, TypeScript, Go; воркер CLI `ant` stores не монтирует) скачивает каждый присоединённый store в тот же путь `/mnt/memory/<store-name>/` и сверяет его со store по интервалу, поэтому записи видны другим сессиям только после sync, конфликты решаются в пользу store, а `read_only` применяют инструменты воркера, а не файловая система (`bash` всё ещё может изменить локальную копию). Всё остальное (интервал sync, `secret` на сессию, подготовка хоста, troubleshooting) живёт в `shared/managed-agents-self-hosted-sandboxes.md` § Memory stores. Недоступно на self-hosted окружениях Claude Platform on AWS или Claude Models on Google Cloud (Anthropic managed).
 
-## Manage memories directly (host-side)
+## Управляйте памятью напрямую (на стороне хоста)
 
-Use these for review workflows, correcting bad memories, or seeding stores out-of-band.
+Используйте это для процессов ревью, исправления плохой памяти или засевания stores вне полосы.
 
 ### List
 
-Returns `Memory | MemoryPrefix` entries - a `MemoryPrefix` (`type: "memory_prefix"`, just a `path`) is a directory-like node when listing hierarchically. Use `path_prefix` to scope (include a trailing slash: `"/notes/"` matches `/notes/a.md` but not `/notes_backup/old.md`) and `depth` to bound the tree walk. Pass `view="full"` to include `content` in each item; the default `"basic"` returns metadata only.
+Возвращает записи `Memory | MemoryPrefix`: `MemoryPrefix` (`type: "memory_prefix"`, просто `path`) это узел вроде каталога при иерархическом листинге. Используйте `path_prefix`, чтобы ограничить область (включайте завершающий слэш: `"/notes/"` совпадает с `/notes/a.md`, но не с `/notes_backup/old.md`) и `depth`, чтобы ограничить обход дерева. Передайте `view="full"`, чтобы включить `content` в каждый элемент; default `"basic"` возвращает только метаданные.
 
 ```python
 for m in client.beta.memory_stores.memories.list(store.id, path_prefix="/"):
@@ -103,14 +103,14 @@ mem = client.beta.memory_stores.memories.retrieve(memory_id, memory_store_id=sto
 print(mem.content)
 ```
 
-`retrieve` defaults to `view="full"` (content included); `view` matters mainly on list endpoints.
+`retrieve` по умолчанию `view="full"` (содержимое включено); `view` важен в основном на list endpoints.
 
 ### Create vs. update
 
-| Operation | Addressed by | Semantics |
+| Операция | Адресуется по | Семантика |
 | --- | --- | --- |
-| `memories.create(store_id, path=..., content=...)` | **Path** | Create at `path`. `409` (`memory_path_conflict_error`, includes `conflicting_memory_id`) if the path is already occupied. |
-| `memories.update(mem_id, memory_store_id=..., path=..., content=...)` | **`mem_...` ID** | Mutate existing memory. Change `content`, `path` (rename), or both. Renaming onto an occupied path returns the same `409 memory_path_conflict_error`. |
+| `memories.create(store_id, path=..., content=...)` | **Path** | Создать по `path`. `409` (`memory_path_conflict_error`, включает `conflicting_memory_id`), если путь уже занят. |
+| `memories.update(mem_id, memory_store_id=..., path=..., content=...)` | **ID `mem_...`** | Мутировать существующую память. Сменить `content`, `path` (переименовать) или оба. Переименование на занятый путь возвращает тот же `409 memory_path_conflict_error`. |
 
 ```python
 mem = client.beta.memory_stores.memories.create(
@@ -126,9 +126,9 @@ client.beta.memory_stores.memories.update(
 )
 ```
 
-### Optimistic concurrency (precondition on `update`)
+### Оптимистичная конкуренция (precondition на `update`)
 
-`memories.update` accepts a `precondition` so you can read -> modify -> write back without clobbering a concurrent writer. The only supported type is `content_sha256`. On mismatch the API returns `409` (`memory_precondition_failed_error`) - re-read and retry against fresh state.
+`memories.update` принимает `precondition`, чтобы вы могли читать -> менять -> писать обратно, не затирая параллельного писателя. Единственный поддерживаемый тип это `content_sha256`. При несовпадении API возвращает `409` (`memory_precondition_failed_error`): перечитайте и повторите против свежего состояния.
 
 ```python
 client.beta.memory_stores.memories.update(
@@ -145,23 +145,23 @@ client.beta.memory_stores.memories.update(
 client.beta.memory_stores.memories.delete(mem.id, memory_store_id=store.id)
 ```
 
-Pass `expected_content_sha256` for a conditional delete.
+Передайте `expected_content_sha256` для условного удаления.
 
-## Audit and rollback - memory versions
+## Аудит и откат: версии памяти
 
-Every mutation creates an immutable `memver_...` snapshot. Versions accumulate for the lifetime of the parent memory; `memories.retrieve` always returns the current head, the version endpoints give you history.
+Каждая мутация создаёт неизменяемый снимок `memver_...`. Версии накапливаются на всё время жизни родительской памяти; `memories.retrieve` всегда возвращает текущую голову, endpoints версий дают историю.
 
-| Operation that triggers it | `operation` field on the version |
+| Операция, которая это вызывает | Поле `operation` на версии |
 | --- | --- |
-| `memories.create` at a new path | `"created"` |
-| `memories.update` changing `content`, `path`, or both (or an agent-side write to the mount) | `"modified"` |
+| `memories.create` по новому пути | `"created"` |
+| `memories.update`, меняющий `content`, `path` или оба (или запись агента в монтирование) | `"modified"` |
 | `memories.delete` | `"deleted"` |
 
-Each version also records `created_by` - an actor object with `type` in `session_actor` / `api_actor` / `user_actor` - and, after redaction, `redacted_at` + `redacted_by`.
+Каждая версия также записывает `created_by`: объект актёра с `type` в `session_actor` / `api_actor` / `user_actor`, и после редакции `redacted_at` + `redacted_by`.
 
 ### List versions
 
-Newest-first, paginated. Filter by `memory_id`, `operation`, `session_id`, `api_key_id`, or `created_at_gte` / `created_at_lte`. Pass `view="full"` to include `content`; default is metadata-only.
+Сначала новейшие, с пагинацией. Фильтруйте по `memory_id`, `operation`, `session_id`, `api_key_id` или `created_at_gte` / `created_at_lte`. Передайте `view="full"`, чтобы включить `content`; по умолчанию только метаданные.
 
 ```python
 for v in client.beta.memory_stores.memory_versions.list(store.id, memory_id=mem.id):
@@ -177,17 +177,17 @@ version = client.beta.memory_stores.memory_versions.retrieve(
 print(version.content)
 ```
 
-### Redact a version
+### Редактировать версию
 
-Scrubs content from a historical version while preserving the audit trail (actor + timestamps). Clears `content`, `content_sha256`, `content_size_bytes`, and `path`; everything else stays. Use for leaked secrets, PII, or user-deletion requests.
+Стирает содержимое из исторической версии, сохраняя аудиторский след (актёр + метки времени). Очищает `content`, `content_sha256`, `content_size_bytes` и `path`; всё остальное остаётся. Используйте для утёкших секретов, PII или запросов на удаление пользователя.
 
 ```python
 client.beta.memory_stores.memory_versions.redact(version_id, memory_store_id=store.id)
 ```
 
-## Endpoint reference
+## Справочник endpoints
 
-See `shared/managed-agents-api-reference.md` -> Memory Stores / Memories / Memory Versions for the full HTTP method/path tables. Raw HTTP base path:
+См. `shared/managed-agents-api-reference.md` -> Memory Stores / Memories / Memory Versions для полных таблиц HTTP-методов/путей. Базовый путь сырого HTTP:
 
 ```
 POST   /v1/memory_stores
@@ -198,4 +198,4 @@ GET    /v1/memory_stores/{memory_store_id}/memory_versions
 POST   /v1/memory_stores/{memory_store_id}/memory_versions/{version_id}/redact
 ```
 
-For cURL examples and the CLI (`ant beta:memory-stores ...`), fetch the Memory URL in `shared/live-sources.md` -> Managed Agents.
+Примеры cURL и CLI (`ant beta:memory-stores ...`): получите URL Memory в `shared/live-sources.md` -> Managed Agents.

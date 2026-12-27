@@ -1,12 +1,12 @@
 # Claude API - Python
 
-## Installation
+## Установка
 
 ```bash
 pip install anthropic
 ```
 
-## Client Initialization
+## Инициализация клиента
 
 ```python
 import anthropic
@@ -27,11 +27,11 @@ async_client = anthropic.AsyncAnthropic()
 
 ---
 
-## Client Configuration
+## Конфигурация клиента
 
-### Per-request overrides
+### Переопределения на запрос
 
-Use `with_options()` to override client settings for a single call without mutating the client:
+Используйте `with_options()`, чтобы переопределить настройки клиента для одного вызова, не изменяя сам клиент:
 
 ```python
 client.with_options(timeout=5.0, max_retries=5).messages.create(
@@ -41,9 +41,9 @@ client.with_options(timeout=5.0, max_retries=5).messages.create(
 )
 ```
 
-### Timeouts
+### Таймауты
 
-Default request timeout is 10 minutes. Pass a float (seconds) or an `anthropic.Timeout` for granular control. On timeout the SDK raises `anthropic.APITimeoutError` (and retries per `max_retries`).
+Таймаут запроса по умолчанию составляет 10 минут. Передайте float (секунды) или `anthropic.Timeout` для тонкой настройки. При таймауте SDK бросает `anthropic.APITimeoutError` (и повторяет согласно `max_retries`).
 
 ```python
 client = anthropic.Anthropic(timeout=20.0)
@@ -52,15 +52,15 @@ client = anthropic.Anthropic(
 )
 ```
 
-Since 1.0, `anthropic` is built on [`httpx2`](https://pypi.org/project/httpx2/), not `httpx`. `anthropic.Timeout` is `httpx2.Timeout`; if you import the HTTP library yourself, write `import httpx2 as httpx` - an object from the `httpx` package (`httpx.Timeout`, `httpx.Client`, transports, limits) is rejected or fails at request time. Existing `httpx`-era code is covered by the [v1 migration guide](https://github.com/anthropics/anthropic-sdk-python/blob/main/MIGRATION.md) and `/claude-api upgrade python`.
+Начиная с 1.0, `anthropic` построен на [`httpx2`](https://pypi.org/project/httpx2/), а не на `httpx`. `anthropic.Timeout` это `httpx2.Timeout`; если вы импортируете HTTP-библиотеку сами, пишите `import httpx2 as httpx`: объект из пакета `httpx` (`httpx.Timeout`, `httpx.Client`, транспорты, лимиты) отклоняется или падает во время запроса. Существующий код эпохи `httpx` покрыт [руководством по миграции на v1](https://github.com/anthropics/anthropic-sdk-python/blob/main/MIGRATION.md) и `/claude-api upgrade python`.
 
-### Retries
+### Повторы
 
-The SDK auto-retries connection errors, 408, 409, 429, and >=500 with exponential backoff (default 2 retries). Set `max_retries` on the client or via `with_options()`; `max_retries=0` disables.
+SDK автоматически повторяет ошибки соединения, 408, 409, 429 и >=500 с экспоненциальным backoff (по умолчанию 2 повтора). Задайте `max_retries` на клиенте или через `with_options()`; `max_retries=0` отключает повторы.
 
-### Async performance (aiohttp backend)
+### Производительность async (бэкенд aiohttp)
 
-For high-concurrency async workloads, install `anthropic[aiohttp]` and pass `DefaultAioHttpClient` instead of the default httpx2 backend:
+Для высоконагруженных async-нагрузок установите `anthropic[aiohttp]` и передайте `DefaultAioHttpClient` вместо бэкенда httpx2 по умолчанию:
 
 ```python
 from anthropic import AsyncAnthropic, DefaultAioHttpClient
@@ -69,9 +69,9 @@ async with AsyncAnthropic(http_client=DefaultAioHttpClient()) as client:
     ...
 ```
 
-### Custom HTTP client (proxy, base URL)
+### Свой HTTP-клиент (прокси, base URL)
 
-Use `DefaultHttpxClient` / `DefaultAsyncHttpxClient` - not a raw `httpx2.Client` (and never a client from the `httpx` package) - so the SDK's default timeouts and connection limits are preserved:
+Используйте `DefaultHttpxClient` / `DefaultAsyncHttpxClient`, а не сырой `httpx2.Client` (и никогда клиент из пакета `httpx`), чтобы сохранить таймауты и лимиты соединений SDK по умолчанию:
 
 ```python
 from anthropic import Anthropic, DefaultHttpxClient
@@ -82,13 +82,13 @@ client = Anthropic(
 )
 ```
 
-### Logging
+### Логирование
 
-Set `ANTHROPIC_LOG=debug` (or `info`) to enable SDK logging via the standard `logging` module.
+Задайте `ANTHROPIC_LOG=debug` (или `info`), чтобы включить логирование SDK через стандартный модуль `logging`.
 
 ---
 
-## Basic Message Request
+## Базовый запрос Message
 
 ```python
 response = client.messages.create(
@@ -118,9 +118,9 @@ response = client.messages.create(
 )
 ```
 
-### Mid-conversation system messages (model-gated)
+### Системные сообщения в середине диалога (зависит от модели)
 
-For operator instructions that arrive mid-conversation (mode switches, injected state), append `{"role": "system", ...}` to `messages` instead of editing top-level `system` - this preserves the cached prefix and carries operator authority. Must follow a user message (or an `assistant` message ending in server-tool use), and must be either the last entry in `messages` or be followed by an `assistant` turn; cannot be `messages[0]`. Unsupported models return a 400 (`role 'system' is not supported on this model`). See `shared/prompt-caching.md` for when to use this vs. top-level `system`.
+Для инструкций оператора, которые приходят в середине диалога (переключение режима, внедрённое состояние), добавляйте `{"role": "system", ...}` в `messages`, а не правьте верхнеуровневый `system`: это сохраняет закэшированный префикс и несёт полномочия оператора. Сообщение должно идти после user-сообщения (или после `assistant`-сообщения, которое заканчивается использованием server-tool), и должно быть либо последним элементом в `messages`, либо за ним должен следовать ход `assistant`; оно не может быть `messages[0]`. Неподдерживаемые модели возвращают 400 (`role 'system' is not supported on this model`). См. `shared/prompt-caching.md`, когда использовать это, а когда верхнеуровневый `system`.
 
 ```python
 response = client.messages.create(
@@ -136,7 +136,7 @@ response = client.messages.create(
 
 ---
 
-## Vision (Images)
+## Vision (изображения)
 
 ### Base64
 
@@ -192,11 +192,11 @@ response = client.messages.create(
 
 ## Prompt Caching
 
-Cache large context to reduce costs (up to 90% savings). **Caching is a prefix match** - any byte change anywhere in the prefix invalidates everything after it. For placement patterns, architectural guidance (frozen system prompt, deterministic tool order, where to put volatile content), and the silent-invalidator audit checklist, read `shared/prompt-caching.md`.
+Кэшируйте большой контекст, чтобы снизить стоимость (экономия до 90%). **Кэширование это совпадение префикса**: любое изменение байта в любом месте префикса инвалидирует всё после него. Паттерны размещения, архитектурные рекомендации (замороженный system prompt, детерминированный порядок инструментов, куда класть изменчивое содержимое) и чеклист аудита тихих инвалидаторов: читайте `shared/prompt-caching.md`.
 
-### Automatic Caching (Recommended)
+### Автоматическое кэширование (рекомендуется)
 
-Use top-level `cache_control` to automatically cache the last cacheable block in the request - no need to annotate individual content blocks:
+Используйте верхнеуровневый `cache_control`, чтобы автоматически кэшировать последний кэшируемый блок в запросе: не нужно помечать отдельные блоки содержимого:
 
 ```python
 response = client.messages.create(
@@ -208,9 +208,9 @@ response = client.messages.create(
 )
 ```
 
-### Manual Cache Control
+### Ручное управление кэшем
 
-For fine-grained control, add `cache_control` to specific content blocks:
+Для тонкой настройки добавляйте `cache_control` к конкретным блокам содержимого:
 
 ```python
 response = client.messages.create(
@@ -237,7 +237,7 @@ response = client.messages.create(
 )
 ```
 
-### Verifying Cache Hits
+### Проверка попаданий в кэш
 
 ```python
 print(response.usage.cache_creation_input_tokens)  # tokens written to cache (~1.25x cost)
@@ -245,17 +245,17 @@ print(response.usage.cache_read_input_tokens)      # tokens served from cache (~
 print(response.usage.input_tokens)                 # uncached tokens (full cost)
 ```
 
-If `cache_read_input_tokens` is zero across repeated identical-prefix requests, a silent invalidator is at work - `datetime.now()` or a UUID in the system prompt, unsorted `json.dumps()`, or a varying tool set. See `shared/prompt-caching.md` for the full audit table.
+Если `cache_read_input_tokens` равен нулю при повторных запросах с одинаковым префиксом, работает тихий инвалидатор: `datetime.now()` или UUID в system prompt, несортированный `json.dumps()` или меняющийся набор инструментов. Полная таблица аудита: в `shared/prompt-caching.md`.
 
 ---
 
 ## Extended Thinking
 
-> **Fable / Mythos 5/5.1/5.2, Opus 4.6+, and Sonnet 4.6+:** Use adaptive thinking. `budget_tokens` is removed on Fable / Mythos 5/5.1/5.2, Opus 4.7+, and Sonnet 5+ (400 if sent); deprecated on Opus 4.6 and Sonnet 4.6.
-> **Claude Opus 5.6, Claude Sonnet 5.6, Claude Opus 5.5:** thinking is always on - omit `thinking` (or send `{"type": "adaptive"}`, which is equivalent); `{"type": "disabled"}` returns a 400 at every effort, as does a thinking budget. Control depth with `output_config.effort` instead - the default is `medium` on these, where Claude Opus 5 defaults to `high`.
-> **Claude Opus 5:** thinking is on by default - omitting `thinking` runs adaptive (`{"type": "adaptive"}` is equivalent), unlike Opus 4.8/4.7 where omitting it meant no thinking. `{"type": "disabled"}` is accepted only at effort `high` or lower; pairing it with `xhigh`/`max` returns a 400.
-> **Claude Haiku 5.5:** adaptive thinking only, on by default; `budget_tokens` returns a 400.
-> **Older models:** Use `thinking: {type: "enabled", budget_tokens: N}` (must be < `max_tokens`, min 1024).
+> **Fable / Mythos 5/5.1/5.2, Opus 4.6+ и Sonnet 4.6+:** используйте adaptive thinking. `budget_tokens` убран на Fable / Mythos 5/5.1/5.2, Opus 4.7+ и Sonnet 5+ (400, если отправлен); устарел на Opus 4.6 и Sonnet 4.6.
+> **Claude Opus 5.6, Claude Sonnet 5.6, Claude Opus 5.5:** thinking всегда включён: опустите `thinking` (или отправьте `{"type": "adaptive"}`, что эквивалентно); `{"type": "disabled"}` возвращает 400 на любом effort, как и thinking budget. Управляйте глубиной через `output_config.effort`: на этих моделях значение по умолчанию `medium`, тогда как Claude Opus 5 по умолчанию использует `high`.
+> **Claude Opus 5:** thinking включён по умолчанию: если опустить `thinking`, запускается adaptive (`{"type": "adaptive"}` эквивалентен), в отличие от Opus 4.8/4.7, где опускание означало отсутствие thinking. `{"type": "disabled"}` принимается только при effort `high` или ниже; сочетание с `xhigh`/`max` возвращает 400.
+> **Claude Haiku 5.5:** только adaptive thinking, включён по умолчанию; `budget_tokens` возвращает 400.
+> **Более старые модели:** используйте `thinking: {type: "enabled", budget_tokens: N}` (должно быть < `max_tokens`, минимум 1024).
 
 ```python
 # Fable / Mythos 5/5.1/5.2 / Opus 4.6+: adaptive thinking (recommended)
@@ -277,7 +277,7 @@ for block in response.content:
 
 ---
 
-## Error Handling
+## Обработка ошибок
 
 ```python
 import anthropic
@@ -306,9 +306,9 @@ except anthropic.APIConnectionError:
 
 ---
 
-## Response Helpers
+## Помощники ответа
 
-Every response object exposes `_request_id` (populated from the `request-id` header) - log it when reporting failures to Anthropic. Despite the underscore prefix, this property is public.
+Каждый объект ответа предоставляет `_request_id` (заполняется из заголовка `request-id`): логируйте его при сообщении о сбоях Anthropic. Несмотря на префикс с подчёркиванием, это свойство публичное.
 
 ```python
 message = client.messages.create(...)
@@ -317,7 +317,7 @@ print(message.to_json())          # serialize the Pydantic model
 print(message.to_dict())          # plain dict
 ```
 
-To access raw headers or other response metadata, use `.with_raw_response`:
+Чтобы получить сырые заголовки или другие метаданные ответа, используйте `.with_raw_response`:
 
 ```python
 raw = client.messages.with_raw_response.create(
@@ -331,9 +331,9 @@ message = raw.parse()  # the Message object messages.create() would have returne
 
 ---
 
-## Multi-Turn Conversations
+## Многоходовые диалоги
 
-The API is stateless - send the full conversation history each time (unless you use a message thread: `shared/message-threads.md`).
+API не хранит состояние: каждый раз отправляйте полную историю диалога (если вы не используете message thread: `shared/message-threads.md`).
 
 ```python
 class ConversationManager:
@@ -375,17 +375,17 @@ response1 = conversation.send("My name is Alice.")
 response2 = conversation.send("What's my name?")  # Claude remembers "Alice"
 ```
 
-**Rules:**
+**Правила:**
 
-- Consecutive same-role messages are allowed - the API combines them into a single turn
-- First message must be `user`
-- `role: "system"` messages are allowed mid-conversation on supporting models (no beta header needed) - see § Mid-conversation system messages above
+- Подряд идущие сообщения с одной ролью допустимы: API объединяет их в один ход
+- Первое сообщение должно быть `user`
+- Сообщения `role: "system"` допустимы в середине диалога на поддерживающих моделях (beta-заголовок не нужен): см. § Системные сообщения в середине диалога выше
 
 ---
 
-### Compaction (long conversations)
+### Compaction (длинные диалоги)
 
-> **Beta, Fable / Mythos 5/5.1/5.2, Opus 4.6+, and Sonnet 4.6+.** When input tokens reach the compaction trigger (default 150K), compaction automatically summarizes earlier context server-side. The API returns a `compaction` block; you must pass it back on subsequent requests - append `response.content`, not just the text.
+> **Beta, Fable / Mythos 5/5.1/5.2, Opus 4.6+ и Sonnet 4.6+.** Когда входные токены достигают порога compaction (по умолчанию 150K), compaction автоматически суммирует более ранний контекст на стороне сервера. API возвращает блок `compaction`; его нужно передавать обратно в последующих запросах: добавляйте `response.content`, а не только текст.
 
 ```python
 import anthropic
@@ -421,21 +421,21 @@ print(chat("Now add rate limiting and error handling"))
 
 ## Stop Reasons
 
-The `stop_reason` field in the response indicates why the model stopped generating:
+Поле `stop_reason` в ответе указывает, почему модель остановила генерацию:
 
-| Value | Meaning |
+| Значение | Смысл |
 |-------|---------|
-| `end_turn` | Claude finished its response naturally |
-| `max_tokens` | Hit the `max_tokens` limit - increase it or use streaming |
-| `stop_sequence` | Hit a custom stop sequence |
-| `tool_use` | Claude wants to call a tool - execute it and continue |
-| `pause_turn` | Model paused and can be resumed (agentic flows) |
-| `refusal` | Claude refused for safety reasons - check `stop_details` |
-| `schema_enforcement_failed` | Output never matched your schema - discard it, run no tools |
+| `end_turn` | Claude естественно закончил ответ |
+| `max_tokens` | Достигнут лимит `max_tokens`: увеличьте его или используйте streaming |
+| `stop_sequence` | Достигнута пользовательская stop sequence |
+| `tool_use` | Claude хочет вызвать инструмент: выполните его и продолжите |
+| `pause_turn` | Модель приостановилась и может быть продолжена (агентные потоки) |
+| `refusal` | Claude отказал по соображениям безопасности: проверьте `stop_details` |
+| `schema_enforcement_failed` | Вывод так и не совпал со схемой: отбросьте его, инструменты не запускайте |
 
-### Structured Stop Details
+### Структурированные Stop Details
 
-When `stop_reason` is `"refusal"`, the response includes a `stop_details` object with structured information about the refusal:
+Когда `stop_reason` равен `"refusal"`, ответ включает объект `stop_details` со структурированной информацией об отказе:
 
 ```python
 if response.stop_reason == "refusal" and response.stop_details:
@@ -443,9 +443,9 @@ if response.stop_reason == "refusal" and response.stop_details:
     print(f"Explanation: {response.stop_details.explanation}")
 ```
 
-### Refusal Fallbacks (Claude Fable 5.2) - opt in by default
+### Refusal Fallbacks (Claude Fable 5.2): по умолчанию включайте явно
 
-Fallbacks are **opt-in**: without them a refused request simply stops. Include the server-side `fallbacks` parameter in `claude-fable-5-2` code by default - on a policy decline the API re-runs the same request on the fallback model inside the same call. A mid-stream decline is billed at normal rates, and the rescue bills at the fallback model's own rates, with cache repricing applied automatically; for a decline before any output, see [How refusals are billed](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback#how-refusals-are-billed).
+Fallbacks являются **opt-in**: без них отказанный запрос просто останавливается. По умолчанию включайте серверный параметр `fallbacks` в код `claude-fable-5-2`: при отказе по политике API заново выполняет тот же запрос на fallback-модели внутри того же вызова. Отказ в середине потока тарифицируется по обычным ставкам, а спасение тарифицируется по собственным ставкам fallback-модели, с автоматической переоценкой кэша; про отказ до любого вывода см. [How refusals are billed](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback#how-refusals-are-billed).
 
 ```python
 response = client.beta.messages.create(
@@ -470,13 +470,13 @@ if fallback_ran and response.stop_reason != "refusal":
     print(f"Served by {response.model}")
 ```
 
-A `stop_reason: "refusal"` on the final response means the whole chain refused. This array form takes `server-side-fallback-2026-06-01` or `-2026-07-01`; the `fallbacks: "default"` scalar form needs `-2026-07-01` (see `shared/model-migration.md` -> Migrating to Claude Opus 5 -> New API features). Any other `server-side-fallback-*` value returns a 400. The Batches API rejects the parameter. It is unavailable on Amazon Bedrock, Vertex AI and Microsoft Foundry, and the docs don't list it for Claude Platform on AWS - register the client-side `BetaRefusalFallbackMiddleware` on the client there instead. Full semantics (sticky routing, billing, streaming, echoing fallback turns back): `shared/model-migration.md` -> Migrating to Claude Fable 5.1 -> `refusal` stop reason.
+`stop_reason: "refusal"` на итоговом ответе означает, что отказала вся цепочка. Эта форма массива принимает `server-side-fallback-2026-06-01` или `-2026-07-01`; скалярная форма `fallbacks: "default"` требует `-2026-07-01` (см. `shared/model-migration.md` -> Migrating to Claude Opus 5 -> New API features). Любое другое значение `server-side-fallback-*` возвращает 400. Batches API отклоняет этот параметр. Он недоступен на Amazon Bedrock, Vertex AI и Microsoft Foundry, и документация не указывает его для Claude Platform on AWS: регистрируйте там на клиенте клиентский `BetaRefusalFallbackMiddleware`. Полная семантика (sticky routing, биллинг, streaming, эхо fallback-ходов обратно): `shared/model-migration.md` -> Migrating to Claude Fable 5.1 -> `refusal` stop reason.
 
 ---
 
-## Cost Optimization Strategies
+## Стратегии оптимизации стоимости
 
-### 1. Use Prompt Caching for Repeated Context
+### 1. Используйте Prompt Caching для повторяющегося контекста
 
 ```python
 # Automatic caching (simplest - caches the last cacheable block)
@@ -492,7 +492,7 @@ response = client.messages.create(
 # Subsequent requests: ~90% cheaper for cached portion
 ```
 
-### 2. Choose the Right Model
+### 2. Выберите подходящую модель
 
 ```python
 # Default to Opus for most tasks
@@ -518,7 +518,7 @@ simple_response = client.messages.create(
 )
 ```
 
-### 3. Use Token Counting Before Requests
+### 3. Считайте токены до запросов
 
 ```python
 count_response = client.messages.count_tokens(

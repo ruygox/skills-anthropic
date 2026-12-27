@@ -1,18 +1,18 @@
-# **Third-Party Notices**
+# **Уведомления о сторонних компонентах**
 
-THE FOLLOWING SETS FORTH ATTRIBUTION NOTICES FOR THIRD PARTY SOFTWARE THAT MAY BE CONTAINED IN PORTIONS OF THIS PRODUCT.
+Ниже приведены уведомления об атрибуции стороннего программного обеспечения, которое может содержаться в частях этого продукта.
 
 ---
 
-## **BSD 2-Clause License**
+## **Лицензия BSD 2-Clause**
 
-The following components are licensed under BSD 2-Clause License reproduced below:
+Следующие компоненты лицензированы по лицензии BSD 2-Clause, воспроизведённой ниже:
 
 **imageio 2.37.0**, Copyright (c) 2014-2022, imageio developers
 
 **imageio-ffmpeg 0.6.0**, Copyright (c) 2019-2025, imageio 
 
-**License Text:**
+**Текст лицензии:**
 
 Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:
 
@@ -26,13 +26,13 @@ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
 
 ## **GNU General Public License v3.0**
 
-The following components are licensed under GNU General Public License v3.0 reproduced below:
+Следующие компоненты лицензированы по GNU General Public License v3.0, воспроизведённой ниже:
 
 **FFmpeg 7.0.2**, Copyright (c) 2000-2024 the FFmpeg developers
 
-Source Code: [https://ffmpeg.org/releases/ffmpeg-7.0.2.tar.xz](https://ffmpeg.org/releases/ffmpeg-7.0.2.tar.xz)
+Исходный код: [https://ffmpeg.org/releases/ffmpeg-7.0.2.tar.xz](https://ffmpeg.org/releases/ffmpeg-7.0.2.tar.xz)
 
-**License Text:**
+**Текст лицензии:**
 
 GNU GENERAL PUBLIC LICENSE Version 3, 29 June 2007
 
@@ -284,13 +284,13 @@ The GNU General Public License does not permit incorporating your program into p
 
 ---
 
-## **MIT-CMU License (HPND)**
+## **Лицензия MIT-CMU (HPND)**
 
-The following components are licensed under MIT-CMU License (HPND) reproduced below:
+Следующие компоненты лицензированы по лицензии MIT-CMU (HPND), воспроизведённой ниже:
 
 **Pillow 11.3.0**, Copyright © 1997-2011 by Secret Labs AB, Copyright © 1995-2011 by Fredrik Lundh and contributors, Copyright © 2010 by Jeffrey A. Clark and contributors
 
-**License Text:**
+**Текст лицензии:**
 
 By obtaining, using, and/or copying this software and/or its associated documentation, you agree that you have read, understood, and will comply with the following terms and conditions:
 
@@ -302,7 +302,7 @@ SECRET LABS AB AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTW
 
 ## **SIL Open Font License v1.1**
 
-The following fonts are licensed under SIL Open Font License v1.1 reproduced below:
+Следующие шрифты лицензированы по SIL Open Font License v1.1, воспроизведённой ниже:
 
 **Arsenal SC**, Copyright 2012 The Arsenal Project Authors ([andrij.design@gmail.com](mailto:andrij.design@gmail.com))
 
@@ -358,7 +358,7 @@ The following fonts are licensed under SIL Open Font License v1.1 reproduced bel
 
 **Young Serif**, Copyright 2023 The Young Serif Project Authors ([https://github.com/noirblancrouge/YoungSerif](https://github.com/noirblancrouge/YoungSerif))
 
-**License Text:**
+**Текст лицензии:**
 
 ---
 

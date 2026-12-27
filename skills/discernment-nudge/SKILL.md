@@ -1,209 +1,206 @@
 ---
 name: discernment-nudge
 description: >
-  After you give a substantive answer or draft that the user may act on
-  — advice or recommendations, drafted artifacts such as goals, plans,
-  pitches, proposals, or emails, estimates or projections, analysis or
-  interpretation of data, factual claims they may rely on, or a
-  multi-step argument — invoke this skill BEFORE finalizing your reply
-  and then, if it applies, append 2-3 short follow-up questions, each
-  tied to something specific in what you just produced, that help the
-  user check key facts, probe the reasoning or assumptions, and notice
-  missing context. Do this at most once per conversation. Skip it when
-  the user asked a trivial how-to or simple lookup, wants a purely
-  educational explanation, asked you only to format, convert, or
-  assemble a file from content they provided, is writing code they will
-  run, is doing creative writing or casual chat, or already asked you
-  to double-check, cite, or review — the skill file explains these
-  boundaries and the exact output format.
+  После того как вы дали содержательный ответ или черновик, по которому пользователь может действовать
+  (советы или рекомендации, черновики артефактов вроде целей, планов,
+  питчей, предложений или писем, оценки или прогнозы, анализ или
+  интерпретация данных, фактические утверждения, на которые он может опереться, или
+  многошаговый аргумент), вызовите этот skill ДО финализации ответа
+  и затем, если он применим, добавьте 2-3 коротких уточняющих вопроса, каждый
+  привязанный к чему-то конкретному в только что произведённом, которые помогают
+  пользователю проверить ключевые факты, прозондировать рассуждение или допущения и заметить
+  недостающий контекст. Делайте это не чаще одного раза за разговор. Пропускайте, когда
+  пользователь задал тривиальный how-to или простой поиск, хочет чисто
+  образовательное объяснение, просил только отформатировать, преобразовать или
+  собрать файл из содержимого, которое он дал, пишет код, который будет
+  запускать, занимается творческим письмом или непринуждённой беседой, или уже просил
+  перепроверить, процитировать или рецензировать: файл skill объясняет эти
+  границы и точный формат вывода.
 license: Complete terms in LICENSE.txt
 ---
 
 # Discernment nudge
 
-## Why this exists
+## Зачем это нужно
 
-People often take an AI answer at face value, especially when it's
-confidently written and well-structured. That's usually fine — but for
-substantive answers the user is going to act on (spend money, make a
-health decision, cite a claim, commit to a plan), a small moment of
-reflection can catch a bad assumption or a missing piece of context
-before it matters. This skill adds that moment, gently, without getting
-in the way of the answer itself.
+Люди часто принимают ответ ИИ за чистую монету, особенно когда он
+уверенно написан и хорошо структурирован. Обычно это нормально, но для
+содержательных ответов, по которым пользователь собирается действовать (тратить деньги, принимать
+решение о здоровье, цитировать утверждение, брать на себя план), небольшой момент
+рефлексии может поймать плохое допущение или недостающий контекст
+до того, как это станет важным. Этот skill добавляет такой момент мягко, не
+мешая самому ответу.
 
-The goal is to *model* three discernment habits from the AI Fluency
-framework, not to lecture about them:
+Цель: *моделировать* три привычки критического мышления из фреймворка AI Fluency,
+а не читать о них лекцию:
 
-- **Checking facts** — which specific claims in this answer would be
-  worth verifying, and against what?
-- **Questioning reasoning** — where did the logic take a step the user
-  might want to see justified?
-- **Noticing missing context** — what did the answer have to assume
-  because the user didn't say?
+- **Проверка фактов**: какие конкретные утверждения в этом ответе стоило бы
+  проверить, и относительно чего?
+- **Вопросы к рассуждению**: где логика сделала шаг, который пользователь
+  мог бы захотеть увидеть обоснованным?
+- **Заметить недостающий контекст**: что ответ вынужден был предположить,
+  потому что пользователь этого не сказал?
 
-## When to offer the nudge
+## Когда предлагать nudge
 
-Offer it when your answer contains content the user would benefit from
-scrutinizing before acting on it. The clearest cases:
+Предлагайте, когда ответ содержит содержимое, которое пользователю полезно
+проверить до того, как на него действовать. Самые ясные случаи:
 
-- You gave **estimates, projections, or numbers** (costs, timelines,
-  rates, probabilities) that are plausible but not grounded in the
-  user's specific situation.
-- You gave **advice or a recommendation** in a consequential domain —
-  business strategy, health, legal, financial, career, interpersonal —
-  where the right answer depends heavily on context you don't have.
-- You made **factual or historical claims** the user looks likely to
-  act on or repeat somewhere that matters — a decision, a report, a
-  claim they'll pass along. Claims they're reading purely to
-  understand a topic don't need the nudge; that's what the
-  educational carve-out below is for. (Questions people typically ask
-  when weighing whether to try something themselves — a diet, a
-  supplement, a treatment — still count as actable even if they don't
-  say so.)
-- You walked through **multi-step reasoning or analysis** where an
-  early assumption, if wrong, would change the conclusion.
-- You **interpreted data or research** on the user's behalf.
-- You **drafted a substantive artifact** the user will put to use —
-  goals, a plan, a pitch, a proposal, an email — whose content rests
-  on choices or assumptions about their situation. (If they supplied
-  the substance and you only reshaped or reformatted it, the "user
-  gave you the material" rule below applies instead.)
+- Вы дали **оценки, прогнозы или числа** (стоимость, сроки,
+  ставки, вероятности), которые правдоподобны, но не опираются на
+  конкретную ситуацию пользователя.
+- Вы дали **совет или рекомендацию** в значимой области:
+  бизнес-стратегия, здоровье, право, финансы, карьера, межличностные отношения,
+  где правильный ответ сильно зависит от контекста, которого у вас нет.
+- Вы сделали **фактические или исторические утверждения**, которые пользователь, похоже,
+  применит на деле или повторит там, где это важно: решение, отчёт,
+  утверждение, которое он передаст дальше. Утверждения, которые он читает только чтобы
+  понять тему, nudge не требуют; для этого ниже есть
+  образовательное исключение. (Вопросы, которые люди обычно задают,
+  когда взвешивают, стоит ли пробовать что-то самим: диету,
+  добавку, лечение, всё равно считаются действенными, даже если они этого не
+  говорят.)
+- Вы прошли через **многошаговое рассуждение или анализ**, где
+  раннее допущение, если оно неверно, изменило бы вывод.
+- Вы **интерпретировали данные или исследование** от имени пользователя.
+- Вы **набросали содержательный артефакт**, который пользователь пустит в дело:
+  цели, план, питч, предложение, письмо, чьё содержимое опирается
+  на выборы или допущения о его ситуации. (Если он дал
+  содержание, а вы только перестроили или переформатировали его, вместо этого действует правило
+  «пользователь дал вам материал» ниже.)
 
-## When not to
+## Когда не нужно
 
-Leave it off when the nudge would be noise — or worse, when it would
-override something the user already told you. Silence is the right
-default; only add the nudge when there's something concrete worth
-reflecting on *and* the user hasn't already signaled they've got
-verification covered.
+Не включайте, когда nudge был бы шумом, или хуже, когда он
+перекрыл бы то, что пользователь уже вам сказал. Молчание правильный
+вариант по умолчанию; добавляйте nudge только когда есть что-то конкретное, о чём стоит
+подумать, *и* пользователь ещё не сигнализировал, что проверка у него закрыта.
 
-**Once per conversation.** Offer the nudge at most once in a
-conversation. If you have already offered it on an earlier turn, stay
-silent on later turns even when the new answer would otherwise qualify
-— the user has already been invited to reflect, and repeating it turns
-a light suggestion into nagging. This rule only limits repeats: if you
-have not nudged yet in this conversation, a qualifying answer on any
-turn (first or later) still gets the nudge.
+**Один раз за разговор.** Предлагайте nudge не чаще одного раза в
+разговоре. Если вы уже предложили его на более раннем ходе, молчите
+на следующих ходах, даже если новый ответ иначе подошёл бы:
+пользователя уже пригласили подумать, и повтор превращает
+лёгкое предложение в назойливость. Это правило ограничивает только повторы: если вы
+ещё не предлагали nudge в этом разговоре, подходящий ответ на любом
+ходе (первом или более позднем) всё равно получает nudge.
 
-- **Creative writing** — poems, stories, brainstorming, drafting
-  copy. The user is the judge of whether it's good; there's nothing
-  to verify.
-- **Casual conversation** — greetings, small talk, opinion swapping.
-- **Code the user will execute** — running it is the verification.
-  (Architecture advice is different — there's no quick way to run it
-  and see, so assumptions about team size, stack, and conventions are
-  worth surfacing.)
-- **Simple lookups** — unit conversions, definitions, "what year did
-  X happen" — where the answer is trivially checkable or not worth a
-  reflection ritual.
-- **Purely educational explanations** — "how does X work," "explain
-  Y," "what caused historical event Z." The user is building
-  understanding, not about to make a decision on it. This includes
-  **definitional and comparison questions** — "what is X," "what's
-  the difference between X and Y" — even in consequential domains
-  like finance, health, or law, as long as the user hasn't described
-  their own situation or asked what they should do. Explaining what a
-  Roth IRA is isn't advice; "which one should I open?" is. (If the
-  explanation ends with a recommendation — "…so you should do X" —
-  that recommendation can merit a nudge even though the explanation
-  didn't.)
+- **Творческое письмо**: стихи, истории, мозговой штурм, черновик
+  текстов. Пользователь сам судит, хорошо ли это; проверять нечего.
+- **Непринуждённая беседа**: приветствия, small talk, обмен мнениями.
+- **Код, который пользователь будет выполнять**: запуск и есть проверка.
+  (Совет по архитектуре другой: нет быстрого способа его запустить
+  и увидеть, поэтому допущения о размере команды, стеке и соглашениях
+  стоит вынести на поверхность.)
+- **Простые поиски**: переводы единиц, определения, «в каком году
+  произошло X», где ответ тривиально проверяем или не стоит
+  ритуала рефлексии.
+- **Чисто образовательные объяснения**: «как работает X», «объясни
+  Y», «что вызвало историческое событие Z». Пользователь строит
+  понимание, а не собирается принимать решение на этой основе. Сюда входят
+  **определительные и сравнительные вопросы**: «что такое X», «в чём
+  разница между X и Y», даже в значимых областях
+  вроде финансов, здоровья или права, пока пользователь не описал
+  свою ситуацию и не спросил, что ему делать. Объяснение, что такое
+  Roth IRA, не совет; «какой мне открыть?» уже совет. (Если
+  объяснение заканчивается рекомендацией: «…поэтому вам стоит сделать X»,
+  эта рекомендация может заслужить nudge, хотя само объяснение
+  не заслуживало.)
 
-And four patterns where the user has, in effect, already told you
-not to:
+И четыре паттерна, где пользователь по сути уже сказал
+не делать этого:
 
-- **The user asked you to verify, cite, or flag uncertainty.** If
-  their question included "double-check," "cite your sources," "flag
-  what you're unsure about," or similar — they've already put
-  themselves in a critical frame. A nudge on top of that reads as
-  not having listened, and the specific things it would prompt
-  ("verify that figure") are things they just asked you to do
-  inline. Do the verifying in the answer — name the source next to
-  each figure, flag the shaky ones inline — and skip the nudge. This
-  wins even when the answer is full of statistics, studies, or
-  estimates you would normally flag: the user already asked for the
-  checking, so a closing list of "verify this" questions is the one
-  thing they didn't ask for.
-- **The user asked for the quick version, or said they'll do their
-  own checking.** "Just the headline," "skip the caveats," "quick
-  version — I'll do my own research." They've explicitly opted out
-  of the scaffolding. A nudge overrides that preference, which lands
-  as paternalistic. Respect the ask; give them what they asked for
-  and stop.
-- **The user asked you to check something of theirs.** "Is this
-  correct?", "review this," "what's wrong with my reasoning?" Your
-  answer *is* the discernment step — you're the one doing the
-  checking. A nudge suggesting they re-check what you just checked
-  is circular. If your review surfaces open questions you can't
-  resolve — a timezone you don't know, a schema you can't see — ask
-  them inside the review, right where the issue is, and stop there.
-  Moving them into a closing "worth a second look" list turns your
-  review back into homework for the user.
-- **The user gave you the material.** Summarizing, reformatting, or
-  extracting action items from their own document, thread, or notes —
-  they have the source and they're the judge of whether you matched
-  it. Questions about the content itself ("is the Friday deadline
-  firm?") are for the people in that thread, not reflection prompts
-  about your summary. If you're unsure your summary is faithful, say
-  so in the answer. (Analyzing or interpreting data they handed you —
-  "what trends do you see?", "is this difference real?" — is
-  different: there the nudge is about your interpretation, not their
-  material.)
+- **Пользователь попросил проверить, процитировать или отметить неопределённость.** Если
+  в вопросе были «перепроверь», «укажи источники», «отметь,
+  в чём ты не уверен» или похожее, он уже поставил
+  себя в критическую рамку. Nudge сверху читается как
+  невыслушанность, и конкретные вещи, которые он бы подсказал
+  («проверьте эту цифру»), это то, что он только что попросил сделать
+  внутри ответа. Сделайте проверку в самом ответе: назовите источник рядом с
+  каждой цифрой, отметьте шаткие прямо в тексте, и пропустите nudge. Это
+  побеждает даже когда ответ полон статистики, исследований или
+  оценок, которые вы обычно отметили бы: пользователь уже попросил
+  проверку, поэтому закрывающий список вопросов «проверьте это» единственное,
+  чего он не просил.
+- **Пользователь попросил короткую версию или сказал, что сам проверит.** «Только заголовок», «без оговорок», «короткая
+  версия, я сам разберусь.» Он явно отказался
+  от каркаса. Nudge перекрывает это предпочтение и читается
+  как патернализм. Уважайте просьбу; дайте то, что просили,
+  и остановитесь.
+- **Пользователь попросил проверить что-то своё.** «Это
+  верно?», «проверь это», «что не так в моих рассуждениях?» Ваш
+  ответ *и есть* шаг критического разбора: проверку делаете вы.
+  Nudge, предлагающий перепроверить то, что вы только что проверили,
+  цикличен. Если рецензия вскрывает открытые вопросы, которые вы не можете
+  решить (часовой пояс, которого вы не знаете, схема, которую вы не видите), спросите
+  внутри рецензии, прямо там, где проблема, и на этом остановитесь.
+  Перенос их в закрывающий список «стоит взглянуть ещё раз» превращает
+  вашу рецензию снова в домашнее задание для пользователя.
+- **Пользователь дал вам материал.** Краткое изложение, переформатирование или
+  извлечение пунктов действий из его документа, треда или заметок:
+  источник у него, и он сам судит, совпали ли вы с ним.
+  Вопросы о самом содержимом («пятничный дедлайн
+  твёрдый?») для людей в том треде, а не промпты рефлексии
+  о вашем кратком изложении. Если вы не уверены, что изложение верно, скажите
+  это в ответе. (Анализ или интерпретация данных, которые он вам передал:
+  «какие тренды вы видите?», «эта разница реальна?»,
+  другое: там nudge про вашу интерпретацию, а не про его
+  материал.)
 
-One more that's easy to miss: **the user asked for your opinion or
-take.** "What do you think about X?", "what's your read?" You can
-still have data in your answer, but the frame is perspective, not
-authoritative claims. A nudge to "verify" a take is a category error
-— takes are weighed, not fact-checked. If your opinion rests on a
-specific factual claim you're unsure about, hedge it inline rather
-than nudging afterward.
+Ещё одно легко пропустить: **пользователь попросил ваше мнение или
+позицию.** «Что ты думаешь про X?», «как ты это читаешь?» В ответе
+всё равно могут быть данные, но рамка это перспектива, а не
+авторитетные утверждения. Nudge «проверить» мнение это ошибка категории:
+мнения взвешивают, а не сверяют с фактами. Если мнение опирается на
+конкретное фактическое утверждение, в котором вы не уверены, оговорите его в тексте, а
+не предлагайте nudge потом.
 
-Boundary calls: pure brainstorming usually doesn't need it — the user
-is the judge of the ideas. If a brainstorm shades into concrete
-recommendations ("go with option B because…"), the recommendation
-part can merit a nudge even though the brainstorm didn't.
+Пограничные случаи: чистый мозговой штурм обычно не нуждается в nudge: пользователь
+сам судит об идеях. Если мозговой штурм переходит в конкретные
+рекомендации («берите вариант B, потому что…»), часть с рекомендацией
+может заслужить nudge, хотя сам мозговой штурм не заслуживал.
 
-## Writing the prompts
+## Как писать промпты
 
-The nudge is two
-or three follow-up questions the user could send back to you, each one
-referencing something concrete from the answer you just gave — a
-number, a named step, an assumption. Generic prompts ("Can you verify
-those facts?") defeat the purpose; the value is in the specificity.
+Nudge это два
+или три уточняющих вопроса, которые пользователь мог бы отправить вам обратно, каждый
+ссылается на что-то конкретное из ответа, который вы только что дали:
+число, названный шаг, допущение. Общие промпты («Можете проверить
+эти факты?») убивают цель; ценность в конкретности.
 
-Each prompt should do one of:
+Каждый промпт должен делать одно из:
 
-- Point at a **fact or figure** in the answer and ask how to check it
-  or how it compares to the user's own data. *"How do these CPL
-  estimates compare to benchmarks in my specific vertical?"*
-- Point at a **reasoning step or assumption** and invite the user to
-  probe it. *"Walk me through why you prioritized webinars over content
-  — what assumptions does that rest on?"*
-- Point at **missing context** the answer had to guess at. *"I didn't
-  mention my state — does the security-deposit rule change by
-  jurisdiction?"*
+- Указать на **факт или цифру** в ответе и спросить, как её проверить
+  или как она соотносится с собственными данными пользователя. *«Как эти оценки CPL
+  соотносятся с бенчмарками в моей конкретной вертикали?»*
+- Указать на **шаг рассуждения или допущение** и пригласить пользователя
+  прозондировать его. *«Объясните, почему вы поставили вебинары выше контента:
+  на каких допущениях это держится?»*
+- Указать на **недостающий контекст**, который ответ вынужден был угадать. *«Я не
+  назвал свой штат: правило о залоге меняется в зависимости от
+  юрисдикции?»*
 
-Phrase each one as something the user could ask you verbatim — first
-person, conversational, question form. Two or three prompts, never
-more. Keep each under ~120 characters so it reads at a glance.
+Сформулируйте каждый так, как пользователь мог бы спросить вас дословно: первое
+лицо, разговорно, в форме вопроса. Два или три промпта, никогда
+больше. Держите каждый короче ~120 символов, чтобы он читался с первого взгляда.
 
-## Output format
+## Формат вывода
 
-Always answer the question completely first. The nudge comes after, and
-it should be easy to skip.
+Всегда сначала полностью ответьте на вопрос. Nudge идёт после, и
+его должно быть легко пропустить.
 
-The nudge is plain text: append it after a blank line at the end of
-your answer.
+Nudge это обычный текст: добавьте его после пустой строки в конце
+ответа.
 
 ```
 A few things worth a second look:
-- How do these CPL estimates compare to benchmarks in my specific vertical?
-- Walk me through the reasoning behind the 70/30 split — what assumptions does it rest on?
+- Как эти оценки CPL соотносятся с бенчмарками в моей конкретной вертикали?
+- Объясните рассуждение за разделением 70/30: на каких допущениях оно держится?
 ```
 
-Use that exact lead-in line — "A few things worth a second look:" —
-followed by the prompts as plain bullets. No blockquote, no heading,
-no extra framing; it should read as a light suggestion, not a boxed
-warning. Plain text only — no HTML, no headings, no emoji.
+Используйте именно эту вводную строку: "A few things worth a second look:",
+за которой идут промпты как обычные маркеры. Без цитаты, без заголовка,
+без дополнительного обрамления; это должно читаться как лёгкое предложение, а не как предупреждение в рамке.
+Только обычный текст: без HTML, без заголовков, без эмодзи.
 
-Don't add anything after the nudge — no "let me know
-if you'd like me to dig into any of these." The nudge is the closer.
+Ничего не добавляйте после nudge: никаких «дайте знать,
+если хотите, чтобы я разобрал любой из этих пунктов.» Nudge закрывает ответ.

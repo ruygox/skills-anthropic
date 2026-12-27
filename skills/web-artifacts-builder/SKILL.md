@@ -1,74 +1,74 @@
 ---
 name: web-artifacts-builder
-description: Suite of tools for creating elaborate, multi-component claude.ai HTML artifacts using modern frontend web technologies (React, Tailwind CSS, shadcn/ui). Use for complex artifacts requiring state management, routing, or shadcn/ui components - not for simple single-file HTML/JSX artifacts.
+description: Набор инструментов для создания сложных многокомпонентных HTML-артефактов claude.ai с помощью современных фронтенд-технологий (React, Tailwind CSS, shadcn/ui). Используйте для сложных артефактов, которым нужны управление состоянием, маршрутизация или компоненты shadcn/ui. Для простых однофайловых HTML/JSX-артефактов этот skill не нужен.
 license: Complete terms in LICENSE.txt
 ---
 
 # Web Artifacts Builder
 
-To build powerful frontend claude.ai artifacts, follow these steps:
-1. Initialize the frontend repo using `scripts/init-artifact.sh`
-2. Develop your artifact by editing the generated code
-3. Bundle all code into a single HTML file using `scripts/bundle-artifact.sh`
-4. Display artifact to user
-5. (Optional) Test the artifact
+Чтобы собрать мощные фронтенд-артефакты claude.ai, выполните эти шаги:
+1. Инициализируйте фронтенд-репозиторий с помощью `scripts/init-artifact.sh`
+2. Разработайте артефакт, редактируя сгенерированный код
+3. Соберите весь код в один HTML-файл с помощью `scripts/bundle-artifact.sh`
+4. Покажите артефакт пользователю
+5. (Необязательно) Протестируйте артефакт
 
-**Stack**: React 18 + TypeScript + Vite + Parcel (bundling) + Tailwind CSS + shadcn/ui
+**Стек**: React 18 + TypeScript + Vite + Parcel (сборка) + Tailwind CSS + shadcn/ui
 
-## Design & Style Guidelines
+## Рекомендации по дизайну и стилю
 
-VERY IMPORTANT: To avoid what is often referred to as "AI slop", avoid using excessive centered layouts, purple gradients, uniform rounded corners, and Inter font.
+ОЧЕНЬ ВАЖНО: чтобы избежать того, что часто называют "AI slop", не используйте избыточные центрированные макеты, фиолетовые градиенты, одинаково скруглённые углы и шрифт Inter.
 
-## Quick Start
+## Быстрый старт
 
-### Step 1: Initialize Project
+### Шаг 1: Инициализация проекта
 
-Run the initialization script to create a new React project:
+Запустите скрипт инициализации, чтобы создать новый React-проект:
 ```bash
 bash scripts/init-artifact.sh <project-name>
 cd <project-name>
 ```
 
-This creates a fully configured project with:
-- ✅ React + TypeScript (via Vite)
-- ✅ Tailwind CSS 3.4.1 with shadcn/ui theming system
-- ✅ Path aliases (`@/`) configured
-- ✅ 40+ shadcn/ui components pre-installed
-- ✅ All Radix UI dependencies included
-- ✅ Parcel configured for bundling (via .parcelrc)
-- ✅ Node 18+ compatibility (auto-detects and pins Vite version)
+Это создаёт полностью настроенный проект с:
+- ✅ React + TypeScript (через Vite)
+- ✅ Tailwind CSS 3.4.1 с системой тем shadcn/ui
+- ✅ Настроенными алиасами путей (`@/`)
+- ✅ Более чем 40 предустановленными компонентами shadcn/ui
+- ✅ Всеми зависимостями Radix UI
+- ✅ Parcel, настроенным для сборки (через .parcelrc)
+- ✅ Совместимостью с Node 18+ (автоматически определяет и фиксирует версию Vite)
 
-### Step 2: Develop Your Artifact
+### Шаг 2: Разработка артефакта
 
-To build the artifact, edit the generated files. See **Common Development Tasks** below for guidance.
+Чтобы собрать артефакт, редактируйте сгенерированные файлы. Руководство см. в разделе **Типичные задачи разработки** ниже.
 
-### Step 3: Bundle to Single HTML File
+### Шаг 3: Сборка в один HTML-файл
 
-To bundle the React app into a single HTML artifact:
+Чтобы собрать React-приложение в один HTML-артефакт:
 ```bash
 bash scripts/bundle-artifact.sh
 ```
 
-This creates `bundle.html` - a self-contained artifact with all JavaScript, CSS, and dependencies inlined. This file can be directly shared in Claude conversations as an artifact.
+Это создаёт `bundle.html`: самодостаточный артефакт, в который встроены весь JavaScript, CSS и зависимости. Этот файл можно напрямую показать в разговорах с Claude как артефакт.
 
-**Requirements**: Your project must have an `index.html` in the root directory.
+**Требования**: в корне проекта должен быть `index.html`.
 
-**What the script does**:
-- Installs bundling dependencies (parcel, @parcel/config-default, parcel-resolver-tspaths, html-inline)
-- Creates `.parcelrc` config with path alias support
-- Builds with Parcel (no source maps)
-- Inlines all assets into single HTML using html-inline
+**Что делает скрипт**:
+- Устанавливает зависимости сборки (parcel, @parcel/config-default, parcel-resolver-tspaths, html-inline)
+- Создаёт конфиг `.parcelrc` с поддержкой алиасов путей
+- Собирает с Parcel (без source maps)
+- Встраивает все ресурсы в один HTML с помощью html-inline
 
-### Step 4: Share Artifact with User
+### Шаг 4: Поделитесь артефактом с пользователем
 
-Finally, share the bundled HTML file in conversation with the user so they can view it as an artifact.
+Наконец, покажите собранный HTML-файл в разговоре с пользователем, чтобы он мог просмотреть его как артефакт.
 
-### Step 5: Testing/Visualizing the Artifact (Optional)
+### Шаг 5: Тестирование и визуализация артефакта (необязательно)
 
-Note: This is a completely optional step. Only perform if necessary or requested.
+Примечание: этот шаг полностью необязательный. Выполняйте его только если это необходимо или запрошено.
 
-To test/visualize the artifact, use available tools (including other Skills or built-in tools like Playwright or Puppeteer). In general, avoid testing the artifact upfront as it adds latency between the request and when the finished artifact can be seen. Test later, after presenting the artifact, if requested or if issues arise.
+Чтобы протестировать или визуализировать артефакт, используйте доступные инструменты (включая другие Skills или встроенные инструменты вроде Playwright или Puppeteer). Как правило, не тестируйте артефакт сразу: это добавляет задержку между запросом и моментом, когда готовый артефакт можно увидеть. Тестируйте позже, после показа артефакта, если это запрошено или если возникли проблемы.
 
-## Reference
+## Справка
 
-- **shadcn/ui components**: https://ui.shadcn.com/docs/components
+- **компоненты shadcn/ui**: https://ui.shadcn.com/docs/components

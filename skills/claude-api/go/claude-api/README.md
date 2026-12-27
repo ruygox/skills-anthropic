@@ -1,16 +1,16 @@
 # Claude API - Go
 
-> **Note:** The Go SDK supports the Claude API and beta tool use with `BetaToolRunner`. Agent SDK is not yet available for Go.
+> **Примечание:** Go SDK поддерживает Claude API и beta tool use с `BetaToolRunner`. Agent SDK для Go пока недоступен.
 
-## Installation
+## Установка
 
 ```bash
 go get github.com/anthropics/anthropic-sdk-go/v2
 ```
 
-Other task pages: `batches.md` has message batches. `tool-use.md` has code execution results and generated files, Agent Skills, container reuse, programmatic tool calling, input examples and the MCP connector.
+Другие страницы задач: в `batches.md` есть message batches. В `tool-use.md` есть результаты выполнения кода и сгенерированные файлы, Agent Skills, повторное использование контейнера, programmatic tool calling, примеры входа и MCP connector.
 
-## Client Initialization
+## Инициализация клиента
 
 ```go
 import (
@@ -34,15 +34,15 @@ client := anthropic.NewClient(option.WithHeader("anthropic-workspace-id", "wrksp
 
 ---
 
-## Model IDs
+## ID моделей
 
-`anthropic.Model` is an alias for `string`, so pass the model as its plain id: `Model: "claude-opus-5-6"`. Default to Claude Opus 5.6 unless the user specifies otherwise; if they ask for Fable or the most powerful model, use `"claude-fable-5-2"`; if they ask for a cheaper tier, use the current generation - `"claude-sonnet-5-6"` or `"claude-haiku-5-5"` (see `shared/models.md` for the full resolution table).
+`anthropic.Model` это псевдоним `string`, поэтому передавайте модель как обычный id: `Model: "claude-opus-5-6"`. По умолчанию используйте Claude Opus 5.6, если пользователь не указал иное; если просят Fable или самую мощную модель, используйте `"claude-fable-5-2"`; если просят более дешёвый уровень, используйте текущее поколение: `"claude-sonnet-5-6"` или `"claude-haiku-5-5"` (полная таблица разрешения: `shared/models.md`).
 
-The SDK also ships typed `anthropic.ModelClaude*` constants, but they lag model launches - a given SDK release may have constants only for previous-generation models. Do not pick a model because it has a typed constant; the string id works for every model on every SDK version. Check the SDK release notes before assuming a typed constant exists for a current model.
+SDK также поставляет типизированные константы `anthropic.ModelClaude*`, но они отстают от запуска моделей: конкретный выпуск SDK может иметь константы только для моделей предыдущего поколения. Не выбирайте модель потому, что у неё есть типизированная константа; строковый id работает для каждой модели на каждой версии SDK. Проверьте release notes SDK, прежде чем предполагать, что типизированная константа существует для текущей модели.
 
 ---
 
-## Basic Message Request
+## Базовый запрос Message
 
 ```go
 response, err := client.Messages.New(context.Background(), anthropic.MessageNewParams{
@@ -67,11 +67,11 @@ for _, block := range response.Content {
 
 ## Thinking
 
-Enable Claude's internal reasoning by setting `Thinking` in `MessageNewParams`. The response will contain `ThinkingBlock` content before the final `TextBlock`.
+Включите внутреннее рассуждение Claude, задав `Thinking` в `MessageNewParams`. Ответ будет содержать содержимое `ThinkingBlock` перед итоговым `TextBlock`.
 
-**Adaptive thinking is the recommended mode for Claude 4.6+ models.** Claude decides dynamically when and how much to think. Combine with the `effort` parameter for cost-quality control.
+**Adaptive thinking это рекомендуемый режим для моделей Claude 4.6+.** Claude динамически решает, когда и сколько думать. Сочетайте с параметром `effort` для контроля стоимости и качества.
 
-Derived from `anthropic-sdk-go/message.go` (`ThinkingConfigParamUnion`, `ThinkingConfigAdaptiveParam`).
+Выведено из `anthropic-sdk-go/message.go` (`ThinkingConfigParamUnion`, `ThinkingConfigAdaptiveParam`).
 
 ```go
 // There is no ThinkingConfigParamOfAdaptive helper - construct the union
@@ -103,18 +103,18 @@ for _, block := range resp.Content {
 }
 ```
 
-> **Fable / Mythos 5/5.1/5.2, Opus 4.6+, and Sonnet 4.6+:** Use adaptive thinking (above). `ThinkingConfigParamOfEnabled(budgetTokens)` is removed on Fable / Mythos 5/5.1/5.2, Opus 4.7+, and Sonnet 5+ (400 if sent); deprecated on Opus 4.6 and Sonnet 4.6.
-> **Claude Opus 5.6, Claude Sonnet 5.6, Claude Opus 5.5:** thinking is always on - leave `Thinking` unset (or send the adaptive union, which is equivalent); `OfDisabled` returns a 400 at every effort, as does `ThinkingConfigParamOfEnabled`. Control depth with `Effort` under `OutputConfig` instead - the default is `medium` on these, where Claude Opus 5 defaults to `high`.
-> **Claude Opus 5:** thinking is on by default - leaving `Thinking` unset runs adaptive (the adaptive union is equivalent), unlike Opus 4.8/4.7 where leaving it unset meant no thinking.
-> **Older models:** Use `anthropic.ThinkingConfigParamOfEnabled(N)` (budget must be < `MaxTokens`, min 1024).
+> **Fable / Mythos 5/5.1/5.2, Opus 4.6+ и Sonnet 4.6+:** используйте adaptive thinking (выше). `ThinkingConfigParamOfEnabled(budgetTokens)` убран на Fable / Mythos 5/5.1/5.2, Opus 4.7+ и Sonnet 5+ (400, если отправлен); устарел на Opus 4.6 и Sonnet 4.6.
+> **Claude Opus 5.6, Claude Sonnet 5.6, Claude Opus 5.5:** thinking всегда включён: оставьте `Thinking` незаданным (или отправьте adaptive union, что эквивалентно); `OfDisabled` возвращает 400 на любом effort, как и `ThinkingConfigParamOfEnabled`. Управляйте глубиной через `Effort` внутри `OutputConfig`: на этих моделях значение по умолчанию `medium`, тогда как Claude Opus 5 по умолчанию использует `high`.
+> **Claude Opus 5:** thinking включён по умолчанию: если оставить `Thinking` незаданным, запускается adaptive (adaptive union эквивалентен), в отличие от Opus 4.8/4.7, где незаданный означал отсутствие thinking.
+> **Более старые модели:** используйте `anthropic.ThinkingConfigParamOfEnabled(N)` (бюджет должен быть < `MaxTokens`, минимум 1024).
 
-To disable: `anthropic.ThinkingConfigParamUnion{OfDisabled: &anthropic.ThinkingConfigDisabledParam{}}`. On Claude Opus 5 that is accepted only at effort `high` or lower - pairing it with `xhigh`/`max` returns a 400; on Claude Opus 5.6, Claude Sonnet 5.6, and Claude Opus 5.5 it returns a 400 at every effort (lower `Effort` instead).
+Чтобы отключить: `anthropic.ThinkingConfigParamUnion{OfDisabled: &anthropic.ThinkingConfigDisabledParam{}}`. На Claude Opus 5 это принимается только при effort `high` или ниже: сочетание с `xhigh`/`max` возвращает 400; на Claude Opus 5.6, Claude Sonnet 5.6 и Claude Opus 5.5 это возвращает 400 на любом effort (вместо этого снижайте `Effort`).
 
 ---
 
 ## Prompt Caching
 
-`System` is `[]TextBlockParam`; set `CacheControl` on the last block to cache tools + system together. For placement patterns and the silent-invalidator audit checklist, see `shared/prompt-caching.md`.
+`System` это `[]TextBlockParam`; задайте `CacheControl` на последнем блоке, чтобы кэшировать tools + system вместе. Паттерны размещения и чеклист аудита тихих инвалидаторов: см. `shared/prompt-caching.md`.
 
 ```go
 System: []anthropic.TextBlockParam{{
@@ -123,11 +123,11 @@ System: []anthropic.TextBlockParam{{
 }},
 ```
 
-For 1-hour TTL: `anthropic.CacheControlEphemeralParam{TTL: anthropic.CacheControlEphemeralTTLTTL1h}`. There's also a top-level `CacheControl` on `MessageNewParams` that auto-places on the last cacheable block.
+Для TTL 1 час: `anthropic.CacheControlEphemeralParam{TTL: anthropic.CacheControlEphemeralTTLTTL1h}`. Также есть верхнеуровневый `CacheControl` на `MessageNewParams`, который автоматически ставится на последний кэшируемый блок.
 
-Verify hits via `resp.Usage.CacheCreationInputTokens` / `resp.Usage.CacheReadInputTokens`.
+Проверяйте попадания через `resp.Usage.CacheCreationInputTokens` / `resp.Usage.CacheReadInputTokens`.
 
-**Cache diagnostics:** send `Diagnostics` on every turn. `DiagnosticsParam{}` sends nothing, so the first turn needs an explicit null:
+**Диагностика кэша:** отправляйте `Diagnostics` на каждом ходу. `DiagnosticsParam{}` ничего не отправляет, поэтому первому ходу нужен явный null:
 
 ```go
 Diagnostics: anthropic.DiagnosticsParam{PreviousMessageID: param.Null[string]()},          // first turn; param is .../v2/packages/param
@@ -138,7 +138,7 @@ Diagnostics: anthropic.DiagnosticsParam{PreviousMessageID: anthropic.String(prev
 
 ## Stop Details
 
-When `StopReason` is `anthropic.StopReasonRefusal`, the response includes structured `StopDetails`:
+Когда `StopReason` равен `anthropic.StopReasonRefusal`, ответ включает структурированный `StopDetails`:
 
 ```go
 if resp.StopReason == anthropic.StopReasonRefusal {
@@ -147,15 +147,15 @@ if resp.StopReason == anthropic.StopReasonRefusal {
 }
 ```
 
-**Refusal fallbacks (Claude Fable 5.2) - opt in by default.** Fallbacks are opt-in: without them a refused request simply stops. In `claude-fable-5-2` code, include `Fallbacks: anthropic.BetaFallbacksParamUnion{OfBetaFallbackArray: []anthropic.BetaFallbackParam{{Model: anthropic.ModelClaudeOpus4_8}}}` plus the `anthropic.AnthropicBetaServerSideFallback2026_07_01` beta on `client.Beta.Messages.New` by default - a policy decline is re-served by the fallback model inside the same call. Documented only for the Claude API and Claude Models on Google Cloud (Anthropic managed). Elsewhere, register the client-side middleware: `option.WithMiddleware(betafallback.BetaRefusalFallbackMiddleware(...))` from `lib/betafallback`, with per-conversation state via `betafallback.WithBetaFallbackState(&betafallback.BetaFallbackState{})`. Full semantics (billing, sticky routing, streaming) and a runnable example: `shared/model-migration.md` -> Migrating to Claude Fable 5.1 -> `refusal` stop reason, and the Go SDK repo's `examples/` (fetch it from `shared/live-sources.md`).
+**Refusal fallbacks (Claude Fable 5.2): по умолчанию включайте явно.** Fallbacks являются opt-in: без них отказанный запрос просто останавливается. В коде `claude-fable-5-2` по умолчанию включайте `Fallbacks: anthropic.BetaFallbacksParamUnion{OfBetaFallbackArray: []anthropic.BetaFallbackParam{{Model: anthropic.ModelClaudeOpus4_8}}}` плюс beta `anthropic.AnthropicBetaServerSideFallback2026_07_01` на `client.Beta.Messages.New`: отказ по политике заново обслуживается fallback-моделью внутри того же вызова. Документировано только для Claude API и Claude Models on Google Cloud (Anthropic managed). В остальных случаях регистрируйте клиентский middleware: `option.WithMiddleware(betafallback.BetaRefusalFallbackMiddleware(...))` из `lib/betafallback`, с состоянием на диалог через `betafallback.WithBetaFallbackState(&betafallback.BetaFallbackState{})`. Полная семантика (биллинг, sticky routing, streaming) и исполняемый пример: `shared/model-migration.md` -> Migrating to Claude Fable 5.1 -> `refusal` stop reason, и `examples/` в репозитории Go SDK (берите его из `shared/live-sources.md`).
 
-With a `bedrock.With...` or `vertex.With...` option, pass the middleware to `anthropic.NewClient` **before** that option. After it, or on a single call, the middleware silently does nothing.
+С опцией `bedrock.With...` или `vertex.With...` передайте middleware в `anthropic.NewClient` **до** этой опции. После неё, или на отдельном вызове, middleware молча ничего не делает.
 
 ---
 
-## PDF / Document Input
+## PDF / ввод документа
 
-`NewDocumentBlock` generic helper accepts any source type. `MediaType`/`Type` are auto-set.
+Обобщённый помощник `NewDocumentBlock` принимает любой тип источника. `MediaType`/`Type` задаются автоматически.
 
 ```go
 b64 := base64.StdEncoding.EncodeToString(pdfBytes)
@@ -166,13 +166,13 @@ msg := anthropic.NewUserMessage(
 )
 ```
 
-Other sources: `URLPDFSourceParam{URL: "https://..."}`, `PlainTextSourceParam{Data: "..."}`.
+Другие источники: `URLPDFSourceParam{URL: "https://..."}`, `PlainTextSourceParam{Data: "..."}`.
 
 ---
 
 ## Context Editing / Compaction (Beta)
 
-Use `Beta.Messages.New` with `ContextManagement` on `BetaMessageNewParams`. There is no `NewBetaAssistantMessage` - use `.ToParam()` for the round-trip.
+Используйте `Beta.Messages.New` с `ContextManagement` на `BetaMessageNewParams`. Метода `NewBetaAssistantMessage` нет: используйте `.ToParam()` для round-trip.
 
 ```go
 params := anthropic.BetaMessageNewParams{
@@ -203,9 +203,9 @@ for _, block := range resp.Content {
 }
 ```
 
-Other edit types: `BetaClearToolUses20250919EditParam`, `BetaClearThinking20251015EditParam` - these need `Betas: []anthropic.AnthropicBeta{"context-management-2025-06-27"}`, not `compact-2026-01-12`.
+Другие типы edit: `BetaClearToolUses20250919EditParam`, `BetaClearThinking20251015EditParam`: им нужен `Betas: []anthropic.AnthropicBeta{"context-management-2025-06-27"}`, а не `compact-2026-01-12`.
 
-**Clearing old tool results** (beta `anthropic.AnthropicBetaContextManagement2025_06_27`). `Keep` and `ClearAtLeast` are plain structs; `Trigger` is a union:
+**Очистка старых результатов инструментов** (beta `anthropic.AnthropicBetaContextManagement2025_06_27`). `Keep` и `ClearAtLeast` это обычные структуры; `Trigger` это union:
 
 ```go
 ContextManagement: anthropic.BetaContextManagementConfigParam{
@@ -221,9 +221,9 @@ ContextManagement: anthropic.BetaContextManagementConfigParam{
 
 ---
 
-## Search Results (RAG with Citations)
+## Результаты поиска (RAG с цитатами)
 
-Pass your own retrieved text as `search_result` blocks, in a user message or inside a tool result. Cited text comes back on each `TextBlock`'s `Citations`.
+Передавайте свой извлечённый текст как блоки `search_result`, в user-сообщении или внутри результата инструмента. Процитированный текст возвращается на `Citations` каждого `TextBlock`.
 
 ```go
 anthropic.NewUserMessage(

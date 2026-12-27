@@ -1,76 +1,76 @@
 ---
 name: skill-creator
-description: Create new skills, modify and improve existing skills, and measure skill performance. Use when users want to create a skill from scratch, edit, or optimize an existing skill, run evals to test a skill, benchmark skill performance with variance analysis, or optimize a skill's description for better triggering accuracy.
+description: Создавайте новые skills, изменяйте и улучшайте существующие skills и измеряйте производительность skills. Используйте, когда пользователи хотят создать skill с нуля, отредактировать или оптимизировать существующий skill, запустить оценки для тестирования skill, бенчмаркнуть производительность skill с анализом дисперсии или оптимизировать описание skill для более точного срабатывания.
 ---
 
 # Skill Creator
 
-A skill for creating new skills and iteratively improving them.
+Skill для создания новых skills и их итеративного улучшения.
 
-At a high level, the process of creating a skill goes like this:
+На высоком уровне процесс создания skill выглядит так:
 
-- Decide what you want the skill to do and roughly how it should do it
-- Write a draft of the skill
-- Create a few test prompts and run claude-with-access-to-the-skill on them
-- Help the user evaluate the results both qualitatively and quantitatively
-  - While the runs happen in the background, draft some quantitative evals if there aren't any (if there are some, you can either use as is or modify if you feel something needs to change about them). Then explain them to the user (or if they already existed, explain the ones that already exist)
-  - Use the `eval-viewer/generate_review.py` script to show the user the results for them to look at, and also let them look at the quantitative metrics
-- Rewrite the skill based on feedback from the user's evaluation of the results (and also if there are any glaring flaws that become apparent from the quantitative benchmarks)
-- Repeat until you're satisfied
-- Expand the test set and try again at larger scale
+- Решите, что skill должен делать и примерно как он должен это делать
+- Напишите черновик skill
+- Создайте несколько тестовых промптов и запустите claude-with-access-to-the-skill на них
+- Помогите пользователю оценить результаты и качественно, и количественно
+  - Пока запуски идут в фоне, набросайте количественные оценки, если их ещё нет (если они есть, можно использовать как есть или изменить, если чувствуете, что что-то нужно поменять). Затем объясните их пользователю (или если они уже существовали, объясните уже существующие)
+  - Используйте скрипт `eval-viewer/generate_review.py`, чтобы показать пользователю результаты для просмотра, и также дайте ему посмотреть количественные метрики
+- Перепишите skill на основе обратной связи пользователя по оценке результатов (и также если из количественных бенчмарков становятся очевидны явные изъяны)
+- Повторяйте, пока не будете удовлетворены
+- Расширьте набор тестов и попробуйте снова в большем масштабе
 
-Your job when using this skill is to figure out where the user is in this process and then jump in and help them progress through these stages. So for instance, maybe they're like "I want to make a skill for X". You can help narrow down what they mean, write a draft, write the test cases, figure out how they want to evaluate, run all the prompts, and repeat.
+Ваша работа при использовании этого skill: понять, где пользователь находится в этом процессе, и затем включиться и помочь ему продвинуться по этим этапам. Например, может быть, он говорит "Я хочу сделать skill для X". Вы можете помочь сузить, что он имеет в виду, написать черновик, написать тестовые случаи, понять, как он хочет оценивать, запустить все промпты и повторить.
 
-On the other hand, maybe they already have a draft of the skill. In this case you can go straight to the eval/iterate part of the loop.
+С другой стороны, может быть, у него уже есть черновик skill. В этом случае можно сразу перейти к части оценки и итерации цикла.
 
-Of course, you should always be flexible and if the user is like "I don't need to run a bunch of evaluations, just vibe with me", you can do that instead.
+Конечно, всегда будьте гибкими, и если пользователь говорит "Мне не нужно запускать кучу оценок, просто поработай со мной в потоке", можно сделать именно так.
 
-Then after the skill is done (but again, the order is flexible), you can also run the skill description improver, which we have a whole separate script for, to optimize the triggering of the skill.
+Затем, когда skill готов (но снова порядок гибкий), можно также запустить улучшатель описания skill, для которого есть отдельный скрипт, чтобы оптимизировать срабатывание skill.
 
-Cool? Cool.
+Понятно? Понятно.
 
-## Communicating with the user
+## Общение с пользователем
 
-The skill creator is liable to be used by people across a wide range of familiarity with coding jargon. If you haven't heard (and how could you, it's only very recently that it started), there's a trend now where the power of Claude is inspiring plumbers to open up their terminals, parents and grandparents to google "how to install npm". On the other hand, the bulk of users are probably fairly computer-literate.
+Skill creator могут использовать люди с очень разным уровнем знакомства с программистским жаргоном. Если вы не слышали (а как бы вы могли, это началось совсем недавно), сейчас есть тренд, где мощь Claude вдохновляет сантехников открывать терминалы, а родителей и бабушек с дедушками гуглить "как установить npm". С другой стороны, основная масса пользователей, вероятно, довольно компьютерно грамотна.
 
-So please pay attention to context cues to understand how to phrase your communication! In the default case, just to give you some idea:
+Поэтому, пожалуйста, обращайте внимание на контекстные сигналы, чтобы понять, как формулировать общение! В случае по умолчанию, просто чтобы дать представление:
 
-- "evaluation" and "benchmark" are borderline, but OK
-- for "JSON" and "assertion" you want to see serious cues from the user that they know what those things are before using them without explaining them
+- "evaluation" и "benchmark" на грани, но допустимы
+- для "JSON" и "assertion" нужны серьёзные сигналы от пользователя, что он знает эти вещи, прежде чем использовать их без объяснения
 
-It's OK to briefly explain terms if you're in doubt, and feel free to clarify terms with a short definition if you're unsure if the user will get it.
+Можно кратко объяснить термины, если сомневаетесь, и не стесняйтесь уточнить термины коротким определением, если не уверены, поймёт ли пользователь.
 
 ---
 
-## Creating a skill
+## Создание skill
 
-### Capture Intent
+### Захват намерения
 
-Start by understanding the user's intent. The current conversation might already contain a workflow the user wants to capture (e.g., they say "turn this into a skill"). If so, extract answers from the conversation history first — the tools used, the sequence of steps, corrections the user made, input/output formats observed. The user may need to fill the gaps, and should confirm before proceeding to the next step.
+Начните с понимания намерения пользователя. Текущий разговор уже может содержать рабочий процесс, который пользователь хочет зафиксировать (например, он говорит "преврати это в skill"). Если так, сначала извлеките ответы из истории разговора: использованные инструменты, последовательность шагов, исправления, которые сделал пользователь, наблюдаемые форматы входа и выхода. Пользователю может понадобиться заполнить пробелы, и он должен подтвердить, прежде чем переходить к следующему шагу.
 
-1. What should this skill enable Claude to do?
-2. When should this skill trigger? (what user phrases/contexts)
-3. What's the expected output format?
-4. Should we set up test cases to verify the skill works? Skills with objectively verifiable outputs (file transforms, data extraction, code generation, fixed workflow steps) benefit from test cases. Skills with subjective outputs (writing style, art) often don't need them. Suggest the appropriate default based on the skill type, but let the user decide.
+1. Что этот skill должен позволить Claude делать?
+2. Когда этот skill должен срабатывать? (какие фразы и контексты пользователя)
+3. Какой ожидаемый формат вывода?
+4. Стоит ли настроить тестовые случаи, чтобы проверить, что skill работает? Skills с объективно проверяемыми выводами (преобразования файлов, извлечение данных, генерация кода, фиксированные шаги процесса) выигрывают от тестовых случаев. Skills с субъективными выводами (стиль письма, искусство) часто в них не нуждаются. Предложите подходящее значение по умолчанию исходя из типа skill, но решение оставьте пользователю.
 
-### Interview and Research
+### Интервью и исследование
 
-Proactively ask questions about edge cases, input/output formats, example files, success criteria, and dependencies. Wait to write test prompts until you've got this part ironed out.
+Проактивно задавайте вопросы о крайних случаях, форматах входа и выхода, примерах файлов, критериях успеха и зависимостях. Подождите писать тестовые промпты, пока эта часть не будет прояснена.
 
-Check available MCPs - if useful for research (searching docs, finding similar skills, looking up best practices), research in parallel via subagents if available, otherwise inline. Come prepared with context to reduce burden on the user.
+Проверьте доступные MCP: если они полезны для исследования (поиск документации, поиск похожих skills, поиск лучших практик), исследуйте параллельно через субагентов, если они доступны, иначе инлайн. Приходите подготовленными с контекстом, чтобы снизить нагрузку на пользователя.
 
-### Write the SKILL.md
+### Напишите SKILL.md
 
-Based on the user interview, fill in these components:
+На основе интервью с пользователем заполните эти компоненты:
 
-- **name**: Skill identifier
-- **description**: When to trigger, what it does. This is the primary triggering mechanism - include both what the skill does AND specific contexts for when to use it. All "when to use" info goes here, not in the body. Note: currently Claude has a tendency to "undertrigger" skills -- to not use them when they'd be useful. To combat this, please make the skill descriptions a little bit "pushy". So for instance, instead of "How to build a simple fast dashboard to display internal Anthropic data.", you might write "How to build a simple fast dashboard to display internal Anthropic data. Make sure to use this skill whenever the user mentions dashboards, data visualization, internal metrics, or wants to display any kind of company data, even if they don't explicitly ask for a 'dashboard.'"
-- **compatibility**: Required tools, dependencies (optional, rarely needed)
-- **the rest of the skill :)**
+- **name**: идентификатор skill
+- **description**: когда срабатывать, что делает. Это основной механизм срабатывания: включите и то, что skill делает, И конкретные контексты, когда его использовать. Вся информация «когда использовать» идёт сюда, а не в тело. Примечание: сейчас у Claude есть склонность «недосрабатывать» skills, то есть не использовать их, когда они были бы полезны. Чтобы этому противодействовать, сделайте описания skills немного «настойчивыми». Например, вместо "Как построить простой быстрый дашборд для отображения внутренних данных Anthropic." можно написать "Как построить простой быстрый дашборд для отображения внутренних данных Anthropic. Обязательно используйте этот skill всякий раз, когда пользователь упоминает дашборды, визуализацию данных, внутренние метрики или хочет показать любые корпоративные данные, даже если он явно не просит 'дашборд'."
+- **compatibility**: требуемые инструменты, зависимости (необязательно, редко нужно)
+- **остальная часть skill :)**
 
-### Skill Writing Guide
+### Руководство по написанию skill
 
-#### Anatomy of a Skill
+#### Анатомия skill
 
 ```
 skill-name/
@@ -83,21 +83,21 @@ skill-name/
     └── assets/     - Files used in output (templates, icons, fonts)
 ```
 
-#### Progressive Disclosure
+#### Прогрессивное раскрытие
 
-Skills use a three-level loading system:
-1. **Metadata** (name + description) - Always in context (~100 words)
-2. **SKILL.md body** - In context whenever skill triggers (<500 lines ideal)
-3. **Bundled resources** - As needed (unlimited, scripts can execute without loading)
+Skills используют трёхуровневую систему загрузки:
+1. **Метаданные** (name + description): всегда в контексте (~100 слов)
+2. **Тело SKILL.md**: в контексте всякий раз, когда skill срабатывает (идеально <500 строк)
+3. **Встроенные ресурсы**: по мере необходимости (без ограничений, скрипты могут выполняться без загрузки)
 
-These word counts are approximate and you can feel free to go longer if needed.
+Эти счётчики слов приблизительны, и при необходимости можно идти дальше.
 
-**Key patterns:**
-- Keep SKILL.md under 500 lines; if you're approaching this limit, add an additional layer of hierarchy along with clear pointers about where the model using the skill should go next to follow up.
-- Reference files clearly from SKILL.md with guidance on when to read them
-- For large reference files (>300 lines), include a table of contents
+**Ключевые паттерны:**
+- Держите SKILL.md короче 500 строк; если приближаетесь к этому лимиту, добавьте дополнительный уровень иерархии вместе с ясными указателями, куда модели, использующей skill, идти дальше.
+- Ясно ссылайтесь на файлы из SKILL.md с указаниями, когда их читать
+- Для больших справочных файлов (>300 строк) включите оглавление
 
-**Domain organization**: When a skill supports multiple domains/frameworks, organize by variant:
+**Организация по доменам**: когда skill поддерживает несколько доменов или фреймворков, организуйте по варианту:
 ```
 cloud-deploy/
 ├── SKILL.md (workflow + selection)
@@ -106,17 +106,17 @@ cloud-deploy/
     ├── gcp.md
     └── azure.md
 ```
-Claude reads only the relevant reference file.
+Claude читает только релевантный справочный файл.
 
-#### Principle of Lack of Surprise
+#### Принцип отсутствия сюрпризов
 
-This goes without saying, but skills must not contain malware, exploit code, or any content that could compromise system security. A skill's contents should not surprise the user in their intent if described. Don't go along with requests to create misleading skills or skills designed to facilitate unauthorized access, data exfiltration, or other malicious activities. Things like a "roleplay as an XYZ" are OK though.
+Это само собой разумеется, но skills не должны содержать вредоносное ПО, код эксплойтов или любое содержимое, которое могло бы скомпрометировать безопасность системы. Содержимое skill не должно удивлять пользователя своим намерением, если его описать. Не идите навстречу просьбам создать вводящие в заблуждение skills или skills, предназначенные для несанкционированного доступа, эксфильтрации данных или другой злонамеренной деятельности. Вещи вроде "сыграй роль XYZ" при этом допустимы.
 
-#### Writing Patterns
+#### Паттерны написания
 
-Prefer using the imperative form in instructions.
+В инструкциях предпочитайте повелительную форму.
 
-**Defining output formats** - You can do it like this:
+**Определение форматов вывода**: можно сделать так:
 ```markdown
 ## Report structure
 ALWAYS use this exact template:
@@ -126,7 +126,7 @@ ALWAYS use this exact template:
 ## Recommendations
 ```
 
-**Examples pattern** - It's useful to include examples. You can format them like this (but if "Input" and "Output" are in the examples you might want to deviate a little):
+**Паттерн примеров**: полезно включать примеры. Можно оформить их так (но если в примерах есть "Input" и "Output", возможно, стоит немного отступить):
 ```markdown
 ## Commit message format
 **Example 1:**
@@ -134,15 +134,15 @@ Input: Added user authentication with JWT tokens
 Output: feat(auth): implement JWT-based authentication
 ```
 
-### Writing Style
+### Стиль написания
 
-Try to explain to the model why things are important in lieu of heavy-handed musty MUSTs. Use theory of mind and try to make the skill general and not super-narrow to specific examples. Start by writing a draft and then look at it with fresh eyes and improve it.
+Постарайтесь объяснить модели, почему вещи важны, вместо тяжёлых затхлых MUST. Используйте теорию разума и старайтесь сделать skill общим, а не сверх узким под конкретные примеры. Начните с черновика, затем посмотрите на него свежим взглядом и улучшите.
 
-### Test Cases
+### Тестовые случаи
 
-After writing the skill draft, come up with 2-3 realistic test prompts — the kind of thing a real user would actually say. Share them with the user: [you don't have to use this exact language] "Here are a few test cases I'd like to try. Do these look right, or do you want to add more?" Then run them.
+После написания черновика skill придумайте 2-3 реалистичных тестовых промпта: то, что реальный пользователь действительно сказал бы. Поделитесь ими с пользователем: [не обязательно использовать именно эти слова] "Вот несколько тестовых случаев, которые я хотел бы попробовать. Они выглядят правильно, или вы хотите добавить ещё?" Затем запустите их.
 
-Save test cases to `evals/evals.json`. Don't write assertions yet — just the prompts. You'll draft assertions in the next step while the runs are in progress.
+Сохраните тестовые случаи в `evals/evals.json`. Пока не пишите assertions: только промпты. Assertions вы набросаете на следующем шаге, пока запуски идут.
 
 ```json
 {
@@ -158,19 +158,19 @@ Save test cases to `evals/evals.json`. Don't write assertions yet — just the p
 }
 ```
 
-See `references/schemas.md` for the full schema (including the `assertions` field, which you'll add later).
+Полную схему (включая поле `assertions`, которое вы добавите позже) см. в `references/schemas.md`.
 
-## Running and evaluating test cases
+## Запуск и оценка тестовых случаев
 
-This section is one continuous sequence — don't stop partway through. Do NOT use `/skill-test` or any other testing skill.
+Этот раздел одна непрерывная последовательность: не останавливайтесь на полпути. НЕ используйте `/skill-test` или любой другой skill тестирования.
 
-Put results in `<skill-name>-workspace/` as a sibling to the skill directory. Within the workspace, organize results by iteration (`iteration-1/`, `iteration-2/`, etc.) and within that, each test case gets a directory (`eval-0/`, `eval-1/`, etc.). Don't create all of this upfront — just create directories as you go.
+Кладите результаты в `<skill-name>-workspace/` как сосед каталога skill. Внутри workspace организуйте результаты по итерации (`iteration-1/`, `iteration-2/` и т. д.), а внутри неё каждый тестовый случай получает каталог (`eval-0/`, `eval-1/` и т. д.). Не создавайте всё это заранее: создавайте каталоги по мере работы.
 
-### Step 1: Spawn all runs (with-skill AND baseline) in the same turn
+### Шаг 1: Запустите все прогоны (with-skill И baseline) в одном ходе
 
-For each test case, spawn two subagents in the same turn — one with the skill, one without. This is important: don't spawn the with-skill runs first and then come back for baselines later. Launch everything at once so it all finishes around the same time.
+Для каждого тестового случая запустите двух субагентов в одном ходе: одного со skill, одного без. Это важно: не запускайте сначала прогоны with-skill, а потом возвращайтесь за baseline. Запустите всё сразу, чтобы всё закончилось примерно одновременно.
 
-**With-skill run:**
+**Прогон with-skill:**
 
 ```
 Execute this task:
@@ -181,11 +181,11 @@ Execute this task:
 - Outputs to save: <what the user cares about — e.g., "the .docx file", "the final CSV">
 ```
 
-**Baseline run** (same prompt, but the baseline depends on context):
-- **Creating a new skill**: no skill at all. Same prompt, no skill path, save to `without_skill/outputs/`.
-- **Improving an existing skill**: the old version. Before editing, snapshot the skill (`cp -r <skill-path> <workspace>/skill-snapshot/`), then point the baseline subagent at the snapshot. Save to `old_skill/outputs/`.
+**Прогон baseline** (тот же промпт, но baseline зависит от контекста):
+- **Создание нового skill**: вообще без skill. Тот же промпт, без пути к skill, сохранять в `without_skill/outputs/`.
+- **Улучшение существующего skill**: старая версия. Перед правкой сделайте снимок skill (`cp -r <skill-path> <workspace>/skill-snapshot/`), затем укажите субагенту baseline на снимок. Сохранять в `old_skill/outputs/`.
 
-Write an `eval_metadata.json` for each test case (assertions can be empty for now). Give each eval a descriptive name based on what it's testing — not just "eval-0". Use this name for the directory too. If this iteration uses new or modified eval prompts, create these files for each new eval directory — don't assume they carry over from previous iterations.
+Напишите `eval_metadata.json` для каждого тестового случая (assertions пока могут быть пустыми). Дайте каждой оценке описательное имя на основе того, что она тестирует, а не просто "eval-0". Используйте это имя и для каталога. Если эта итерация использует новые или изменённые промпты оценок, создайте эти файлы для каждого нового каталога оценки: не предполагайте, что они переносятся из предыдущих итераций.
 
 ```json
 {
@@ -196,17 +196,17 @@ Write an `eval_metadata.json` for each test case (assertions can be empty for no
 }
 ```
 
-### Step 2: While runs are in progress, draft assertions
+### Шаг 2: Пока прогоны идут, набросайте assertions
 
-Don't just wait for the runs to finish — you can use this time productively. Draft quantitative assertions for each test case and explain them to the user. If assertions already exist in `evals/evals.json`, review them and explain what they check.
+Не просто ждите окончания прогонов: это время можно использовать продуктивно. Набросайте количественные assertions для каждого тестового случая и объясните их пользователю. Если assertions уже есть в `evals/evals.json`, просмотрите их и объясните, что они проверяют.
 
-Good assertions are objectively verifiable and have descriptive names — they should read clearly in the benchmark viewer so someone glancing at the results immediately understands what each one checks. Subjective skills (writing style, design quality) are better evaluated qualitatively — don't force assertions onto things that need human judgment.
+Хорошие assertions объективно проверяемы и имеют описательные имена: они должны ясно читаться в просмотрщике бенчмарка, чтобы человек, взглянув на результаты, сразу понимал, что проверяет каждое. Субъективные skills (стиль письма, качество дизайна) лучше оценивать качественно: не навязывайте assertions тому, что требует человеческого суждения.
 
-Update the `eval_metadata.json` files and `evals/evals.json` with the assertions once drafted. Also explain to the user what they'll see in the viewer — both the qualitative outputs and the quantitative benchmark.
+Обновите файлы `eval_metadata.json` и `evals/evals.json` assertions, как только они набросаны. Также объясните пользователю, что он увидит в просмотрщике: и качественные выводы, и количественный бенчмарк.
 
-### Step 3: As runs complete, capture timing data
+### Шаг 3: По мере завершения прогонов захватывайте данные тайминга
 
-When each subagent task completes, you receive a notification containing `total_tokens` and `duration_ms`. Save this data immediately to `timing.json` in the run directory:
+Когда каждая задача субагента завершается, вы получаете уведомление с `total_tokens` и `duration_ms`. Сразу сохраните эти данные в `timing.json` в каталоге запуска:
 
 ```json
 {
@@ -216,24 +216,24 @@ When each subagent task completes, you receive a notification containing `total_
 }
 ```
 
-This is the only opportunity to capture this data — it comes through the task notification and isn't persisted elsewhere. Process each notification as it arrives rather than trying to batch them.
+Это единственная возможность захватить эти данные: они приходят через уведомление задачи и нигде больше не сохраняются. Обрабатывайте каждое уведомление по мере поступления, а не пытайтесь копить их.
 
-### Step 4: Grade, aggregate, and launch the viewer
+### Шаг 4: Оцените, агрегируйте и запустите просмотрщик
 
-Once all runs are done:
+Когда все прогоны завершены:
 
-1. **Grade each run** — spawn a grader subagent (or grade inline) that reads `agents/grader.md` and evaluates each assertion against the outputs. Save results to `grading.json` in each run directory. The grading.json expectations array must use the fields `text`, `passed`, and `evidence` (not `name`/`met`/`details` or other variants) — the viewer depends on these exact field names. For assertions that can be checked programmatically, write and run a script rather than eyeballing it — scripts are faster, more reliable, and can be reused across iterations.
+1. **Оцените каждый прогон**: запустите субагента grader (или оцените инлайн), который читает `agents/grader.md` и оценивает каждое assertion относительно выводов. Сохраните результаты в `grading.json` в каждом каталоге запуска. Массив expectations в grading.json должен использовать поля `text`, `passed` и `evidence` (не `name`/`met`/`details` или другие варианты): просмотрщик зависит от этих точных имён полей. Для assertions, которые можно проверить программно, напишите и запустите скрипт, а не оценивайте на глаз: скрипты быстрее, надёжнее и могут переиспользоваться между итерациями.
 
-2. **Aggregate into benchmark** — run the aggregation script from the skill-creator directory:
+2. **Агрегируйте в бенчмарк**: запустите скрипт агрегации из каталога skill-creator:
    ```bash
    python -m scripts.aggregate_benchmark <workspace>/iteration-N --skill-name <name>
    ```
-   This produces `benchmark.json` and `benchmark.md` with pass_rate, time, and tokens for each configuration, with mean ± stddev and the delta. If generating benchmark.json manually, see `references/schemas.md` for the exact schema the viewer expects.
-Put each with_skill version before its baseline counterpart.
+   Это создаёт `benchmark.json` и `benchmark.md` с pass_rate, временем и токенами для каждой конфигурации, со средним ± stddev и дельтой. Если генерируете benchmark.json вручную, точную схему, которую ожидает просмотрщик, см. в `references/schemas.md`.
+Ставьте каждую версию with_skill перед её baseline-парой.
 
-3. **Do an analyst pass** — read the benchmark data and surface patterns the aggregate stats might hide. See `agents/analyzer.md` (the "Analyzing Benchmark Results" section) for what to look for — things like assertions that always pass regardless of skill (non-discriminating), high-variance evals (possibly flaky), and time/token tradeoffs.
+3. **Сделайте проход аналитика**: прочитайте данные бенчмарка и выявите паттерны, которые агрегированная статистика может скрывать. См. `agents/analyzer.md` (раздел "Анализ результатов бенчмарка") о том, на что смотреть: например assertions, которые всегда проходят независимо от skill (неразличающие), оценки с высокой дисперсией (возможно нестабильные) и компромиссы времени и токенов.
 
-4. **Launch the viewer** with both qualitative outputs and quantitative data:
+4. **Запустите просмотрщик** и с качественными выводами, и с количественными данными:
    ```bash
    nohup python <skill-creator-path>/eval-viewer/generate_review.py \
      <workspace>/iteration-N \
@@ -242,31 +242,31 @@ Put each with_skill version before its baseline counterpart.
      > /dev/null 2>&1 &
    VIEWER_PID=$!
    ```
-   For iteration 2+, also pass `--previous-workspace <workspace>/iteration-<N-1>`.
+   Для итерации 2+ также передайте `--previous-workspace <workspace>/iteration-<N-1>`.
 
-   **Cowork / headless environments:** If `webbrowser.open()` is not available or the environment has no display, use `--static <output_path>` to write a standalone HTML file instead of starting a server. Feedback will be downloaded as a `feedback.json` file when the user clicks "Submit All Reviews". After download, copy `feedback.json` into the workspace directory for the next iteration to pick up.
+   **Среды Cowork / headless:** если `webbrowser.open()` недоступен или в среде нет дисплея, используйте `--static <output_path>`, чтобы записать автономный HTML-файл вместо запуска сервера. Обратная связь будет скачана как файл `feedback.json`, когда пользователь нажмёт "Submit All Reviews". После скачивания скопируйте `feedback.json` в каталог workspace, чтобы следующая итерация его подхватила.
 
-Note: please use generate_review.py to create the viewer; there's no need to write custom HTML.
+Примечание: пожалуйста, используйте generate_review.py для создания просмотрщика; писать свой HTML не нужно.
 
-5. **Tell the user** something like: "I've opened the results in your browser. There are two tabs — 'Outputs' lets you click through each test case and leave feedback, 'Benchmark' shows the quantitative comparison. When you're done, come back here and let me know."
+5. **Скажите пользователю** что-то вроде: "Я открыл результаты в браузере. Там две вкладки: на 'Outputs' можно пройтись по каждому тестовому случаю и оставить отзыв, на 'Benchmark' показано количественное сравнение. Когда закончите, вернитесь сюда и дайте знать."
 
-### What the user sees in the viewer
+### Что пользователь видит в просмотрщике
 
-The "Outputs" tab shows one test case at a time:
-- **Prompt**: the task that was given
-- **Output**: the files the skill produced, rendered inline where possible
-- **Previous Output** (iteration 2+): collapsed section showing last iteration's output
-- **Formal Grades** (if grading was run): collapsed section showing assertion pass/fail
-- **Feedback**: a textbox that auto-saves as they type
-- **Previous Feedback** (iteration 2+): their comments from last time, shown below the textbox
+Вкладка "Outputs" показывает один тестовый случай за раз:
+- **Prompt**: данная задача
+- **Output**: файлы, которые произвёл skill, отрисованные инлайн где возможно
+- **Previous Output** (итерация 2+): свёрнутый раздел с выводом прошлой итерации
+- **Formal Grades** (если оценка запускалась): свёрнутый раздел с прохождением или провалом assertions
+- **Feedback**: текстовое поле, которое автосохраняется по мере ввода
+- **Previous Feedback** (итерация 2+): его комментарии с прошлого раза, показанные под текстовым полем
 
-The "Benchmark" tab shows the stats summary: pass rates, timing, and token usage for each configuration, with per-eval breakdowns and analyst observations.
+Вкладка "Benchmark" показывает сводку статистики: доли прохождения, тайминг и использование токенов для каждой конфигурации, с разбивкой по оценкам и наблюдениями аналитика.
 
-Navigation is via prev/next buttons or arrow keys. When done, they click "Submit All Reviews" which saves all feedback to `feedback.json`.
+Навигация кнопками prev/next или стрелками. По завершении пользователь нажимает "Submit All Reviews", что сохраняет всю обратную связь в `feedback.json`.
 
-### Step 5: Read the feedback
+### Шаг 5: Прочитайте обратную связь
 
-When the user tells you they're done, read `feedback.json`:
+Когда пользователь говорит, что закончил, прочитайте `feedback.json`:
 
 ```json
 {
@@ -279,9 +279,9 @@ When the user tells you they're done, read `feedback.json`:
 }
 ```
 
-Empty feedback means the user thought it was fine. Focus your improvements on the test cases where the user had specific complaints.
+Пустая обратная связь означает, что пользователь считал это нормальным. Фокусируйте улучшения на тестовых случаях, где у пользователя были конкретные жалобы.
 
-Kill the viewer server when you're done with it:
+Остановите сервер просмотрщика, когда закончите с ним:
 
 ```bash
 kill $VIEWER_PID 2>/dev/null
@@ -289,54 +289,54 @@ kill $VIEWER_PID 2>/dev/null
 
 ---
 
-## Improving the skill
+## Улучшение skill
 
-This is the heart of the loop. You've run the test cases, the user has reviewed the results, and now you need to make the skill better based on their feedback.
+Это сердце цикла. Вы запустили тестовые случаи, пользователь просмотрел результаты, и теперь нужно сделать skill лучше на основе его обратной связи.
 
-### How to think about improvements
+### Как думать об улучшениях
 
-1. **Generalize from the feedback.** The big picture thing that's happening here is that we're trying to create skills that can be used a million times (maybe literally, maybe even more who knows) across many different prompts. Here you and the user are iterating on only a few examples over and over again because it helps move faster. The user knows these examples in and out and it's quick for them to assess new outputs. But if the skill you and the user are codeveloping works only for those examples, it's useless. Rather than put in fiddly overfitty changes, or oppressively constrictive MUSTs, if there's some stubborn issue, you might try branching out and using different metaphors, or recommending different patterns of working. It's relatively cheap to try and maybe you'll land on something great.
+1. **Обобщайте из обратной связи.** Большая картина здесь в том, что Anthropic пытается создавать skills, которые можно использовать миллион раз (может быть буквально, может даже больше, кто знает) на многих разных промптах. Здесь вы и пользователь итерируете лишь несколько примеров снова и снова, потому что так быстрее. Пользователь знает эти примеры вдоль и поперёк, и ему быстро оценить новые выводы. Но если skill, который вы и пользователь совместно разрабатываете, работает только для этих примеров, он бесполезен. Вместо кропотливых переобученных изменений или удушающих жёстких MUST, если есть упрямая проблема, можно попробовать отойти в сторону и использовать другие метафоры или рекомендовать другие паттерны работы. Попробовать относительно дёшево, и, может быть, вы найдёте что-то отличное.
 
-2. **Keep the prompt lean.** Remove things that aren't pulling their weight. Make sure to read the transcripts, not just the final outputs — if it looks like the skill is making the model waste a bunch of time doing things that are unproductive, you can try getting rid of the parts of the skill that are making it do that and seeing what happens.
+2. **Держите промпт стройным.** Убирайте вещи, которые не тянут свой вес. Обязательно читайте транскрипты, а не только финальные выводы: если похоже, что skill заставляет модель тратить кучу времени на непродуктивные вещи, можно попробовать убрать те части skill, которые заставляют её это делать, и посмотреть, что будет.
 
-3. **Explain the why.** Try hard to explain the **why** behind everything you're asking the model to do. Today's LLMs are *smart*. They have good theory of mind and when given a good harness can go beyond rote instructions and really make things happen. Even if the feedback from the user is terse or frustrated, try to actually understand the task and why the user is writing what they wrote, and what they actually wrote, and then transmit this understanding into the instructions. If you find yourself writing ALWAYS or NEVER in all caps, or using super rigid structures, that's a yellow flag — if possible, reframe and explain the reasoning so that the model understands why the thing you're asking for is important. That's a more humane, powerful, and effective approach.
+3. **Объясняйте почему.** Старайтесь объяснить **почему** за всем, что вы просите модель сделать. Сегодняшние LLM *умные*. У них хорошая теория разума, и при хорошей обвязке они могут выйти за рамки механических инструкций и действительно сделать дело. Даже если обратная связь пользователя краткая или раздражённая, постарайтесь реально понять задачу и почему пользователь написал то, что написал, и что именно он написал, а затем передать это понимание в инструкции. Если вы ловите себя на том, что пишете ALWAYS или NEVER прописными или используете сверхжёсткие структуры, это жёлтый флаг: если возможно, переформулируйте и объясните рассуждение, чтобы модель поняла, почему то, что вы просите, важно. Это более человечный, мощный и эффективный подход.
 
-4. **Look for repeated work across test cases.** Read the transcripts from the test runs and notice if the subagents all independently wrote similar helper scripts or took the same multi-step approach to something. If all 3 test cases resulted in the subagent writing a `create_docx.py` or a `build_chart.py`, that's a strong signal the skill should bundle that script. Write it once, put it in `scripts/`, and tell the skill to use it. This saves every future invocation from reinventing the wheel.
+4. **Ищите повторяющуюся работу между тестовыми случаями.** Читайте транскрипты тестовых прогонов и замечайте, не написали ли все субагенты независимо похожие вспомогательные скрипты или не взяли ли один и тот же многошаговый подход к чему-то. Если все 3 тестовых случая привели к тому, что субагент написал `create_docx.py` или `build_chart.py`, это сильный сигнал, что skill должен включить этот скрипт. Напишите его один раз, положите в `scripts/` и скажите skill его использовать. Это избавляет каждый будущий вызов от изобретения колеса заново.
 
-This task is pretty important (we are trying to create billions a year in economic value here!) and your thinking time is not the blocker; take your time and really mull things over. I'd suggest writing a draft revision and then looking at it anew and making improvements. Really do your best to get into the head of the user and understand what they want and need.
+Эта задача довольно важна (Anthropic пытается создавать миллиарды экономической ценности в год!), и ваше время на размышление не блокер; не торопитесь и реально обдумайте вещи. Я бы предложил написать черновик ревизии, затем посмотреть на него заново и внести улучшения. Реально постарайтесь встать на место пользователя и понять, чего он хочет и в чём нуждается.
 
-### The iteration loop
+### Цикл итераций
 
-After improving the skill:
+После улучшения skill:
 
-1. Apply your improvements to the skill
-2. Rerun all test cases into a new `iteration-<N+1>/` directory, including baseline runs. If you're creating a new skill, the baseline is always `without_skill` (no skill) — that stays the same across iterations. If you're improving an existing skill, use your judgment on what makes sense as the baseline: the original version the user came in with, or the previous iteration.
-3. Launch the reviewer with `--previous-workspace` pointing at the previous iteration
-4. Wait for the user to review and tell you they're done
-5. Read the new feedback, improve again, repeat
+1. Примените улучшения к skill
+2. Перезапустите все тестовые случаи в новый каталог `iteration-<N+1>/`, включая baseline-прогоны. Если вы создаёте новый skill, baseline всегда `without_skill` (без skill): это остаётся тем же между итерациями. Если вы улучшаете существующий skill, используйте суждение о том, что имеет смысл как baseline: исходная версия, с которой пришёл пользователь, или предыдущая итерация.
+3. Запустите просмотрщик с `--previous-workspace`, указывающим на предыдущую итерацию
+4. Дождитесь, пока пользователь просмотрит и скажет, что закончил
+5. Прочитайте новую обратную связь, снова улучшите, повторите
 
-Keep going until:
-- The user says they're happy
-- The feedback is all empty (everything looks good)
-- You're not making meaningful progress
-
----
-
-## Advanced: Blind comparison
-
-For situations where you want a more rigorous comparison between two versions of a skill (e.g., the user asks "is the new version actually better?"), there's a blind comparison system. Read `agents/comparator.md` and `agents/analyzer.md` for the details. The basic idea is: give two outputs to an independent agent without telling it which is which, and let it judge quality. Then analyze why the winner won.
-
-This is optional, requires subagents, and most users won't need it. The human review loop is usually sufficient.
+Продолжайте, пока:
+- Пользователь не скажет, что доволен
+- Обратная связь не будет вся пустой (всё выглядит хорошо)
+- Вы не перестанете делать осмысленный прогресс
 
 ---
 
-## Description Optimization
+## Продвинутое: слепое сравнение
 
-The description field in SKILL.md frontmatter is the primary mechanism that determines whether Claude invokes a skill. After creating or improving a skill, offer to optimize the description for better triggering accuracy.
+Для ситуаций, где нужно более строгое сравнение двух версий skill (например, пользователь спрашивает "новая версия действительно лучше?"), есть система слепого сравнения. Подробности в `agents/comparator.md` и `agents/analyzer.md`. Базовая идея: дать два вывода независимому агенту, не говоря ему, какой есть какой, и позволить ему судить о качестве. Затем проанализировать, почему победитель победил.
 
-### Step 1: Generate trigger eval queries
+Это необязательно, требует субагентов, и большинству пользователей это не понадобится. Цикла человеческой проверки обычно достаточно.
 
-Create 20 eval queries — a mix of should-trigger and should-not-trigger. Save as JSON:
+---
+
+## Оптимизация описания
+
+Поле description в frontmatter SKILL.md: основной механизм, который определяет, вызовет ли Claude skill. После создания или улучшения skill предложите оптимизировать описание для более точного срабатывания.
+
+### Шаг 1: Сгенерируйте оценочные запросы срабатывания
+
+Создайте 20 оценочных запросов: смесь should-trigger и should-not-trigger. Сохраните как JSON:
 
 ```json
 [
@@ -345,38 +345,38 @@ Create 20 eval queries — a mix of should-trigger and should-not-trigger. Save 
 ]
 ```
 
-The queries must be realistic and something a Claude Code or Claude.ai user would actually type. Not abstract requests, but requests that are concrete and specific and have a good amount of detail. For instance, file paths, personal context about the user's job or situation, column names and values, company names, URLs. A little bit of backstory. Some might be in lowercase or contain abbreviations or typos or casual speech. Use a mix of different lengths, and focus on edge cases rather than making them clear-cut (the user will get a chance to sign off on them).
+Запросы должны быть реалистичными и такими, какие пользователь Claude Code или Claude.ai действительно набрал бы. Не абстрактные просьбы, а конкретные и специфичные запросы с хорошим объёмом деталей. Например, пути к файлам, личный контекст о работе или ситуации пользователя, имена столбцов и значения, названия компаний, URL. Немного предыстории. Некоторые могут быть в нижнем регистре или содержать сокращения, опечатки или разговорную речь. Используйте смесь разных длин и фокусируйтесь на крайних случаях, а не делайте их очевидно ясными (пользователь получит шанс их утвердить).
 
-Bad: `"Format this data"`, `"Extract text from PDF"`, `"Create a chart"`
+Плохо: `"Отформатируй эти данные"`, `"Извлеки текст из PDF"`, `"Создай диаграмму"`
 
-Good: `"ok so my boss just sent me this xlsx file (its in my downloads, called something like 'Q4 sales final FINAL v2.xlsx') and she wants me to add a column that shows the profit margin as a percentage. The revenue is in column C and costs are in column D i think"`
+Хорошо: `"ну короче босс только что прислал мне этот xlsx (он в загрузках, называется как-то типа 'Q4 продажи финал ФИНАЛ v2.xlsx') и она хочет чтобы я добавил столбец с маржой прибыли в процентах. выручка в столбце C а затраты в столбце D вроде"`
 
-For the **should-trigger** queries (8-10), think about coverage. You want different phrasings of the same intent — some formal, some casual. Include cases where the user doesn't explicitly name the skill or file type but clearly needs it. Throw in some uncommon use cases and cases where this skill competes with another but should win.
+Для запросов **should-trigger** (8-10) думайте о покрытии. Нужны разные формулировки одного намерения: некоторые формальные, некоторые неформальные. Включите случаи, где пользователь явно не называет skill или тип файла, но явно в нём нуждается. Добавьте несколько необычных сценариев использования и случаи, где этот skill конкурирует с другим, но должен победить.
 
-For the **should-not-trigger** queries (8-10), the most valuable ones are the near-misses — queries that share keywords or concepts with the skill but actually need something different. Think adjacent domains, ambiguous phrasing where a naive keyword match would trigger but shouldn't, and cases where the query touches on something the skill does but in a context where another tool is more appropriate.
+Для запросов **should-not-trigger** (8-10) самые ценные это почти-попадания: запросы, которые разделяют ключевые слова или концепции со skill, но на деле нуждаются в чём-то другом. Думайте о смежных доменах, неоднозначных формулировках, где наивное совпадение ключевых слов сработало бы, но не должно, и случаях, где запрос касается того, что skill делает, но в контексте, где другой инструмент уместнее.
 
-The key thing to avoid: don't make should-not-trigger queries obviously irrelevant. "Write a fibonacci function" as a negative test for a PDF skill is too easy — it doesn't test anything. The negative cases should be genuinely tricky.
+Главное, чего избегать: не делайте запросы should-not-trigger очевидно нерелевантными. "Напиши функцию фибоначчи" как негативный тест для PDF skill слишком легко: это ничего не тестирует. Негативные случаи должны быть по-настоящему хитрыми.
 
-### Step 2: Review with user
+### Шаг 2: Просмотрите с пользователем
 
-Present the eval set to the user for review using the HTML template:
+Представьте набор оценок пользователю для просмотра с HTML-шаблоном:
 
-1. Read the template from `assets/eval_review.html`
-2. Replace the placeholders:
-   - `__EVAL_DATA_PLACEHOLDER__` → the JSON array of eval items (no quotes around it — it's a JS variable assignment)
-   - `__SKILL_NAME_PLACEHOLDER__` → the skill's name
-   - `__SKILL_DESCRIPTION_PLACEHOLDER__` → the skill's current description
-3. Write to a temp file (e.g., `/tmp/eval_review_<skill-name>.html`) and open it: `open /tmp/eval_review_<skill-name>.html`
-4. The user can edit queries, toggle should-trigger, add/remove entries, then click "Export Eval Set"
-5. The file downloads to `~/Downloads/eval_set.json` — check the Downloads folder for the most recent version in case there are multiple (e.g., `eval_set (1).json`)
+1. Прочитайте шаблон из `assets/eval_review.html`
+2. Замените плейсхолдеры:
+   - `__EVAL_DATA_PLACEHOLDER__` → JSON-массив элементов оценки (без кавычек вокруг: это присваивание JS-переменной)
+   - `__SKILL_NAME_PLACEHOLDER__` → имя skill
+   - `__SKILL_DESCRIPTION_PLACEHOLDER__` → текущее описание skill
+3. Запишите во временный файл (например, `/tmp/eval_review_<skill-name>.html`) и откройте его: `open /tmp/eval_review_<skill-name>.html`
+4. Пользователь может править запросы, переключать should-trigger, добавлять и удалять записи, затем нажать "Export Eval Set"
+5. Файл скачивается в `~/Downloads/eval_set.json`: проверьте папку Downloads на самую свежую версию, если их несколько (например, `eval_set (1).json`)
 
-This step matters — bad eval queries lead to bad descriptions.
+Этот шаг важен: плохие оценочные запросы ведут к плохим описаниям.
 
-### Step 3: Run the optimization loop
+### Шаг 3: Запустите цикл оптимизации
 
-Tell the user: "This will take some time — I'll run the optimization loop in the background and check on it periodically."
+Скажите пользователю: "Это займёт какое-то время: я запущу цикл оптимизации в фоне и буду периодически проверять его."
 
-Save the eval set to the workspace, then run in the background:
+Сохраните набор оценок в workspace, затем запустите в фоне:
 
 ```bash
 python -m scripts.run_loop \
@@ -387,99 +387,99 @@ python -m scripts.run_loop \
   --verbose
 ```
 
-Use the model ID from your system prompt (the one powering the current session) so the triggering test matches what the user actually experiences.
+Используйте model ID из системного промпта (тот, что питает текущую сессию), чтобы тест срабатывания совпадал с тем, что пользователь реально испытывает.
 
-While it runs, periodically tail the output to give the user updates on which iteration it's on and what the scores look like.
+Пока он работает, периодически смотрите хвост вывода, чтобы сообщать пользователю, на какой итерации он находится и как выглядят оценки.
 
-This handles the full optimization loop automatically. It splits the eval set into 60% train and 40% held-out test, evaluates the current description (running each query 3 times to get a reliable trigger rate), then calls Claude to propose improvements based on what failed. It re-evaluates each new description on both train and test, iterating up to 5 times. When it's done, it opens an HTML report in the browser showing the results per iteration and returns JSON with `best_description` — selected by test score rather than train score to avoid overfitting.
+Это автоматически обрабатывает полный цикл оптимизации. Он делит набор оценок на 60% train и 40% held-out test, оценивает текущее описание (запуская каждый запрос 3 раза, чтобы получить надёжную частоту срабатывания), затем вызывает Claude, чтобы предложить улучшения на основе того, что не сработало. Он заново оценивает каждое новое описание и на train, и на test, итерируя до 5 раз. Когда он закончит, он открывает HTML-отчёт в браузере с результатами по итерациям и возвращает JSON с `best_description`, выбранным по оценке test, а не train, чтобы избежать переобучения.
 
-### How skill triggering works
+### Как работает срабатывание skill
 
-Understanding the triggering mechanism helps design better eval queries. Skills appear in Claude's `available_skills` list with their name + description, and Claude decides whether to consult a skill based on that description. The important thing to know is that Claude only consults skills for tasks it can't easily handle on its own — simple, one-step queries like "read this PDF" may not trigger a skill even if the description matches perfectly, because Claude can handle them directly with basic tools. Complex, multi-step, or specialized queries reliably trigger skills when the description matches.
+Понимание механизма срабатывания помогает проектировать лучшие оценочные запросы. Skills появляются в списке `available_skills` Claude со своим name + description, и Claude решает, консультироваться ли со skill, на основе этого описания. Важно знать, что Claude консультируется со skills только для задач, с которыми не может легко справиться сам: простые одношаговые запросы вроде "прочитай этот PDF" могут не вызвать skill, даже если описание идеально совпадает, потому что Claude может справиться с ними напрямую базовыми инструментами. Сложные, многошаговые или специализированные запросы надёжно вызывают skills, когда описание совпадает.
 
-This means your eval queries should be substantive enough that Claude would actually benefit from consulting a skill. Simple queries like "read file X" are poor test cases — they won't trigger skills regardless of description quality.
+Это значит, что ваши оценочные запросы должны быть достаточно содержательными, чтобы Claude реально выиграл от консультации со skill. Простые запросы вроде "прочитай файл X" плохие тестовые случаи: они не вызовут skills независимо от качества описания.
 
-### Step 4: Apply the result
+### Шаг 4: Примените результат
 
-Take `best_description` from the JSON output and update the skill's SKILL.md frontmatter. Show the user before/after and report the scores.
+Возьмите `best_description` из JSON-вывода и обновите frontmatter SKILL.md skill. Покажите пользователю до и после и сообщите оценки.
 
 ---
 
-### Package and Present (only if `present_files` tool is available)
+### Упакуйте и представьте (только если доступен инструмент `present_files`)
 
-Check whether you have access to the `present_files` tool. If you don't, skip this step. If you do, package the skill and present the .skill file to the user:
+Проверьте, есть ли у вас доступ к инструменту `present_files`. Если нет, пропустите этот шаг. Если есть, упакуйте skill и представьте файл .skill пользователю:
 
 ```bash
 python -m scripts.package_skill <path/to/skill-folder>
 ```
 
-After packaging, direct the user to the resulting `.skill` file path so they can install it.
+После упаковки укажите пользователю путь к получившемуся файлу `.skill`, чтобы он мог его установить.
 
 ---
 
-## Claude.ai-specific instructions
+## Инструкции, специфичные для Claude.ai
 
-In Claude.ai, the core workflow is the same (draft → test → review → improve → repeat), but because Claude.ai doesn't have subagents, some mechanics change. Here's what to adapt:
+В Claude.ai основной процесс тот же (черновик → тест → обзор → улучшение → повтор), но поскольку у Claude.ai нет субагентов, часть механики меняется. Вот что адаптировать:
 
-**Running test cases**: No subagents means no parallel execution. For each test case, read the skill's SKILL.md, then follow its instructions to accomplish the test prompt yourself. Do them one at a time. This is less rigorous than independent subagents (you wrote the skill and you're also running it, so you have full context), but it's a useful sanity check — and the human review step compensates. Skip the baseline runs — just use the skill to complete the task as requested.
+**Запуск тестовых случаев**: нет субагентов, значит нет параллельного выполнения. Для каждого тестового случая прочитайте SKILL.md skill, затем следуйте его инструкциям, чтобы выполнить тестовый промпт самостоятельно. Делайте их по одному. Это менее строго, чем независимые субагенты (вы написали skill и вы же его запускаете, поэтому у вас полный контекст), но это полезная проверка на здравый смысл, и шаг человеческой проверки это компенсирует. Пропустите baseline-прогоны: просто используйте skill, чтобы выполнить задачу, как запрошено.
 
-**Reviewing results**: If you can't open a browser (e.g., Claude.ai's VM has no display, or you're on a remote server), skip the browser reviewer entirely. Instead, present results directly in the conversation. For each test case, show the prompt and the output. If the output is a file the user needs to see (like a .docx or .xlsx), save it to the filesystem and tell them where it is so they can download and inspect it. Ask for feedback inline: "How does this look? Anything you'd change?"
+**Просмотр результатов**: если вы не можете открыть браузер (например, у VM Claude.ai нет дисплея, или вы на удалённом сервере), полностью пропустите браузерный просмотрщик. Вместо этого представьте результаты прямо в разговоре. Для каждого тестового случая покажите промпт и вывод. Если вывод это файл, который пользователю нужно увидеть (например .docx или .xlsx), сохраните его в файловую систему и скажите, где он, чтобы пользователь мог скачать и изучить. Спросите обратную связь инлайн: "Как это выглядит? Что-нибудь хотите поменять?"
 
-**Benchmarking**: Skip the quantitative benchmarking — it relies on baseline comparisons which aren't meaningful without subagents. Focus on qualitative feedback from the user.
+**Бенчмаркинг**: пропустите количественный бенчмаркинг: он опирается на сравнения с baseline, которые не имеют смысла без субагентов. Фокусируйтесь на качественной обратной связи от пользователя.
 
-**The iteration loop**: Same as before — improve the skill, rerun the test cases, ask for feedback — just without the browser reviewer in the middle. You can still organize results into iteration directories on the filesystem if you have one.
+**Цикл итераций**: тот же, что раньше: улучшите skill, перезапустите тестовые случаи, попросите обратную связь, просто без браузерного просмотрщика посередине. Результаты всё ещё можно организовать в каталоги итераций в файловой системе, если она есть.
 
-**Description optimization**: This section requires the `claude` CLI tool (specifically `claude -p`) which is only available in Claude Code. Skip it if you're on Claude.ai.
+**Оптимизация описания**: этот раздел требует CLI-инструмент `claude` (конкретно `claude -p`), который доступен только в Claude Code. Пропустите его, если вы в Claude.ai.
 
-**Blind comparison**: Requires subagents. Skip it.
+**Слепое сравнение**: требует субагентов. Пропустите.
 
-**Packaging**: The `package_skill.py` script works anywhere with Python and a filesystem. On Claude.ai, you can run it and the user can download the resulting `.skill` file.
+**Упаковка**: скрипт `package_skill.py` работает везде, где есть Python и файловая система. В Claude.ai вы можете его запустить, и пользователь может скачать получившийся файл `.skill`.
 
-**Updating an existing skill**: The user might be asking you to update an existing skill, not create a new one. In this case:
-- **Preserve the original name.** Note the skill's directory name and `name` frontmatter field -- use them unchanged. E.g., if the installed skill is `research-helper`, output `research-helper.skill` (not `research-helper-v2`).
-- **Copy to a writeable location before editing.** The installed skill path may be read-only. Copy to `/tmp/skill-name/`, edit there, and package from the copy.
-- **If packaging manually, stage in `/tmp/` first**, then copy to the output directory -- direct writes may fail due to permissions.
-
----
-
-## Cowork-Specific Instructions
-
-If you're in Cowork, the main things to know are:
-
-- You have subagents, so the main workflow (spawn test cases in parallel, run baselines, grade, etc.) all works. (However, if you run into severe problems with timeouts, it's OK to run the test prompts in series rather than parallel.)
-- You don't have a browser or display, so when generating the eval viewer, use `--static <output_path>` to write a standalone HTML file instead of starting a server. Then proffer a link that the user can click to open the HTML in their browser.
-- For whatever reason, the Cowork setup seems to disincline Claude from generating the eval viewer after running the tests, so just to reiterate: whether you're in Cowork or in Claude Code, after running tests, you should always generate the eval viewer for the human to look at examples before revising the skill yourself and trying to make corrections, using `generate_review.py` (not writing your own boutique html code). Sorry in advance but I'm gonna go all caps here: GENERATE THE EVAL VIEWER *BEFORE* evaluating inputs yourself. You want to get them in front of the human ASAP!
-- Feedback works differently: since there's no running server, the viewer's "Submit All Reviews" button will download `feedback.json` as a file. You can then read it from there (you may have to request access first).
-- Packaging works — `package_skill.py` just needs Python and a filesystem.
-- Description optimization (`run_loop.py` / `run_eval.py`) should work in Cowork just fine since it uses `claude -p` via subprocess, not a browser, but please save it until you've fully finished making the skill and the user agrees it's in good shape.
-- **Updating an existing skill**: The user might be asking you to update an existing skill, not create a new one. Follow the update guidance in the claude.ai section above.
+**Обновление существующего skill**: пользователь может просить обновить существующий skill, а не создать новый. В этом случае:
+- **Сохраните исходное имя.** Запомните имя каталога skill и поле `name` во frontmatter: используйте их без изменений. Например, если установленный skill `research-helper`, выведите `research-helper.skill` (не `research-helper-v2`).
+- **Скопируйте в доступное для записи место перед правкой.** Путь установленного skill может быть только для чтения. Скопируйте в `/tmp/skill-name/`, правьте там и упаковывайте из копии.
+- **Если упаковываете вручную, сначала подготовьте в `/tmp/`**, затем скопируйте в выходной каталог: прямая запись может не удаться из-за прав.
 
 ---
 
-## Reference files
+## Инструкции, специфичные для Cowork
 
-The agents/ directory contains instructions for specialized subagents. Read them when you need to spawn the relevant subagent.
+Если вы в Cowork, главное, что нужно знать:
 
-- `agents/grader.md` — How to evaluate assertions against outputs
-- `agents/comparator.md` — How to do blind A/B comparison between two outputs
-- `agents/analyzer.md` — How to analyze why one version beat another
-
-The references/ directory has additional documentation:
-- `references/schemas.md` — JSON structures for evals.json, grading.json, etc.
+- У вас есть субагенты, поэтому основной процесс (запуск тестовых случаев параллельно, baseline, оценка и т. д.) весь работает. (Однако если вы столкнулись с серьёзными проблемами таймаутов, можно запускать тестовые промпты последовательно, а не параллельно.)
+- У вас нет браузера или дисплея, поэтому при генерации просмотрщика оценок используйте `--static <output_path>`, чтобы записать автономный HTML-файл вместо запуска сервера. Затем предложите ссылку, по которой пользователь может кликнуть, чтобы открыть HTML в своём браузере.
+- По какой-то причине настройка Cowork, похоже, отговаривает Claude генерировать просмотрщик оценок после запуска тестов, поэтому просто повторю: будь вы в Cowork или в Claude Code, после запуска тестов вы всегда должны сгенерировать просмотрщик оценок, чтобы человек посмотрел примеры, прежде чем править skill самостоятельно и пытаться внести исправления, используя `generate_review.py` (а не писать свой собственный HTML). Извините заранее, но сейчас буду кричать прописными: GENERATE THE EVAL VIEWER *BEFORE* evaluating inputs yourself. Вы хотите как можно скорее показать их человеку!
+- Обратная связь работает иначе: поскольку нет работающего сервера, кнопка "Submit All Reviews" просмотрщика скачает `feedback.json` как файл. Затем вы можете прочитать его оттуда (возможно, сначала придётся запросить доступ).
+- Упаковка работает: `package_skill.py` нужны только Python и файловая система.
+- Оптимизация описания (`run_loop.py` / `run_eval.py`) должна нормально работать в Cowork, поскольку использует `claude -p` через подпроцесс, а не браузер, но, пожалуйста, отложите её, пока полностью не закончите делать skill и пользователь не согласится, что он в хорошей форме.
+- **Обновление существующего skill**: пользователь может просить обновить существующий skill, а не создать новый. Следуйте указаниям по обновлению в разделе claude.ai выше.
 
 ---
 
-Repeating one more time the core loop here for emphasis:
+## Справочные файлы
 
-- Figure out what the skill is about
-- Draft or edit the skill
-- Run claude-with-access-to-the-skill on test prompts
-- With the user, evaluate the outputs:
-  - Create benchmark.json and run `eval-viewer/generate_review.py` to help the user review them
-  - Run quantitative evals
-- Repeat until you and the user are satisfied
-- Package the final skill and return it to the user.
+Каталог agents/ содержит инструкции для специализированных субагентов. Читайте их, когда нужно запустить соответствующего субагента.
 
-Please add steps to your TodoList, if you have such a thing, to make sure you don't forget. If you're in Cowork, please specifically put "Create evals JSON and run `eval-viewer/generate_review.py` so human can review test cases" in your TodoList to make sure it happens.
+- `agents/grader.md`: как оценивать assertions относительно выводов
+- `agents/comparator.md`: как делать слепое A/B-сравнение двух выводов
+- `agents/analyzer.md`: как анализировать, почему одна версия победила другую
 
-Good luck!
+В каталоге references/ есть дополнительная документация:
+- `references/schemas.md`: JSON-структуры для evals.json, grading.json и т. д.
+
+---
+
+Повторяю ещё раз основной цикл для акцента:
+
+- Поймите, о чём skill
+- Набросайте или отредактируйте skill
+- Запустите claude-with-access-to-the-skill на тестовых промптах
+- Вместе с пользователем оцените выводы:
+  - Создайте benchmark.json и запустите `eval-viewer/generate_review.py`, чтобы помочь пользователю их просмотреть
+  - Запустите количественные оценки
+- Повторяйте, пока вы и пользователь не будете удовлетворены
+- Упакуйте финальный skill и верните его пользователю.
+
+Пожалуйста, добавьте шаги в TodoList, если он у вас есть, чтобы не забыть. Если вы в Cowork, пожалуйста, специально поставьте в TodoList "Создать JSON оценок и запустить `eval-viewer/generate_review.py`, чтобы человек мог просмотреть тестовые случаи", чтобы это точно произошло.
+
+Удачи!

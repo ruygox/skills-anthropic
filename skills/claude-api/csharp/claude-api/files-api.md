@@ -2,9 +2,9 @@
 
 ## Files API
 
-> **Out of beta.** Use `client.Files` with no beta header. This needs SDK 12.41.0 or later. `shared/beta-header-migration.md` says how to move older code off `files-api-2025-04-14`.
+> **Вне beta.** Используйте `client.Files` без beta-заголовка. Нужен SDK 12.41.0 или новее. В `shared/beta-header-migration.md` сказано, как перевести старый код с `files-api-2025-04-14`.
 
-Files live under `client.Files` (namespace `Anthropic.Models.Files`). `BinaryContent` implicit-converts from `Stream` and `byte[]`; build one yourself, as below, to set the file name and content type.
+Файлы находятся под `client.Files` (пространство имён `Anthropic.Models.Files`). `BinaryContent` неявно преобразуется из `Stream` и `byte[]`; соберите его сами, как ниже, чтобы задать имя файла и content type.
 
 ```csharp
 using System;
@@ -46,7 +46,7 @@ var message = await client.Messages.Create(new MessageCreateParams
 Console.WriteLine(message.ID);
 ```
 
-`Download` returns an `HttpResponse`: read it with `ReadAsStream()` or `ReadAsString()`.
+`Download` возвращает `HttpResponse`: читайте его через `ReadAsStream()` или `ReadAsString()`.
 
 ```csharp
 using System.IO;
@@ -60,9 +60,9 @@ await using FileStream target = File.Create("output.csv");
 await body.CopyToAsync(target);
 ```
 
-### Set an expiry
+### Задать срок действия
 
-`ExpiresInSeconds` sets when a file expires: a whole number of seconds from 3,600 (1 hour) to 7,776,000 (90 days), counted from the upload. It can't be changed later.
+`ExpiresInSeconds` задаёт, когда файл истекает: целое число секунд от 3 600 (1 час) до 7 776 000 (90 дней), считая с загрузки. Позже изменить нельзя.
 
 ```csharp
 using System;
@@ -86,6 +86,6 @@ FileMetadata temporary = await client.Files.Upload(new FileUploadParams
 Console.WriteLine($"{temporary.ID} {temporary.ExpiresAt}");
 ```
 
-`ExpiresAt` is `null` for a file with no expiry. Use `client.Files` with no beta header, as here: requests that send `files-api-2025-04-14` get it back only when set. A message that references an expired file fails. Expiry isn't a guaranteed-deletion control: before relying on it for data handling, read File expiration in `https://platform.claude.com/docs/en/build-with-claude/files.md`.
+`ExpiresAt` равен `null` у файла без срока. Используйте `client.Files` без beta-заголовка, как здесь: запросы, которые отправляют `files-api-2025-04-14`, получают это значение обратно только если оно задано. Сообщение, которое ссылается на истёкший файл, завершается ошибкой. Срок действия не является гарантированным удалением: прежде чем опираться на него при обработке данных, прочитайте File expiration в `https://platform.claude.com/docs/en/build-with-claude/files.md`.
 
 ---

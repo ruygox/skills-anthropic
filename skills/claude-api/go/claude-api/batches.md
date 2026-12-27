@@ -1,21 +1,21 @@
 # Message Batches API - Go
 
-The Batches API (`POST /v1/messages/batches`) processes Messages API requests asynchronously at 50% of standard prices.
+Batches API (`POST /v1/messages/batches`) обрабатывает запросы Messages API асинхронно по 50% стандартных цен.
 
-## Key Facts
+## Ключевые факты
 
-- Up to 100,000 requests or 256 MB per batch
-- Most batches complete within 1 hour; maximum 24 hours
-- Results available for 29 days after creation
-- Most Messages API features work (vision, tools, caching, etc.); a batch request can't set `stream`, `speed`, `fallbacks` or `max_tokens: 0`, or use async tools (the wait tool, or `status` on a `tool_result`)
-- Every service method takes a params struct after the batch ID, even when it is empty: `Get(ctx, id, anthropic.MessageBatchGetParams{})`
-- Results arrive in any order: key by `CustomID`, never by position
+- До 100 000 запросов или 256 МБ на один batch
+- Большинство batch завершаются в течение 1 часа; максимум 24 часа
+- Результаты доступны 29 дней после создания
+- Большинство возможностей Messages API работают (vision, tools, caching и т.д.); batch-запрос не может задать `stream`, `speed`, `fallbacks` или `max_tokens: 0`, а также использовать async-инструменты (инструмент wait или `status` на `tool_result`)
+- Каждый метод сервиса принимает структуру params после ID batch, даже если она пустая: `Get(ctx, id, anthropic.MessageBatchGetParams{})`
+- Результаты приходят в любом порядке: сопоставляйте по `CustomID`, никогда по позиции
 
 ---
 
-## Create a Batch
+## Создать Batch
 
-Each request's `Params` is a `MessageBatchNewParamsRequestParams`, not a `MessageNewParams`; most of its fields are the same.
+`Params` каждого запроса это `MessageBatchNewParamsRequestParams`, а не `MessageNewParams`; большинство полей совпадают.
 
 ```go
 batch, err := client.Messages.Batches.New(ctx, anthropic.MessageBatchNewParams{
@@ -40,7 +40,7 @@ fmt.Println(batch.ID, batch.ProcessingStatus)
 
 ---
 
-## Poll for Completion
+## Опрашивать до завершения
 
 ```go
 for {
@@ -58,7 +58,7 @@ for {
 
 ---
 
-## Retrieve Results
+## Получить результаты
 
 ```go
 stream := client.Messages.Batches.ResultsStreaming(ctx, batch.ID, anthropic.MessageBatchResultsParams{})
@@ -88,7 +88,7 @@ if err := stream.Err(); err != nil {
 
 ---
 
-## Cancel and List
+## Отменить и получить список
 
 ```go
 canceled, err := client.Messages.Batches.Cancel(ctx, batch.ID, anthropic.MessageBatchCancelParams{})
@@ -108,6 +108,6 @@ if err := iter.Err(); err != nil {
 
 ---
 
-## Beta Features in a Batch
+## Beta-возможности в Batch
 
-A batch that needs a beta feature goes through `client.Beta.Messages.Batches`, with the `Beta` twin of every type above: `BetaMessageBatchNewParams` (which carries `Betas`), `BetaMessageBatchNewParamsRequest`, `BetaMessageBatchNewParamsRequestParams` (its `Messages` are `BetaMessageParam`), `BetaMessageBatchGetParams`, `BetaMessageBatchResultsParams` and `BetaMessageBatchSucceededResult`. For example, `Betas: []anthropic.AnthropicBeta{"output-300k-2026-03-24"}` raises the `max_tokens` cap to 300,000 for batches on supported models (not Claude Opus 5.6 or Claude Sonnet 5.6).
+Batch, которому нужна beta-возможность, идёт через `client.Beta.Messages.Batches` с `Beta`-близнецом каждого типа выше: `BetaMessageBatchNewParams` (он несёт `Betas`), `BetaMessageBatchNewParamsRequest`, `BetaMessageBatchNewParamsRequestParams` (его `Messages` это `BetaMessageParam`), `BetaMessageBatchGetParams`, `BetaMessageBatchResultsParams` и `BetaMessageBatchSucceededResult`. Например, `Betas: []anthropic.AnthropicBeta{"output-300k-2026-03-24"}` поднимает потолок `max_tokens` до 300 000 для batch на поддерживаемых моделях (не Claude Opus 5.6 и не Claude Sonnet 5.6).

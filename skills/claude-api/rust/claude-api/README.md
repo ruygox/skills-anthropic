@@ -1,31 +1,31 @@
 # Claude API - Rust
 
-> **Note:** The Rust SDK is in beta, so a minor release (0.1 to 0.2) can change its interface. For anything not shown in these Rust pages, such as timeouts, fetch `https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/rust.md`. Once the crate is installed, its source is under `~/.cargo/registry/src/`: `api.md` lists every method, and `examples/` has complete programs.
+> **Примечание:** Rust SDK в beta, поэтому минорный выпуск (0.1 на 0.2) может изменить его интерфейс. Для всего, чего нет на этих страницах Rust, например таймаутов, загрузите `https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/rust.md`. После установки crate его исходники лежат в `~/.cargo/registry/src/`: `api.md` перечисляет каждый метод, а в `examples/` есть полные программы.
 
-The SDK lacks some helpers that the rest of this skill recommends:
+У SDK нет некоторых помощников, которые рекомендует остальная часть этого skill:
 
-| Not in the Rust SDK | Use instead |
+| Нет в Rust SDK | Используйте вместо |
 |---|---|
-| Tool runner | The manual loop in `rust/claude-api/tool-use.md` |
-| Refusal fallback middleware | Server-side `fallbacks` (below). On a platform without it, retry on the fallback model yourself |
-| MCP helpers | The MCP connector, or declare the server's tools as your own |
+| Tool runner | Ручной цикл в `rust/claude-api/tool-use.md` |
+| Refusal fallback middleware | Серверный `fallbacks` (ниже). На платформе без него сами повторяйте на fallback-модели |
+| MCP helpers | MCP connector, или объявите инструменты сервера как свои |
 
-## Installation
+## Установка
 
-Requires Rust 1.94.1 or later and a C compiler. The SDK is async only.
+Нужен Rust 1.94.1 или новее и компилятор C. SDK только async.
 
 ```bash
 cargo add anthropic
 cargo add tokio --features macros,rt-multi-thread
 ```
 
-For the Admin API, also run `cargo add anthropic --features admin`.
+Для Admin API также выполните `cargo add anthropic --features admin`.
 
-The official SDK starts at `anthropic` 0.1.0. Versions 0.0.x are a community crate with a different interface. If `cargo add` picks 0.0.x, the toolchain or the project's `rust-version` is too old: run `cargo remove anthropic`, and add it again once that is updated.
+Официальный SDK начинается с `anthropic` 0.1.0. Версии 0.0.x это community crate с другим интерфейсом. Если `cargo add` выбирает 0.0.x, toolchain или `rust-version` проекта слишком старые: выполните `cargo remove anthropic` и добавьте снова после обновления.
 
 ---
 
-## Basic Message Request
+## Базовый запрос Message
 
 ```rust
 use anthropic::Client;
@@ -46,23 +46,23 @@ async fn main() -> anthropic::Result<()> {
 }
 ```
 
-The other Rust examples use `client`, `params`, `message` and the imports from this program.
+Остальные примеры Rust используют `client`, `params`, `message` и импорты из этой программы.
 
-- Where this skill says to use a zero-argument client, use `Client::from_env()`. `Client::new(key)` takes an explicit key. Build one client and clone it.
-- Each optional field has a setter of the same name, such as `params.system("Be brief.")`. Types with several required fields have `builder()` and `build()`. Struct literals don't compile.
-- To pass an `Option` to the setter of a nullable field, import `anthropic::OptionExt` and call `.or_unset()` (`None` leaves the field out) or `.or_null()` (`None` sends `null`, which often clears a stored value).
-- To continue a conversation: `params.add_message(message).add_message(MessageParam::user("..."))`. Don't add a reply that is empty, refused or cut off in a tool call.
-- To count tokens: `client.messages().count_tokens(MessageCountTokensParams::from(&params))`.
-- The SDK base64-encodes images and PDFs: `MessageParam::user([ImageBlockParam::from_bytes(bytes, Base64ImageSourceMediaType::Png).into(), ContentBlockParam::text("...")])`. For a PDF, use `DocumentBlockParam::from_pdf_bytes(bytes)`.
-- Awaiting a `list()` call gives one page. To have the SDK fetch them all, call `.auto_pager()` instead of `.await`, and loop on `try_next().await?`.
-- For tests, the SDK has a mock (`cargo add --dev anthropic --features test-util`). Create `let api = anthropic::transport::mock::MockHttpClient::new()`, queue a reply with `api.push_message(Message::mock("Hi"))`, and pass `api.client()` to your code.
-- If your key isn't scoped to one workspace, set `.workspace_id("wrkspc_...")` on each request's params, or build the client with `anthropic::ClientBuilder::from_env().default_header("anthropic-workspace-id", id).build()?` (the Admin API refuses that header).
+- Где этот skill говорит использовать клиент без аргументов, используйте `Client::from_env()`. `Client::new(key)` принимает явный ключ. Соберите один клиент и клонируйте его.
+- У каждого необязательного поля есть setter с тем же именем, например `params.system("Be brief.")`. У типов с несколькими обязательными полями есть `builder()` и `build()`. Литералы структур не компилируются.
+- Чтобы передать `Option` в setter nullable-поля, импортируйте `anthropic::OptionExt` и вызовите `.or_unset()` (`None` опускает поле) или `.or_null()` (`None` отправляет `null`, что часто очищает сохранённое значение).
+- Чтобы продолжить диалог: `params.add_message(message).add_message(MessageParam::user("..."))`. Не добавляйте ответ, который пуст, отказан или обрезан на вызове инструмента.
+- Чтобы посчитать токены: `client.messages().count_tokens(MessageCountTokensParams::from(&params))`.
+- SDK кодирует изображения и PDF в base64: `MessageParam::user([ImageBlockParam::from_bytes(bytes, Base64ImageSourceMediaType::Png).into(), ContentBlockParam::text("...")])`. Для PDF используйте `DocumentBlockParam::from_pdf_bytes(bytes)`.
+- Ожидание вызова `list()` даёт одну страницу. Чтобы SDK получил их все, вызовите `.auto_pager()` вместо `.await` и крутите цикл на `try_next().await?`.
+- Для тестов у SDK есть mock (`cargo add --dev anthropic --features test-util`). Создайте `let api = anthropic::transport::mock::MockHttpClient::new()`, поставьте ответ в очередь через `api.push_message(Message::mock("Hi"))` и передайте `api.client()` в свой код.
+- Если ключ не привязан к одному workspace, задайте `.workspace_id("wrkspc_...")` на params каждого запроса или соберите клиент через `anthropic::ClientBuilder::from_env().default_header("anthropic-workspace-id", id).build()?` (Admin API отклоняет этот заголовок).
 
 ---
 
 ## Extended Thinking
 
-For the settings each model accepts, see Thinking & Effort in `SKILL.md`.
+Настройки, которые принимает каждая модель, см. Thinking & Effort в `SKILL.md`.
 
 ```rust
 use anthropic::types::messages::{
@@ -87,7 +87,7 @@ for block in &message.content {
 
 ## Prompt Caching
 
-For where to place breakpoints, see `shared/prompt-caching.md`.
+Где ставить точки разрыва, см. `shared/prompt-caching.md`.
 
 ```rust
 use anthropic::types::messages::{CacheControl, TextBlockParam};
@@ -97,7 +97,7 @@ let message = client.messages().create(params.system([system])).await?;
 println!("Read from cache: {:?}", message.usage.cache_read_input_tokens);
 ```
 
-`params.cache_control(CacheControl::ephemeral())` caches up to the last cacheable block. For a 1-hour TTL, pass `CacheControlEphemeral::new().ttl(CacheControlEphemeralTtl::OneHour)`.
+`params.cache_control(CacheControl::ephemeral())` кэширует до последнего кэшируемого блока. Для TTL 1 час передайте `CacheControlEphemeral::new().ttl(CacheControlEphemeralTtl::OneHour)`.
 
 ---
 
@@ -115,9 +115,9 @@ match message.stop_reason {
 
 ---
 
-## Beta Features
+## Beta-возможности
 
-`client.beta().messages()` takes the types in `anthropic::types::beta::messages`. Most have a `Beta` prefix, but `MessageCreateParams` doesn't, so import it from there instead of `types::messages`. Setting a beta field doesn't add its header: call `add_beta()`.
+`client.beta().messages()` принимает типы в `anthropic::types::beta::messages`. У большинства есть префикс `Beta`, но у `MessageCreateParams` его нет, поэтому импортируйте его оттуда, а не из `types::messages`. Задание beta-поля не добавляет его заголовок: вызовите `add_beta()`.
 
 ### Refusal Fallbacks
 
@@ -130,7 +130,7 @@ let params = MessageCreateParams::new("claude-opus-5-6", [BetaMessageParam::user
 let message = client.beta().messages().create(params).await?;
 ```
 
-Thinking and tool calls before a `fallback` block (`block.kind() == "fallback"`) came from the model that refused. Remove them from `message.content` before you call `tool_uses()` or `add_message()`, and keep the `fallback` block (`shared/model-migration.md` -> Echoing fallback turns back).
+Thinking и вызовы инструментов перед блоком `fallback` (`block.kind() == "fallback"`) пришли от модели, которая отказала. Удалите их из `message.content` до вызова `tool_uses()` или `add_message()`, и сохраните блок `fallback` (`shared/model-migration.md` -> Echoing fallback turns back).
 
 ### Compaction
 
@@ -148,9 +148,9 @@ params = params.add_message(message); // keeps compaction blocks, unlike message
 
 ---
 
-## Error Handling
+## Обработка ошибок
 
-The SDK retries failed requests itself. Match on the variant and `kind()`, never on the message text.
+SDK сам повторяет неудачные запросы. Сопоставляйте вариант и `kind()`, никогда текст сообщения.
 
 ```rust
 use anthropic::{ApiErrorKind, CallError};
@@ -165,13 +165,13 @@ match client.messages().create(params).await {
 }
 ```
 
-For a specific failure, check an API error's code, such as `error.error_code() == Some(&anthropic::error::ErrorCode::EnforcedSpendLimitReached)`.
+Для конкретного сбоя проверяйте код ошибки API, например `error.error_code() == Some(&anthropic::error::ErrorCode::EnforcedSpendLimitReached)`.
 
 ---
 
-## Cloud Platforms
+## Облачные платформы
 
-Each supported platform has a Cargo feature and its own client in `anthropic::platforms`. The docs page above lists them, and the crate's `src/platforms/<module>/mod.rs` shows each one's setup. For example, after `cargo add anthropic --features bedrock`, use `anthropic::platforms::bedrock_mantle::ClientBuilder::from_env().region("us-east-1").build()?`. Models on `bedrock-runtime` only, such as Claude Opus 5.6, need the `bedrock` module instead.
+У каждой поддерживаемой платформы есть Cargo feature и свой клиент в `anthropic::platforms`. Страница документации выше их перечисляет, а `src/platforms/<module>/mod.rs` crate показывает настройку каждой. Например, после `cargo add anthropic --features bedrock` используйте `anthropic::platforms::bedrock_mantle::ClientBuilder::from_env().region("us-east-1").build()?`. Модели только на `bedrock-runtime`, такие как Claude Opus 5.6, вместо этого нуждаются в модуле `bedrock`.
 
-- Start from the platform's `Client::from_env()` or `ClientBuilder::from_env()`, which find the default AWS or Google credentials. `Client::builder()` doesn't look for any.
-- For Claude 4.6 and earlier on Amazon Bedrock, there is no older Rust release to pin. Add `.header("anthropic-version", "bedrock-2023-05-31")` to the call (`"2023-06-01"` with `bedrock_mantle`).
+- Начинайте с `Client::from_env()` или `ClientBuilder::from_env()` платформы, которые находят учётные данные AWS или Google по умолчанию. `Client::builder()` ничего не ищет.
+- Для Claude 4.6 и ранее на Amazon Bedrock нет более старого выпуска Rust, который можно закрепить. Добавьте к вызову `.header("anthropic-version", "bedrock-2023-05-31")` (`"2023-06-01"` с `bedrock_mantle`).

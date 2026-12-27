@@ -1,19 +1,19 @@
 # Desert Rose
 
-A soft and sophisticated theme with dusty, muted tones perfect for elegant presentations.
+Мягкая и изысканная тема с пыльными, приглушёнными тонами, идеальная для элегантных презентаций.
 
-## Color Palette
+## Цветовая палитра
 
-- **Dusty Rose**: `#d4a5a5` - Soft primary color
-- **Clay**: `#b87d6d` - Earthy accent
-- **Sand**: `#e8d5c4` - Warm neutral backgrounds
-- **Deep Burgundy**: `#5d2e46` - Rich dark contrast
+- **Dusty Rose**: `#d4a5a5` - мягкий основной цвет
+- **Clay**: `#b87d6d` - землистый акцент
+- **Sand**: `#e8d5c4` - тёплые нейтральные фоны
+- **Deep Burgundy**: `#5d2e46` - насыщенный тёмный контраст
 
-## Typography
+## Типографика
 
-- **Headers**: FreeSans Bold
-- **Body Text**: FreeSans
+- **Заголовки**: FreeSans Bold
+- **Основной текст**: FreeSans
 
-## Best Used For
+## Лучше всего подходит для
 
-Fashion presentations, beauty brands, wedding planning, interior design, boutique businesses.
+Модных презентаций, бьюти-брендов, планирования свадеб, дизайна интерьеров, бутиковых бизнесов.

@@ -1,97 +1,97 @@
-# MCP Server Best Practices
+# Лучшие практики серверов MCP
 
-## Quick Reference
+## Краткая справка
 
-### Server Naming
-- **Python**: `{service}_mcp` (e.g., `slack_mcp`)
-- **Node/TypeScript**: `{service}-mcp-server` (e.g., `slack-mcp-server`)
+### Именование серверов
+- **Python**: `{service}_mcp` (например, `slack_mcp`)
+- **Node/TypeScript**: `{service}-mcp-server` (например, `slack-mcp-server`)
 
-### Tool Naming
-- Use snake_case with service prefix
-- Format: `{service}_{action}_{resource}`
-- Example: `slack_send_message`, `github_create_issue`
+### Именование инструментов
+- Используйте snake_case с префиксом сервиса
+- Формат: `{service}_{action}_{resource}`
+- Пример: `slack_send_message`, `github_create_issue`
 
-### Response Formats
-- Support both JSON and Markdown formats
-- JSON for programmatic processing
-- Markdown for human readability
+### Форматы ответов
+- Поддерживайте и JSON, и Markdown
+- JSON для программной обработки
+- Markdown для читаемости человеком
 
-### Pagination
-- Always respect `limit` parameter
-- Return `has_more`, `next_offset`, `total_count`
-- Default to 20-50 items
+### Пагинация
+- Всегда соблюдайте параметр `limit`
+- Возвращайте `has_more`, `next_offset`, `total_count`
+- По умолчанию 20-50 элементов
 
-### Transport
-- **Streamable HTTP**: For remote servers, multi-client scenarios
-- **stdio**: For local integrations, command-line tools
-- Avoid SSE (deprecated in favor of streamable HTTP)
-
----
-
-## Server Naming Conventions
-
-Follow these standardized naming patterns:
-
-**Python**: Use format `{service}_mcp` (lowercase with underscores)
-- Examples: `slack_mcp`, `github_mcp`, `jira_mcp`
-
-**Node/TypeScript**: Use format `{service}-mcp-server` (lowercase with hyphens)
-- Examples: `slack-mcp-server`, `github-mcp-server`, `jira-mcp-server`
-
-The name should be general, descriptive of the service being integrated, easy to infer from the task description, and without version numbers.
+### Транспорт
+- **Streamable HTTP**: для удалённых серверов, сценариев с несколькими клиентами
+- **stdio**: для локальных интеграций, инструментов командной строки
+- Избегайте SSE (устарел в пользу streamable HTTP)
 
 ---
 
-## Tool Naming and Design
+## Соглашения об именовании серверов
 
-### Tool Naming
+Следуйте этим стандартизированным паттернам именования:
 
-1. **Use snake_case**: `search_users`, `create_project`, `get_channel_info`
-2. **Include service prefix**: Anticipate that your MCP server may be used alongside other MCP servers
-   - Use `slack_send_message` instead of just `send_message`
-   - Use `github_create_issue` instead of just `create_issue`
-3. **Be action-oriented**: Start with verbs (get, list, search, create, etc.)
-4. **Be specific**: Avoid generic names that could conflict with other servers
+**Python**: используйте формат `{service}_mcp` (строчные буквы с подчёркиваниями)
+- Примеры: `slack_mcp`, `github_mcp`, `jira_mcp`
 
-### Tool Design
+**Node/TypeScript**: используйте формат `{service}-mcp-server` (строчные буквы с дефисами)
+- Примеры: `slack-mcp-server`, `github-mcp-server`, `jira-mcp-server`
 
-- Tool descriptions must narrowly and unambiguously describe functionality
-- Descriptions must precisely match actual functionality
-- Provide tool annotations (readOnlyHint, destructiveHint, idempotentHint, openWorldHint)
-- Keep tool operations focused and atomic
+Имя должно быть общим, описывать интегрируемый сервис, легко выводиться из описания задачи и не содержать номеров версий.
 
 ---
 
-## Response Formats
+## Именование и дизайн инструментов
 
-All tools that return data should support multiple formats:
+### Именование инструментов
 
-### JSON Format (`response_format="json"`)
-- Machine-readable structured data
-- Include all available fields and metadata
-- Consistent field names and types
-- Use for programmatic processing
+1. **Используйте snake_case**: `search_users`, `create_project`, `get_channel_info`
+2. **Включайте префикс сервиса**: учитывайте, что ваш сервер MCP может использоваться вместе с другими серверами MCP
+   - Используйте `slack_send_message` вместо просто `send_message`
+   - Используйте `github_create_issue` вместо просто `create_issue`
+3. **Ориентируйтесь на действие**: начинайте с глаголов (get, list, search, create и т. д.)
+4. **Будьте конкретны**: избегайте общих имён, которые могут конфликтовать с другими серверами
 
-### Markdown Format (`response_format="markdown"`, typically default)
-- Human-readable formatted text
-- Use headers, lists, and formatting for clarity
-- Convert timestamps to human-readable format
-- Show display names with IDs in parentheses
-- Omit verbose metadata
+### Дизайн инструментов
+
+- Описания инструментов должны узко и однозначно описывать функциональность
+- Описания должны точно соответствовать фактической функциональности
+- Предоставляйте аннотации инструментов (readOnlyHint, destructiveHint, idempotentHint, openWorldHint)
+- Держите операции инструментов сфокусированными и атомарными
 
 ---
 
-## Pagination
+## Форматы ответов
 
-For tools that list resources:
+Все инструменты, возвращающие данные, должны поддерживать несколько форматов:
 
-- **Always respect the `limit` parameter**
-- **Implement pagination**: Use `offset` or cursor-based pagination
-- **Return pagination metadata**: Include `has_more`, `next_offset`/`next_cursor`, `total_count`
-- **Never load all results into memory**: Especially important for large datasets
-- **Default to reasonable limits**: 20-50 items is typical
+### Формат JSON (`response_format="json"`)
+- Машиночитаемые структурированные данные
+- Включайте все доступные поля и метаданные
+- Согласованные имена и типы полей
+- Используйте для программной обработки
 
-Example pagination response:
+### Формат Markdown (`response_format="markdown"`, обычно по умолчанию)
+- Читаемый человеком отформатированный текст
+- Используйте заголовки, списки и форматирование для ясности
+- Преобразуйте метки времени в читаемый человеком формат
+- Показывайте отображаемые имена с ID в скобках
+- Опускайте многословные метаданные
+
+---
+
+## Пагинация
+
+Для инструментов, которые перечисляют ресурсы:
+
+- **Всегда соблюдайте параметр `limit`**
+- **Реализуйте пагинацию**: используйте `offset` или курсорную пагинацию
+- **Возвращайте метаданные пагинации**: включайте `has_more`, `next_offset`/`next_cursor`, `total_count`
+- **Никогда не загружайте все результаты в память**: особенно важно для больших наборов данных
+- **Используйте разумные лимиты по умолчанию**: типично 20-50 элементов
+
+Пример ответа с пагинацией:
 ```json
 {
   "total": 150,
@@ -105,112 +105,112 @@ Example pagination response:
 
 ---
 
-## Transport Options
+## Варианты транспорта
 
 ### Streamable HTTP
 
-**Best for**: Remote servers, web services, multi-client scenarios
+**Лучше всего для**: удалённых серверов, веб-сервисов, сценариев с несколькими клиентами
 
-**Characteristics**:
-- Bidirectional communication over HTTP
-- Supports multiple simultaneous clients
-- Can be deployed as a web service
-- Enables server-to-client notifications
+**Характеристики**:
+- Двунаправленная связь по HTTP
+- Поддержка нескольких одновременных клиентов
+- Можно развернуть как веб-сервис
+- Позволяет уведомления от сервера клиенту
 
-**Use when**:
-- Serving multiple clients simultaneously
-- Deploying as a cloud service
-- Integration with web applications
+**Используйте когда**:
+- Обслуживаете несколько клиентов одновременно
+- Разворачиваете как облачный сервис
+- Интегрируетесь с веб-приложениями
 
 ### stdio
 
-**Best for**: Local integrations, command-line tools
+**Лучше всего для**: локальных интеграций, инструментов командной строки
 
-**Characteristics**:
-- Standard input/output stream communication
-- Simple setup, no network configuration needed
-- Runs as a subprocess of the client
+**Характеристики**:
+- Связь через стандартные потоки ввода/вывода
+- Простая настройка, сетевая конфигурация не нужна
+- Запускается как подпроцесс клиента
 
-**Use when**:
-- Building tools for local development environments
-- Integrating with desktop applications
-- Single-user, single-session scenarios
+**Используйте когда**:
+- Собираете инструменты для локальных сред разработки
+- Интегрируетесь с настольными приложениями
+- Сценарии с одним пользователем и одной сессией
 
-**Note**: stdio servers should NOT log to stdout (use stderr for logging)
+**Примечание**: серверы stdio НЕ должны писать логи в stdout (для логирования используйте stderr)
 
-### Transport Selection
+### Выбор транспорта
 
-| Criterion | stdio | Streamable HTTP |
+| Критерий | stdio | Streamable HTTP |
 |-----------|-------|-----------------|
-| **Deployment** | Local | Remote |
-| **Clients** | Single | Multiple |
-| **Complexity** | Low | Medium |
-| **Real-time** | No | Yes |
+| **Развёртывание** | Локальное | Удалённое |
+| **Клиенты** | Один | Несколько |
+| **Сложность** | Низкая | Средняя |
+| **Реальное время** | Нет | Да |
 
 ---
 
-## Security Best Practices
+## Лучшие практики безопасности
 
-### Authentication and Authorization
+### Аутентификация и авторизация
 
 **OAuth 2.1**:
-- Use secure OAuth 2.1 with certificates from recognized authorities
-- Validate access tokens before processing requests
-- Only accept tokens specifically intended for your server
+- Используйте безопасный OAuth 2.1 с сертификатами признанных удостоверяющих центров
+- Проверяйте токены доступа до обработки запросов
+- Принимайте только токены, предназначенные именно для вашего сервера
 
-**API Keys**:
-- Store API keys in environment variables, never in code
-- Validate keys on server startup
-- Provide clear error messages when authentication fails
+**Ключи API**:
+- Храните ключи API в переменных окружения, никогда в коде
+- Проверяйте ключи при запуске сервера
+- Давайте ясные сообщения об ошибке, когда аутентификация не удалась
 
-### Input Validation
+### Проверка входных данных
 
-- Sanitize file paths to prevent directory traversal
-- Validate URLs and external identifiers
-- Check parameter sizes and ranges
-- Prevent command injection in system calls
-- Use schema validation (Pydantic/Zod) for all inputs
+- Санитизируйте пути к файлам, чтобы предотвратить обход каталогов
+- Проверяйте URL и внешние идентификаторы
+- Проверяйте размеры и диапазоны параметров
+- Предотвращайте инъекцию команд в системные вызовы
+- Используйте проверку схемы (Pydantic/Zod) для всех входных данных
 
-### Error Handling
+### Обработка ошибок
 
-- Don't expose internal errors to clients
-- Log security-relevant errors server-side
-- Provide helpful but not revealing error messages
-- Clean up resources after errors
+- Не раскрывайте внутренние ошибки клиентам
+- Логируйте ошибки, связанные с безопасностью, на стороне сервера
+- Давайте полезные, но не раскрывающие сообщения об ошибках
+- Освобождайте ресурсы после ошибок
 
-### DNS Rebinding Protection
+### Защита от DNS rebinding
 
-For streamable HTTP servers running locally:
-- Enable DNS rebinding protection
-- Validate the `Origin` header on all incoming connections
-- Bind to `127.0.0.1` rather than `0.0.0.0`
+Для серверов streamable HTTP, работающих локально:
+- Включите защиту от DNS rebinding
+- Проверяйте заголовок `Origin` на всех входящих соединениях
+- Привязывайтесь к `127.0.0.1`, а не к `0.0.0.0`
 
 ---
 
-## Tool Annotations
+## Аннотации инструментов
 
-Provide annotations to help clients understand tool behavior:
+Предоставляйте аннотации, чтобы помочь клиентам понять поведение инструмента:
 
-| Annotation | Type | Default | Description |
+| Аннотация | Тип | По умолчанию | Описание |
 |-----------|------|---------|-------------|
-| `readOnlyHint` | boolean | false | Tool does not modify its environment |
-| `destructiveHint` | boolean | true | Tool may perform destructive updates |
-| `idempotentHint` | boolean | false | Repeated calls with same args have no additional effect |
-| `openWorldHint` | boolean | true | Tool interacts with external entities |
+| `readOnlyHint` | boolean | false | Инструмент не изменяет свою среду |
+| `destructiveHint` | boolean | true | Инструмент может выполнять разрушающие обновления |
+| `idempotentHint` | boolean | false | Повторные вызовы с теми же аргументами не дают дополнительного эффекта |
+| `openWorldHint` | boolean | true | Инструмент взаимодействует с внешними сущностями |
 
-**Important**: Annotations are hints, not security guarantees. Clients should not make security-critical decisions based solely on annotations.
+**Важно**: аннотации это подсказки, а не гарантии безопасности. Клиенты не должны принимать критичные для безопасности решения, опираясь только на аннотации.
 
 ---
 
-## Error Handling
+## Обработка ошибок
 
-- Use standard JSON-RPC error codes
-- Report tool errors within result objects (not protocol-level errors)
-- Provide helpful, specific error messages with suggested next steps
-- Don't expose internal implementation details
-- Clean up resources properly on errors
+- Используйте стандартные коды ошибок JSON-RPC
+- Сообщайте об ошибках инструментов внутри объектов результата (не как ошибки уровня протокола)
+- Давайте полезные конкретные сообщения об ошибках с предложенными следующими шагами
+- Не раскрывайте внутренние детали реализации
+- Корректно освобождайте ресурсы при ошибках
 
-Example error handling:
+Пример обработки ошибок:
 ```typescript
 try {
   const result = performOperation();
@@ -228,22 +228,22 @@ try {
 
 ---
 
-## Testing Requirements
+## Требования к тестированию
 
-Comprehensive testing should cover:
+Комплексное тестирование должно покрывать:
 
-- **Functional testing**: Verify correct execution with valid/invalid inputs
-- **Integration testing**: Test interaction with external systems
-- **Security testing**: Validate auth, input sanitization, rate limiting
-- **Performance testing**: Check behavior under load, timeouts
-- **Error handling**: Ensure proper error reporting and cleanup
+- **Функциональное тестирование**: проверка корректного выполнения с допустимыми и недопустимыми входными данными
+- **Интеграционное тестирование**: проверка взаимодействия с внешними системами
+- **Тестирование безопасности**: проверка auth, санитизации входных данных, ограничения частоты
+- **Тестирование производительности**: проверка поведения под нагрузкой, таймауты
+- **Обработка ошибок**: обеспечение корректного сообщения об ошибках и очистки
 
 ---
 
-## Documentation Requirements
+## Требования к документации
 
-- Provide clear documentation of all tools and capabilities
-- Include working examples (at least 3 per major feature)
-- Document security considerations
-- Specify required permissions and access levels
-- Document rate limits and performance characteristics
+- Дайте ясную документацию всех инструментов и возможностей
+- Включите рабочие примеры (не меньше 3 на каждую крупную возможность)
+- Документируйте соображения безопасности
+- Укажите требуемые разрешения и уровни доступа
+- Документируйте лимиты частоты и характеристики производительности

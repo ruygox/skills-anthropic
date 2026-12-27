@@ -1,13 +1,13 @@
 ---
 title: Video explainer maker
-description: Turns a topic into a short captioned video with music.
+description: Превращает тему в короткое видео с субтитрами и музыкой.
 console_key: explainer-video
 order: 12
 ---
 
 # Video explainer maker
 
-Turns a topic into a short captioned video with music.
+Превращает тему в короткое видео с субтитрами и музыкой.
 
 ## agent.md
 

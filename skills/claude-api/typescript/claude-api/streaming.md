@@ -1,6 +1,6 @@
 # Streaming - TypeScript
 
-## Quick Start
+## Быстрый старт
 
 ```typescript
 const stream = client.messages.stream({
@@ -21,9 +21,9 @@ for await (const event of stream) {
 
 ---
 
-## Handling Different Content Types
+## Обработка разных типов содержимого
 
-> **Fable / Mythos 5/5.1/5.2 / Opus 4.6+ / Sonnet 4.6+:** Use `thinking: {type: "adaptive"}`. On Opus 5+ and Sonnet 5+ adaptive is also what you get by omitting `thinking` entirely (Claude Opus 5.6, Claude Sonnet 5.6, and Claude Opus 5.5 accept no other setting - `disabled` and `budget_tokens` both 400). On older models, use `thinking: {type: "enabled", budget_tokens: N}` instead. On Claude Opus 5.6 and Claude Sonnet 5.6 a summary arrives only when its thinking block finishes.
+> **Fable / Mythos 5/5.1/5.2 / Opus 4.6+ / Sonnet 4.6+:** используйте `thinking: {type: "adaptive"}`. На Opus 5+ и Sonnet 5+ adaptive также получается, если полностью опустить `thinking` (Claude Opus 5.6, Claude Sonnet 5.6 и Claude Opus 5.5 не принимают другую настройку: и `disabled`, и `budget_tokens` дают 400). На более старых моделях используйте `thinking: {type: "enabled", budget_tokens: N}`. На Claude Opus 5.6 и Claude Sonnet 5.6 сводка приходит только когда заканчивается соответствующий блок thinking.
 
 ```typescript
 const stream = client.messages.stream({
@@ -61,9 +61,9 @@ for await (const event of stream) {
 
 ---
 
-## Streaming with Tool Use (Tool Runner)
+## Streaming с Tool Use (Tool Runner)
 
-Use the tool runner with `stream: true`. The outer loop iterates over tool runner iterations (messages), the inner loop processes stream events. Set `eager_input_streaming: true` on the tool - without it the API buffers each tool-input parameter and `input_json_delta` arrives in one burst at the end (default rule: `shared/tool-use-concepts.md` -> Eager input streaming). Before `@anthropic-ai/sdk` 0.136.0, spread it onto the returned tool: `{ ...betaZodTool({...}), eager_input_streaming: true }`. On 0.136.0 and later, pass it as an option:
+Используйте tool runner с `stream: true`. Внешний цикл итерирует итерации tool runner (сообщения), внутренний обрабатывает события потока. Задайте `eager_input_streaming: true` на инструменте: без этого API буферизует каждый параметр входа инструмента, и `input_json_delta` приходит одним всплеском в конце (правило по умолчанию: `shared/tool-use-concepts.md` -> Eager input streaming). До `@anthropic-ai/sdk` 0.136.0 разворачивайте это на возвращённый инструмент: `{ ...betaZodTool({...}), eager_input_streaming: true }`. На 0.136.0 и новее передавайте это как опцию:
 
 ```typescript
 import Anthropic from "@anthropic-ai/sdk";
@@ -156,11 +156,11 @@ for (let attempt = 0; ; attempt++) {
 }
 ```
 
-With `betaZodTool` the runner validates each tool input against the Zod schema before calling `run` (a `betaTool()` JSON-Schema tool is not validated at runtime - validate inside `run`), which catches malformed input (missing or mistyped fields) the tolerant parser let through; JSON it cannot parse at all rejects the `for await` loop, so wrap it, rethrow API errors, and re-issue with a new runner built from `runner.params` and a cap on consecutive failures - the `tool_use` block never completed, so there is no `tool_use_id` to answer with an `is_error` result. Check each turn's `stop_reason` after `finalMessage()`: stop on anything but `tool_use` or `pause_turn` when the turn carries a tool call (a truncated input can pass schema validation, and releases before 0.121.0 run that turn's tools anyway; a truncated text answer is just returned), and stop on `refusal` or `schema_enforcement_failed` (`shared/tool-use-concepts.md` -> Eager input streaming). From 0.121.0 the runner resumes `pause_turn` itself (`tool-use.md` -> Server tools with the tool runner).
+С `betaZodTool` runner валидирует каждый вход инструмента по схеме Zod до вызова `run` (инструмент JSON-Schema через `betaTool()` во время выполнения не валидируется: валидируйте внутри `run`), что ловит некорректный вход (отсутствующие или неверные по типу поля), который пропустил терпимый парсер; JSON, который он совсем не может разобрать, отклоняет цикл `for await`, поэтому оберните его, пробрасывайте ошибки API и перевыпускайте новым runner, собранным из `runner.params`, с лимитом подряд идущих сбоев: блок `tool_use` так и не завершился, поэтому нет `tool_use_id`, на который можно ответить результатом `is_error`. Проверяйте `stop_reason` каждого хода после `finalMessage()`: останавливайтесь на всём, кроме `tool_use` или `pause_turn`, когда ход несёт вызов инструмента (обрезанный вход может пройти валидацию схемы, а выпуски до 0.121.0 всё равно запускают инструменты этого хода; обрезанный текстовый ответ просто возвращается), и останавливайтесь на `refusal` или `schema_enforcement_failed` (`shared/tool-use-concepts.md` -> Eager input streaming). Начиная с 0.121.0 runner сам возобновляет `pause_turn` (`tool-use.md` -> Server tools with the tool runner).
 
 ---
 
-## Getting the Final Message
+## Получение итогового сообщения
 
 ```typescript
 const stream = client.messages.stream({
@@ -179,36 +179,36 @@ console.log(`Tokens used: ${finalMessage.usage.output_tokens}`);
 
 ---
 
-## Streaming to a Browser
+## Streaming в браузер
 
-The SDK can relay a stream, so you don't need your own wire format. On the server, return `new Response(stream.toReadableStream())`. In the browser, `MessageStream.fromReadableStream(res.body!)` (from `@anthropic-ai/sdk/lib/MessageStream`) gives back `.on("text")` and `finalMessage()`, with no API key. This forwards every event, thinking and tool calls included; if users shouldn't see those, send only the text.
+SDK может ретранслировать поток, поэтому свой wire-формат не нужен. На сервере верните `new Response(stream.toReadableStream())`. В браузере `MessageStream.fromReadableStream(res.body!)` (из `@anthropic-ai/sdk/lib/MessageStream`) даёт `.on("text")` и `finalMessage()`, без API-ключа. Это пересылает каждое событие, включая thinking и вызовы инструментов; если пользователи не должны их видеть, отправляйте только текст.
 
 ---
 
-## Stream Event Types
+## Типы событий потока
 
-| Event Type            | Description                 | When it fires                     |
+| Тип события            | Описание                 | Когда срабатывает                     |
 | --------------------- | --------------------------- | --------------------------------- |
-| `message_start`       | Contains message metadata   | Once at the beginning             |
-| `content_block_start` | New content block beginning | When a text/tool_use block starts |
-| `content_block_delta` | Incremental content update  | For each token/chunk              |
-| `content_block_stop`  | Content block complete      | When a block finishes             |
-| `message_delta`       | Message-level updates       | Contains `stop_reason`, usage     |
-| `message_stop`        | Message complete            | Once at the end                   |
+| `message_start`       | Содержит метаданные сообщения   | Один раз в начале             |
+| `content_block_start` | Начало нового блока содержимого | Когда начинается блок text/tool_use |
+| `content_block_delta` | Инкрементальное обновление содержимого  | Для каждого токена/фрагмента              |
+| `content_block_stop`  | Блок содержимого завершён      | Когда блок заканчивается             |
+| `message_delta`       | Обновления на уровне сообщения       | Содержит `stop_reason`, usage     |
+| `message_stop`        | Сообщение завершено            | Один раз в конце                   |
 
-## Best Practices
+## Лучшие практики
 
-1. **Always flush output** - Use `process.stdout.write()` for immediate display
-2. **Handle partial responses** - If the stream is interrupted, you may have incomplete content
-3. **Track token usage** - The `message_delta` event contains usage information
-4. **Use `finalMessage()`** - Get the complete `Anthropic.Message` object even when streaming. Don't wrap `.on()` events in `new Promise()` - `finalMessage()` handles all completion/error/abort states internally
-5. **Buffer for web UIs** - Consider buffering a few tokens before rendering to avoid excessive DOM updates
-6. **Use `stream.on("text", ...)` for deltas** - The `text` event provides just the delta string, simpler than manually filtering `content_block_delta` events
-7. **For agentic loops with streaming** - See the [Streaming Manual Loop](./tool-use.md#streaming-manual-loop) section in tool-use.md for combining `stream()` + `finalMessage()` with a tool-use loop
+1. **Всегда сбрасывайте вывод**: используйте `process.stdout.write()` для немедленного показа
+2. **Обрабатывайте частичные ответы**: если поток прерван, содержимое может быть неполным
+3. **Отслеживайте использование токенов**: событие `message_delta` содержит информацию об использовании
+4. **Используйте `finalMessage()`**: получайте полный объект `Anthropic.Message` даже при streaming. Не оборачивайте события `.on()` в `new Promise()`: `finalMessage()` сам обрабатывает все состояния завершения/ошибки/прерывания
+5. **Буферизуйте для веб-UI**: рассмотрите буферизацию нескольких токенов перед отрисовкой, чтобы избежать лишних обновлений DOM
+6. **Используйте `stream.on("text", ...)` для дельт**: событие `text` даёт только строку дельты, проще, чем вручную фильтровать события `content_block_delta`
+7. **Для агентных циклов со streaming**: см. раздел [Streaming Manual Loop](./tool-use.md#streaming-manual-loop) в tool-use.md о сочетании `stream()` + `finalMessage()` с циклом tool-use
 
-## Raw SSE Format
+## Сырой формат SSE
 
-If using raw HTTP (not SDKs), the stream returns Server-Sent Events:
+Если используете сырой HTTP (не SDK), поток возвращает Server-Sent Events:
 
 ```
 event: message_start

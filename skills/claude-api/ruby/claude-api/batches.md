@@ -1,6 +1,6 @@
 # Message Batches - Ruby
 
-Read results with `results_streaming`: Ruby has no `batches.results`. Results arrive in any order, so key them by `custom_id`.
+Читайте результаты через `results_streaming`: в Ruby нет `batches.results`. Результаты приходят в любом порядке, поэтому сопоставляйте их по `custom_id`.
 
 ```ruby
 batch = client.messages.batches.create(
@@ -32,6 +32,6 @@ client.messages.batches.results_streaming(batch.id).each do |entry|
 end
 ```
 
-A batch's `params` don't take a `BaseTool` or a `BaseModel` class. Pass hashes, and get a class's schema with `.to_json_schema`.
+`params` у batch не принимают `BaseTool` или класс `BaseModel`. Передавайте хеши, а схему класса получайте через `.to_json_schema`.
 
-Cancel with `client.messages.batches.cancel(batch.id)`, and list with `client.messages.batches.list.auto_paging_each`. For beta features, use `client.beta.messages.batches` and pass `betas:` beside `requests:`.
+Отмена: `client.messages.batches.cancel(batch.id)`, список: `client.messages.batches.list.auto_paging_each`. Для beta-возможностей используйте `client.beta.messages.batches` и передавайте `betas:` рядом с `requests:`.

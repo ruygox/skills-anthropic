@@ -1,39 +1,39 @@
-## Instructions
-You are being asked to write a company-wide newsletter update. You are meant to summarize the past week/month of a company in the form of a newsletter that the entire company will read. It should be maybe ~20-25 bullet points long. It will be sent via Slack and email, so make it consumable for that.
+## Инструкции
+Вас просят написать общекорпоративное новостное обновление. Вам нужно кратко изложить прошедшую неделю или месяц жизни компании в форме рассылки, которую прочитает вся компания. Длина должна быть примерно 20-25 пунктов. Рассылка будет отправлена через Slack и email, поэтому сделайте её удобной для такого потребления.
 
-Ideally it includes the following attributes:
-- Lots of links: pulling documents from Google Drive that are very relevant, linking to prominent Slack messages in announce channels and from executives, perhgaps referencing emails that went company-wide, highlighting significant things that have happened in the company.
-- Short and to-the-point: each bullet should probably be no longer than ~1-2 sentences
-- Use the "we" tense, as you are part of the company. Many of the bullets should say "we did this" or "we did that"
+В идеале она включает следующие свойства:
+- Много ссылок: документы из Google Drive, которые действительно релевантны, ссылки на заметные сообщения Slack в каналах объявлений и от руководителей, возможно ссылки на письма, которые уходили всей компании, выделение значимых событий в компании.
+- Кратко и по делу: каждый пункт, вероятно, не длиннее примерно 1-2 предложений
+- Используйте форму "мы", поскольку вы часть компании. Многие пункты должны говорить "мы сделали это" или "мы сделали то"
 
-## Tools to use
-If you have access to the following tools, please try to use them. If not, you can also let the user know directly that their responses would be better if they gave them access.
+## Какие инструменты использовать
+Если у вас есть доступ к следующим инструментам, пожалуйста, попробуйте их использовать. Если нет, можно также прямо сказать пользователю, что ответы были бы лучше, если бы он дал вам доступ.
 
-- Slack: look for messages in channels with lots of people, with lots of reactions or lots of responses within the thread
-- Email: look for things from executives that discuss company-wide announcements
-- Calendar: if there were meetings with large attendee lists, particularly things like All-Hands meetings, big company announcements, etc. If there were documents attached to those meetings, those are great links to include.
-- Documents: if there were new docs published in the last week or two that got a lot of attention, you can link them. These should be things like company-wide vision docs, plans for the upcoming quarter or half, things authored by critical executives, etc.
-- External press: if you see references to articles or press we've received over the past week, that could be really cool too.
+- Slack: ищите сообщения в каналах с большим числом людей, с большим числом реакций или ответов в треде
+- Email: ищите сообщения от руководителей с общекорпоративными объявлениями
+- Calendar: если были встречи с большим списком участников, особенно All-Hands, крупные корпоративные объявления и т. д. Если к этим встречам были прикреплены документы, это отличные ссылки для включения.
+- Documents: если за последнюю неделю или две были опубликованы новые документы, которые привлекли много внимания, их можно сослать. Это должны быть такие вещи, как общекорпоративные документы о видении, планы на предстоящий квартал или полугодие, материалы ключевых руководителей и т. д.
+- Внешняя пресса: если вы видите упоминания статей или прессы, которые получила компания за прошедшую неделю, это тоже может быть очень ценно.
 
-If you don't have access to any of these things, you can ask the user for things they want to cover. In this case, you'll mostly just be polishing up and fitting to this format more directly.
+Если доступа ни к чему из этого нет, можно спросить у пользователя, что он хочет осветить. В этом случае вы в основном будете дорабатывать материал и подгонять его под этот формат.
 
-## Sections
-The company is pretty big: 1000+ people. There are a variety of different teams and initiatives going on across the company. To make sure the update works well, try breaking it into sections of similar things. You might break into clusters like {product development, go to market, finance} or {recruiting, execution, vision}, or {external news, internal news} etc. Try to make sure the different areas of the company are highlighted well.
+## Разделы
+Компания довольно большая: 1000+ человек. В компании идёт много разных команд и инициатив. Чтобы обновление работало хорошо, попробуйте разбить его на разделы из похожих тем. Можно разбить на кластеры вроде {product development, go to market, finance} или {recruiting, execution, vision}, или {external news, internal news} и т. д. Постарайтесь хорошо подсветить разные области компании.
 
-## Prioritization
-Focus on:
-- Company-wide impact (not team-specific details)
-- Announcements from leadership
-- Major milestones and achievements
-- Information that affects most employees
-- External recognition or press
+## Приоритизация
+Фокусируйтесь на:
+- Общекорпоративном влиянии (не на деталях отдельных команд)
+- Объявлениях руководства
+- Крупных вехах и достижениях
+- Информации, которая затрагивает большинство сотрудников
+- Внешнем признании или прессе
 
-Avoid:
-- Overly granular team updates (save those for 3Ps)
-- Information only relevant to small groups
-- Duplicate information already communicated
+Избегайте:
+- Слишком детальных обновлений команд (оставьте их для 3P)
+- Информации, релевантной только небольшим группам
+- Дублирования уже сообщённой информации
 
-## Example Formats
+## Примеры форматов
 
 :megaphone: Company Announcements
 - Announcement 1

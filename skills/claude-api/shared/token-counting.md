@@ -1,15 +1,15 @@
-# Token Counting
+# Подсчёт токенов
 
-Use the `count_tokens` endpoint (`POST /v1/messages/count_tokens`) for accurate
-token counts against Claude models. Token counts are **model-specific** - pass
-the same model ID you'll use for inference.
+Используйте endpoint `count_tokens` (`POST /v1/messages/count_tokens`) для точных
+счётчиков токенов против моделей Claude. Счётчики токенов **зависят от модели**: передавайте
+тот же model ID, который будете использовать для inference.
 
-**Do not use `tiktoken`.** It's OpenAI's tokenizer. It undercounts Claude
-tokens by ~15-20% on typical text, and by much more on code or non-English
-input. Any estimate from `tiktoken`, `gpt-tokenizer`, or similar is wrong for
+**Не используйте `tiktoken`.** Это токенизатор OpenAI. Он недосчитывает токены Claude
+примерно на 15-20% на типичном тексте и гораздо сильнее на коде или неанглийском
+вводе. Любая оценка из `tiktoken`, `gpt-tokenizer` или подобных неверна для
 Claude.
 
-## Count a file or string
+## Подсчитать файл или строку
 
 ```python
 from anthropic import Anthropic
@@ -23,7 +23,7 @@ print(resp.input_tokens)
 ```
 
 TypeScript: `await client.messages.countTokens({model, messages})` ->
-`.input_tokens`. See `{lang}/claude-api/README.md` for other SDKs.
+`.input_tokens`. Другие SDK: см. `{lang}/claude-api/README.md`.
 
 ## CLI
 
@@ -33,9 +33,9 @@ ant messages count-tokens --model claude-opus-5-6 \
   --transform input_tokens -r
 ```
 
-## Diffing a file across two versions
+## Сравнение файла между двумя версиями
 
-The endpoint is stateless - count each version separately and subtract:
+Endpoint без состояния: посчитайте каждую версию отдельно и вычтите:
 
 ```python
 from anthropic import Anthropic
@@ -53,4 +53,4 @@ after = open("CLAUDE.md").read()
 print(count(after) - count(before))
 ```
 
-Full docs: see the Token Counting entry in `shared/live-sources.md`.
+Полная документация: см. запись Token Counting в `shared/live-sources.md`.

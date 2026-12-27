@@ -1,16 +1,16 @@
 # Managed Agents - TypeScript
 
-> **Bindings not shown here:** This README covers the most common managed-agents flows for TypeScript. If you need a class, method, namespace, field, or behavior that isn't shown, fetch the TypeScript SDK repo **or the relevant docs page** from `shared/live-sources.md` rather than guess. Do not extrapolate from cURL shapes or another language's SDK.
+> **Биндинги, которых нет здесь:** этот README покрывает самые частые потоки managed-agents для TypeScript. Если нужен класс, метод, пространство имён, поле или поведение, которого здесь нет, загрузите репозиторий TypeScript SDK **или нужную страницу документации** из `shared/live-sources.md`, а не угадывайте. Не экстраполируйте из форм cURL или SDK другого языка.
 
-> **Agents are persistent - create once, reference by ID.** Store the agent ID returned by `agents.create` and pass it to every subsequent `sessions.create`; do not call `agents.create` in the request path. **Recommended:** define agents and environments as version-controlled files synced with `ant apply` - see `shared/anthropic-cli.md` (its live-docs URL is in `shared/live-sources.md`). The CLI owns the control plane (create/update); your code owns the data plane (sessions with the stored ID). The examples below show in-code creation for when you must provision programmatically; in production the create call belongs in setup, not in the request path.
+> **Агенты постоянные: создайте один раз, ссылайтесь по ID.** Сохраните ID агента, который вернул `agents.create`, и передавайте его в каждый последующий `sessions.create`; не вызывайте `agents.create` на пути запроса. **Рекомендуется:** определяйте агентов и окружения как файлы под контролем версий, синхронизируемые через `ant apply`: см. `shared/anthropic-cli.md` (URL живой документации в `shared/live-sources.md`). CLI владеет control plane (create/update); ваш код владеет data plane (сессии с сохранённым ID). Примеры ниже показывают создание в коде на случай, когда нужно программно провижинить; в продакшене вызов create принадлежит setup, а не пути запроса.
 
-## Installation
+## Установка
 
 ```bash
 npm install @anthropic-ai/sdk
 ```
 
-## Client Initialization
+## Инициализация клиента
 
 ```typescript
 import Anthropic from "@anthropic-ai/sdk";
@@ -26,7 +26,7 @@ const client = new Anthropic({ apiKey: "your-api-key" });
 
 ---
 
-## Create an Environment
+## Создать Environment
 
 ```typescript
 const environment = await client.beta.environments.create(
@@ -43,13 +43,13 @@ console.log(environment.id); // env_...
 
 ---
 
-## Create an Agent (required first step)
+## Создать Agent (обязательный первый шаг)
 
-> Warning: **A session needs an agent that already exists.** `model`/`system`/`tools` are set on the agent object; a session can override them for that session only, with the `agent_with_overrides` form of `agent` (`shared/managed-agents-core.md` § Override agent configuration for a session). Always start with `agents.create()` - the session takes `agent: agent.id` or `agent: { type: "agent", id: agent.id, version: agent.version }`.
+> Предупреждение: **сессии нужен уже существующий агент.** `model`/`system`/`tools` задаются на объекте агента; сессия может переопределить их только для этой сессии формой `agent_with_overrides` у `agent` (`shared/managed-agents-core.md` § Override agent configuration for a session). Всегда начинайте с `agents.create()`: сессия принимает `agent: agent.id` или `agent: { type: "agent", id: agent.id, version: agent.version }`.
 
-### Minimal
+### Минимальный
 
-The examples on this page turn both web tools off. Set `enabled` to true on `web_fetch` / `web_search` only when the job as described needs the web (a general-purpose or open-ended job stays off; tell the user how to switch it on) - see `shared/managed-agents-tools.md` § Agent Toolset. They also set the `auto` permission policy, under which a call can pause for your approval - the event loop under Stream Events answers it. When nobody is watching the run, answer `deny`; never answer `allow` to every paused call.
+Примеры на этой странице выключают оба web-инструмента. Задайте `enabled` в true на `web_fetch` / `web_search` только когда задача в том виде, как описана, нуждается в вебе (универсальная или открытая задача остаётся выключенной; скажите пользователю, как включить): см. `shared/managed-agents-tools.md` § Agent Toolset. Они также задают политику разрешений `auto`, при которой вызов может приостановиться для вашего одобрения: на это отвечает цикл событий в разделе Stream Events. Когда никто не смотрит за запуском, отвечайте `deny`; никогда не отвечайте `allow` на каждый приостановленный вызов.
 
 ```typescript
 // 1. Create the agent (reusable, versioned)
@@ -82,7 +82,7 @@ console.log(session.id, session.status);
 console.log(`Trace: https://platform.claude.com/workspaces/default/agents/sessions/${session.id}`); // swap 'default' for your workspace ID if the API key is not in the Default workspace
 ```
 
-### With system prompt and custom tools
+### С system prompt и пользовательскими инструментами
 
 ```typescript
 const agent = await client.beta.agents.create(
@@ -137,7 +137,7 @@ const session = await client.beta.sessions.create(
 
 ---
 
-## Send a User Message
+## Отправить User Message
 
 ```typescript
 await client.beta.sessions.events.send(
@@ -153,13 +153,13 @@ await client.beta.sessions.events.send(
 );
 ```
 
-> Tip: **Stream-first:** Open the stream *before* sending the message. The stream only delivers events that occur after it opens. See [Steering Patterns](../../shared/managed-agents-events.md#steering-patterns).
+> Совет: **Stream-first:** открывайте поток *до* отправки сообщения. Поток доставляет только события, которые происходят после его открытия. См. [Steering Patterns](../../shared/managed-agents-events.md#steering-patterns).
 
 ---
 
-## Define an Outcome (default kickoff for one deliverable)
+## Задать Outcome (кикофф по умолчанию для одного результата)
 
-When the session's job is one checkable deliverable - an artifact, a report, a PR - kick off with `user.define_outcome` instead of `user.message`: the harness grades each iteration against your rubric and the agent revises until it passes. Send one or the other, never both. See [Outcomes](../../shared/managed-agents-outcomes.md) for the event reference and rubric-writing guidance. The job below reads live prices, so its agent needs `web_search` and `web_fetch` set to `enabled: true`. Under the `limited` networking created above, those tools reach only the hosts in `allowed_hosts`, and with none listed they return no page or search result: list the sites the job reads there (a listed host is also open to the sandbox). When the sites can't be listed in advance, the other mode is `unrestricted`, which gives the whole sandbox full egress, not only the web tools: offer it to the user with that warning, do not choose it for them, and if they take it, keep secrets and sensitive files out of the sandbox (see [Environments](../../shared/managed-agents-environments.md)).
+Когда задача сессии это один проверяемый результат (артефакт, отчёт, PR), начинайте с `user.define_outcome`, а не `user.message`: harness оценивает каждую итерацию по вашей рубрике, и агент правит, пока не пройдёт. Отправляйте одно или другое, никогда оба. Справочник событий и рекомендации по написанию рубрик: см. [Outcomes](../../shared/managed-agents-outcomes.md). Задача ниже читает живые цены, поэтому её агенту нужны `web_search` и `web_fetch` с `enabled: true`. При созданной выше сети `limited` эти инструменты достигают только хостов в `allowed_hosts`, а если список пуст, они не возвращают ни страницу, ни результат поиска: перечислите там сайты, которые читает задача (перечисленный хост также открыт для песочницы). Когда сайты нельзя перечислить заранее, другой режим это `unrestricted`, который даёт всей песочнице полный исходящий доступ, а не только web-инструментам: предложите его пользователю с этим предупреждением, не выбирайте за него, и если он возьмёт, держите секреты и чувствительные файлы вне песочницы (см. [Environments](../../shared/managed-agents-environments.md)).
 
 ```typescript
 const STARTER_RUBRIC = `# Report rubric - starter, tune the criteria
@@ -189,7 +189,7 @@ await client.beta.sessions.events.send(
 
 ## Stream Events (SSE)
 
-A stream can fail, or end with no error before the turn is over, so reconnect until you read the status that ends the turn (`shared/managed-agents-client-patterns.md` Pattern 1).
+Поток может упасть или закончиться без ошибки до конца хода, поэтому переподключайтесь, пока не прочитаете статус, который заканчивает ход (`shared/managed-agents-client-patterns.md` Pattern 1).
 
 ```typescript
 // Stream-first: open stream, then send while stream is live
@@ -242,11 +242,11 @@ loop: for await (const event of stream) {
 
 ---
 
-## Run Custom Tools with the Session Tool Runner
+## Запуск пользовательских инструментов через Session Tool Runner
 
-The SDK runs allowed custom tool calls for you, sends their results and reconnects. It doesn't send confirmations or show you the agent's messages, so run it beside your event loop. Here that is `followSession`, which you write from Stream Events above. It sends the `user.message` and must reconnect until the turn is over (`shared/managed-agents-client-patterns.md` Pattern 1), because the runner stops when it returns. **Extend its `ask` branch to `agent.custom_tool_use`**, and leave running the tool to the runner.
+SDK сам запускает разрешённые вызовы пользовательских инструментов, отправляет их результаты и переподключается. Он не отправляет подтверждения и не показывает сообщения агента, поэтому запускайте его рядом со своим циклом событий. Здесь это `followSession`, который вы пишете по Stream Events выше. Он отправляет `user.message` и должен переподключаться, пока ход не закончится (`shared/managed-agents-client-patterns.md` Pattern 1), потому что runner останавливается, когда он возвращается. **Расширьте его ветку `ask` на `agent.custom_tool_use`**, а запуск инструмента оставьте runner.
 
-Use the latest SDK: an older runner can run a denied call. For its limits, and when to write the loop yourself, see `shared/managed-agents-tools.md` -> Custom Tools.
+Используйте последний SDK: более старый runner может запустить отклонённый вызов. Ограничения и когда писать цикл самим: см. `shared/managed-agents-tools.md` -> Custom Tools.
 
 ```typescript
 import { betaZodTool } from "@anthropic-ai/sdk/helpers/beta/zod";
@@ -274,7 +274,7 @@ try {
 
 ---
 
-## Provide Custom Tool Result
+## Передать результат пользовательского инструмента
 
 ```typescript
 await client.beta.sessions.events.send(
@@ -293,7 +293,7 @@ await client.beta.sessions.events.send(
 
 ---
 
-## Poll Events
+## Опрашивать Events
 
 ```typescript
 const events = await client.beta.sessions.events.list(
@@ -306,9 +306,9 @@ for (const event of events.data) {
 
 ---
 
-## Full Streaming Loop with Custom Tools
+## Полный streaming-цикл с пользовательскими инструментами
 
-This example handles each custom tool call by its `evaluated_permission`. You write `callTool(name, input)` and `approvedByUser(name, input)`. Open the stream before you send the `user.message`.
+Этот пример обрабатывает каждый вызов пользовательского инструмента по его `evaluated_permission`. Вы пишете `callTool(name, input)` и `approvedByUser(name, input)`. Открывайте поток до отправки `user.message`.
 
 ```typescript
 const stream = await client.beta.sessions.events.stream(session.id);
@@ -365,15 +365,15 @@ loop: for await (const event of stream) {
 }
 ```
 
-This example doesn't handle dropped streams or restarts, and it stops on a tool error or a failed send. If an interrupt closes a call before the tool starts, for example while someone is approving it, the tool still runs. The reference loop below handles all of these. For built-in and MCP tools, add the `ask` branch from Stream Events above.
+Этот пример не обрабатывает обрывы потоков или перезапуски и останавливается при ошибке инструмента или неудачной отправке. Если interrupt закрывает вызов до старта инструмента, например пока кто-то его одобряет, инструмент всё равно выполняется. Эталонный цикл ниже обрабатывает всё это. Для встроенных и MCP-инструментов добавьте ветку `ask` из Stream Events выше.
 
 ---
 
-## Reference: Custom Tool Loop
+## Эталон: цикл пользовательских инструментов
 
-Start from this loop for a client that real users depend on, if a call can need approval or take over 325 seconds. It keeps each call's state from the session's own events, so it can reconnect or restart, answers calls side by side, and retries failed sends. It takes the first processed `user.tool_confirmation` for a call as the decision, whoever sent it, so another client or an earlier run of this process can approve, and an allow ends a prompt that is still open. A script that can use an API key, a Claude API access token or a self-hosted worker's cloud credentials can approve its own call this way, so keep those out of its reach (`shared/managed-agents-async-tools.md` -> Scripts can answer calls too). If you can't, record your user's answer before you send it, and run an `ask` call only if that record allows it. A tool that was running when the process died runs again, so make your tools safe to repeat.
+Начните с этого цикла для клиента, на который опираются реальные пользователи, если вызов может требовать одобрения или длиться больше 325 секунд. Он хранит состояние каждого вызова из собственных событий сессии, поэтому может переподключиться или перезапуститься, отвечает на вызовы параллельно и повторяет неудачные отправки. Он берёт первое обработанное `user.tool_confirmation` для вызова как решение, кто бы его ни отправил, поэтому другой клиент или более ранний запуск этого процесса может одобрить, а allow закрывает ещё открытый запрос. Скрипт, который может использовать API-ключ, access token Claude API или облачные учётные данные self-hosted worker, может так одобрить собственный вызов, поэтому держите их вне его досягаемости (`shared/managed-agents-async-tools.md` -> Scripts can answer calls too). Если не можете, запишите ответ пользователя до отправки и запускайте вызов `ask` только если эта запись его разрешает. Инструмент, который работал, когда процесс умер, запускается снова, поэтому делайте инструменты безопасными к повтору.
 
-Here `callTool` and `approvedByUser` also take an `AbortSignal`, and should stop when it aborts. The loop needs `@anthropic-ai/sdk` 1.19.0 or later, the first version with permission policies on custom tools. Send the `user.message` before you start the loop. When it starts, the loop reads the history, and ends at once if the last turn there is over.
+Здесь `callTool` и `approvedByUser` также принимают `AbortSignal` и должны останавливаться, когда он abort. Циклу нужен `@anthropic-ai/sdk` 1.19.0 или новее, первая версия с политиками разрешений на пользовательских инструментах. Отправьте `user.message` до запуска цикла. При старте цикл читает историю и сразу заканчивается, если последний ход там уже завершён.
 
 ```typescript
 import { setTimeout as sleep } from "node:timers/promises";
@@ -569,7 +569,7 @@ for (const task of tasks.values()) task.abort();
 
 ---
 
-## Upload a File
+## Загрузить файл
 
 ```typescript
 import fs from "fs";
@@ -591,9 +591,9 @@ const session = await client.beta.sessions.create(
 
 ---
 
-## List and Download Session Files
+## Список и скачивание файлов сессии
 
-List files the agent wrote to `/mnt/session/outputs/` during a session, then download them.
+Получите список файлов, которые агент записал в `/mnt/session/outputs/` во время сессии, затем скачайте их.
 
 ```typescript
 import fs from "fs";
@@ -617,11 +617,11 @@ for (const f of files.data) {
 }
 ```
 
-> Tip: There's a brief indexing lag (~1-3s) between `session.status_idle` and output files appearing in `files.list`. Retry once or twice if the list is empty.
+> Совет: между `session.status_idle` и появлением выходных файлов в `files.list` есть короткая задержка индексации (~1-3 с). Повторите один-два раза, если список пуст.
 
 ---
 
-## Session Management
+## Управление сессией
 
 ```typescript
 // Get session details
@@ -640,7 +640,7 @@ await client.beta.sessions.archive("sesn_011CZxAbc123Def456");
 
 ---
 
-## MCP Server Integration
+## Интеграция MCP Server
 
 ```typescript
 // Agent declares MCP server (no auth here - auth goes in a vault)
@@ -672,4 +672,4 @@ const session = await client.beta.sessions.create({
 });
 ```
 
-See `shared/managed-agents-tools.md` §Vaults for creating vaults and adding credentials.
+Создание vault и добавление учётных данных: см. `shared/managed-agents-tools.md` §Vaults.

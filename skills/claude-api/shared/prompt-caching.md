@@ -1,40 +1,40 @@
-# Prompt Caching - Design & Optimization
+# Кэширование промпта: проектирование и оптимизация
 
-This file covers how to design prompt-building code for effective caching. For language-specific syntax, see the `## Prompt Caching` section in each language's README or single-file doc.
+Этот файл покрывает, как проектировать код сборки промпта для эффективного кэширования. Синтаксис по языкам: раздел `## Prompt Caching` в README каждого языка или в однофайловом документе.
 
-## The one invariant everything follows from
+## Один инвариант, из которого следует всё
 
-**Prompt caching is a prefix match. Any change anywhere in the prefix invalidates everything after it.**
+**Кэширование промпта это префиксное совпадение. Любое изменение где угодно в префиксе инвалидирует всё после него.**
 
-The cache key is derived from the exact bytes of the rendered prompt up to each `cache_control` breakpoint. A single byte difference at position N - a timestamp, a reordered JSON key, a different tool in the list - invalidates the cache for all breakpoints at positions >= N.
+Ключ кэша выводится из точных байт отрисованного промпта вплоть до каждого breakpoint `cache_control`. Одно отличие в байте в позиции N (метка времени, переставленный ключ JSON, другой инструмент в списке) инвалидирует кэш для всех breakpoint в позициях >= N.
 
-Render order is: `tools` -> `system` -> `messages`. A breakpoint on the last system block caches both tools and system together.
+Порядок отрисовки: `tools` -> `system` -> `messages`. Breakpoint на последнем system-блоке кэширует tools и system вместе.
 
-Design the prompt-building path around this constraint. Get the ordering right and most caching works for free. Get it wrong and no amount of `cache_control` markers will help.
-
----
-
-## Workflow for optimizing existing code
-
-When asked to add or optimize caching:
-
-1. **Trace the prompt assembly path.** Find where `system`, `tools`, and `messages` are constructed. Identify every input that flows into them.
-2. **Classify each input by stability:**
-   - Never changes -> belongs early in the prompt, before any breakpoint
-   - Changes per-session -> belongs after the global prefix, cache per-session
-   - Changes per-turn -> belongs at the end, after the last breakpoint
-   - Changes per-request (timestamps, UUIDs, random IDs) -> **eliminate or move to the very end**
-3. **Check rendered order matches stability order.** Stable content must physically precede volatile content. If a timestamp is interpolated into the system prompt header, everything after it is uncacheable regardless of markers.
-4. **Place breakpoints at stability boundaries.** See placement patterns below.
-5. **Audit for silent invalidators.** See anti-patterns table.
+Проектируйте путь сборки промпта вокруг этого ограничения. Если порядок верный, большая часть кэширования работает сама. Если нет, никакое число маркеров `cache_control` не поможет.
 
 ---
 
-## Placement patterns
+## Рабочий процесс оптимизации существующего кода
 
-### Large system prompt shared across many requests
+Когда просят добавить или оптимизировать кэширование:
 
-Put a breakpoint on the last system text block. If there are tools, they render before system - the marker on the last system block caches tools + system together.
+1. **Проследите путь сборки промпта.** Найдите, где конструируются `system`, `tools` и `messages`. Выявите каждый вход, который в них попадает.
+2. **Классифицируйте каждый вход по стабильности:**
+   - Никогда не меняется: место в начале промпта, до любого breakpoint
+   - Меняется за сессию: место после глобального префикса, кэш на сессию
+   - Меняется за ход: место в конце, после последнего breakpoint
+   - Меняется за запрос (метки времени, UUID, случайные ID): **уберите или перенесите в самый конец**
+3. **Проверьте, что порядок отрисовки совпадает с порядком стабильности.** Стабильное содержимое должно физически предшествовать изменчивому. Если метка времени интерполируется в заголовок system-промпта, всё после неё некэшируемо независимо от маркеров.
+4. **Ставьте breakpoint на границах стабильности.** См. паттерны размещения ниже.
+5. **Аудит тихих инвалидаторов.** См. таблицу антипаттернов.
+
+---
+
+## Паттерны размещения
+
+### Большой system-промпт, общий для многих запросов
+
+Поставьте breakpoint на последний текстовый блок system. Если есть tools, они отрисовываются до system: маркер на последнем system-блоке кэширует tools + system вместе.
 
 ```json
 "system": [
@@ -42,18 +42,18 @@ Put a breakpoint on the last system text block. If there are tools, they render 
 ]
 ```
 
-### Multi-turn conversations
+### Многоходовые разговоры
 
-Put a breakpoint on the last content block of the most-recently-appended turn. Each subsequent request reuses the entire prior conversation prefix. Earlier breakpoints remain valid read points, so hits accrue incrementally as the conversation grows.
+Поставьте breakpoint на последний блок содержимого самого недавно добавленного хода. Каждый следующий запрос переиспользует весь предыдущий префикс разговора. Более ранние breakpoint остаются валидными точками чтения, поэтому попадания накапливаются по мере роста разговора.
 
 ```json
 // Last content block of the last user turn
 messages[-1].content[-1].cache_control = {"type": "ephemeral"}
 ```
 
-### Shared prefix, varying suffix
+### Общий префикс, меняющийся суффикс
 
-Many requests share a large fixed preamble (few-shot examples, retrieved docs, instructions) but differ in the final question. Put the breakpoint at the end of the **shared** portion, not at the end of the whole prompt - otherwise every request writes a distinct cache entry and nothing is ever read.
+Многие запросы делят большую фиксированную преамбулу (few-shot примеры, извлечённые документы, инструкции), но отличаются финальным вопросом. Поставьте breakpoint в конце **общей** части, а не в конце всего промпта: иначе каждый запрос пишет отдельную запись кэша, и ничего никогда не читается.
 
 ```json
 "messages": [{"role": "user", "content": [
@@ -62,9 +62,9 @@ Many requests share a large fixed preamble (few-shot examples, retrieved docs, i
 ]}]
 ```
 
-### Mid-conversation system messages
+### Системные сообщения посреди разговора
 
-**Claude Opus 5, Claude Opus 5.6, Claude Opus 5.5, Claude Opus 4.8, Claude Fable 5, Claude Fable 5.1, Claude Fable 5.2, Claude Mythos 5, Claude Mythos 5.1, Claude Mythos 5.2, Claude Sonnet 5.6, Claude Sonnet 5.5, and Claude Haiku 5.5; no beta header. Not available on Claude Sonnet 5** - use top-level `system` there. When an operator instruction arrives mid-conversation - a mode switch, updated context, dynamically injected state - send it as `{"role": "system", "content": "..."}` appended to `messages[]`, rather than editing top-level `system`. Editing top-level `system` changes the prefix ahead of the entire conversation history, so every cached turn is re-processed uncached; a `role: "system"` message sits after the history and leaves the cached prefix intact.
+**Claude Opus 5, Claude Opus 5.6, Claude Opus 5.5, Claude Opus 4.8, Claude Fable 5, Claude Fable 5.1, Claude Fable 5.2, Claude Mythos 5, Claude Mythos 5.1, Claude Mythos 5.2, Claude Sonnet 5.6, Claude Sonnet 5.5 и Claude Haiku 5.5; beta-заголовок не нужен. Недоступно на Claude Sonnet 5**: там используйте верхнеуровневый `system`. Когда инструкция оператора приходит посреди разговора (переключение режима, обновлённый контекст, динамически внедрённое состояние), отправляйте её как `{"role": "system", "content": "..."}`, добавленную в `messages[]`, а не править верхнеуровневый `system`. Правка верхнеуровневого `system` меняет префикс перед всей историей разговора, поэтому каждый кэшированный ход обрабатывается заново без кэша; сообщение `role: "system"` сидит после истории и оставляет кэшированный префикс целым.
 
 ```json
 // Top-level system stays byte-identical; new instruction goes after the cached history
@@ -76,201 +76,201 @@ Many requests share a large fixed preamble (few-shot examples, retrieved docs, i
 ]
 ```
 
-This is also the prompt-injection-safe replacement for embedding operator instructions as text inside a user turn (the `<system-reminder>` pattern): both have the same caching profile, but `role: "system"` is the non-spoofable operator channel, whereas text inside user/tool content can be forged by anything that writes to user-visible input.
+Это также безопасная к prompt-injection замена встраиванию инструкций оператора как текста внутри хода пользователя (паттерн `<system-reminder>`): у обоих один и тот же профиль кэширования, но `role: "system"` это неподделываемый канал оператора, тогда как текст внутри user/tool содержимого может подделать что угодно, что пишет в видимый пользователю ввод.
 
-Must follow a `role: "user"` message (or an `assistant` message ending in server-tool use), and must be either the last entry in `messages` or be followed by an `assistant` turn; cannot be `messages[0]` - use top-level `system` for the initial prompt. Claude Opus 5.6 might ignore one that follows tool results unless it names its source, so open the application's own text with a line such as "This app received the following while you were working." On Claude Sonnet 5.6, one placed right after a question that asks only for a calculation's result ("Number only") can make the model skip thinking and get it wrong, so put that text in the user message, before the question. Content is text-only. Decide from the model ID and the platform (`shared/platform-availability.md`) whether to send one, not by catching an error. Where they aren't supported, put the instruction in a user-turn `<system-reminder>` block.
+Должно следовать за сообщением `role: "user"` (или сообщением `assistant`, заканчивающимся вызовом server-tool), и должно быть либо последней записью в `messages`, либо за ним должен идти ход `assistant`; не может быть `messages[0]`: для начального промпта используйте верхнеуровневый `system`. Claude Opus 5.6 может проигнорировать такое сообщение, если оно следует за результатами инструментов, если оно не называет источник, поэтому открывайте собственный текст приложения строкой вроде "This app received the following while you were working." На Claude Sonnet 5.6 одно, поставленное сразу после вопроса, который просит только результат вычисления ("Number only"), может заставить модель пропустить thinking и ошибиться, поэтому кладите этот текст в сообщение пользователя, перед вопросом. Содержимое только текстовое. Решайте по ID модели и платформе (`shared/platform-availability.md`), отправлять ли такое сообщение, а не ловлей ошибки. Где они не поддерживаются, кладите инструкцию в блок `<system-reminder>` хода пользователя.
 
-**Per-turn reminders in a tool loop: turn-scoped messages, never deleted.** A reminder injected into history and removed on the next request is a history edit - the cache misses from that point and, on Claude Fable 5.2, Claude Mythos 5.2, Claude Fable 5.1, Claude Mythos 5.1, Claude Opus 5.6, Claude Opus 5.5, Claude Sonnet 5.6, Claude Sonnet 5.5, and Claude Haiku 5.5, every later thinking block is invalidated. Instead give the `role: "system"` message `clear_at: "next_user_message"` (beta `mid-conversation-system-clear-at-2026-08-21`; same models and platforms as mid-conversation system messages): it renders for one turn, then stays in the transcript cleared - costing no input tokens, not cache-eligible (`cache_control` on it is a 400; put the breakpoint on the preceding user turn), and still part of the prefix. Append a fresh copy after each `tool_result` message and leave earlier copies in place; without the beta, a `text` block after the `tool_result` blocks in the same user message, earlier copies kept. On Claude Sonnet 5.5, don't send either form after every tool result, because it can ignore them. Separately, per-message effort (beta `mid-conversation-output-config-2026-07-01`; Claude Fable 5.2, Claude Mythos 5.2, Claude Fable 5.1, Claude Mythos 5.1, Claude Opus 5, Claude Opus 5.6, Claude Opus 5.5, Claude Sonnet 5.6, Claude Sonnet 5.5, and Claude Haiku 5.5 with thinking on; platforms: `shared/platform-availability.md`): a `role: "system"` message with `content: []` and `output_config: {effort: ...}` changes effort for later turns (a change placed after a turn of only `tool_result` blocks waits for the next user turn with new input) **without** the messages-cache invalidation that a top-level `effort` change causes, and on its own is exempt from the placement rules (it is accepted anywhere, but add it after everything already sent and keep it in place; next to a message with content, both follow them) - see the Invalidation hierarchy below and `shared/model-migration.md` -> Migrating to Claude Fable 5.1 from Claude Fable 5 -> New API features.
+**Напоминания на ход в цикле инструментов: сообщения на ход, никогда не удаляемые.** Напоминание, внедрённое в историю и снятое на следующем запросе, это правка истории: кэш промахивается с этой точки, и на Claude Fable 5.2, Claude Mythos 5.2, Claude Fable 5.1, Claude Mythos 5.1, Claude Opus 5.6, Claude Opus 5.5, Claude Sonnet 5.6, Claude Sonnet 5.5 и Claude Haiku 5.5 каждый более поздний блок thinking инвалидируется. Вместо этого дайте сообщению `role: "system"` значение `clear_at: "next_user_message"` (beta `mid-conversation-system-clear-at-2026-08-21`; те же модели и платформы, что у системных сообщений посреди разговора): оно отрисовывается на один ход, затем остаётся в транскрипте очищенным: не стоит input-токенов, не подходит для кэша (`cache_control` на нём это 400; ставьте breakpoint на предшествующий ход пользователя) и всё ещё часть префикса. Добавляйте свежую копию после каждого сообщения `tool_result` и оставляйте более ранние копии на месте; без beta: блок `text` после блоков `tool_result` в том же сообщении пользователя, более ранние копии сохраняются. На Claude Sonnet 5.5 не отправляйте ни ту, ни другую форму после каждого результата инструмента, потому что модель может их игнорировать. Отдельно, effort на сообщение (beta `mid-conversation-output-config-2026-07-01`; Claude Fable 5.2, Claude Mythos 5.2, Claude Fable 5.1, Claude Mythos 5.1, Claude Opus 5, Claude Opus 5.6, Claude Opus 5.5, Claude Sonnet 5.6, Claude Sonnet 5.5 и Claude Haiku 5.5 при включённом thinking; платформы: `shared/platform-availability.md`): сообщение `role: "system"` с `content: []` и `output_config: {effort: ...}` меняет effort для более поздних ходов (изменение, поставленное после хода только из блоков `tool_result`, ждёт следующего хода пользователя с новым вводом) **без** инвалидации кэша сообщений, которую вызывает верхнеуровневое изменение `effort`, и само по себе освобождено от правил размещения (оно принимается где угодно, но добавляйте его после всего уже отправленного и оставляйте на месте; рядом с сообщением с содержимым оба следуют правилам). См. иерархию инвалидации ниже и `shared/model-migration.md` -> Migrating to Claude Fable 5.1 from Claude Fable 5 -> New API features.
 
-### Prompts that change from the beginning every time
+### Промпты, которые каждый раз меняются с самого начала
 
-Don't cache. If the first 1K tokens differ per request, there is no reusable prefix. Adding `cache_control` only pays the cache-write premium with zero reads. Leave it off.
-
----
-
-## Architectural guidance
-
-These are the decisions that matter more than marker placement. Fix these first.
-
-**Keep the system prompt frozen.** Don't interpolate "current date: X", "mode: Y", "user name: Z" into the system prompt - those sit at the front of the prefix and invalidate everything downstream. Inject dynamic context later in `messages` instead - as a `{"role": "system", ...}` message where supported (see § Mid-conversation system messages above), or as text in a user message otherwise. A message at turn 5 invalidates nothing before turn 5.
-
-**Don't change tools or model mid-conversation.** Tools render at position 0; adding, removing, or reordering a tool invalidates the entire cache. Same for switching models (caches are model-scoped). If you need "modes", don't swap the tool set - give Claude a tool that records the mode transition, or pass the mode as message content. Serialize tools deterministically (sort by name).
-
-**Fork operations must reuse the parent's exact prefix.** Side computations (summarization, compaction, sub-agents) often spin up a separate API call. If the fork rebuilds `system` / `tools` / `model` with any difference, it misses the parent's cache entirely. Copy the parent's `system`, `tools`, and `model` verbatim, then append fork-specific content at the end.
+Не кэшируйте. Если первые 1K токенов отличаются за запрос, переиспользуемого префикса нет. Добавление `cache_control` только платит премию за запись кэша без чтений. Оставьте его выключенным.
 
 ---
 
-## Silent invalidators
+## Архитектурные указания
 
-When reviewing code, grep for these inside anything that feeds the prompt prefix:
+Это решения, которые важнее размещения маркеров. Сначала исправьте их.
 
-| Pattern | Why it breaks caching |
+**Держите system-промпт замороженным.** Не интерполируйте "current date: X", "mode: Y", "user name: Z" в system-промпт: они сидят в начале префикса и инвалидируют всё ниже. Вместо этого внедряйте динамический контекст позже в `messages`: как сообщение `{"role": "system", ...}` где поддерживается (см. § Системные сообщения посреди разговора выше), иначе как текст в сообщении пользователя. Сообщение на ходе 5 ничего не инвалидирует до хода 5.
+
+**Не меняйте tools или модель посреди разговора.** Tools отрисовываются в позиции 0; добавление, удаление или перестановка инструмента инвалидирует весь кэш. То же для смены модели (кэши привязаны к модели). Если нужны "режимы", не меняйте набор инструментов: дайте Claude инструмент, который записывает переход режима, или передайте режим как содержимое сообщения. Сериализуйте tools детерминированно (сортируйте по имени).
+
+**Операции fork должны переиспользовать точный префикс родителя.** Боковые вычисления (суммаризация, compaction, субагенты) часто запускают отдельный вызов API. Если fork пересобирает `system` / `tools` / `model` с любым отличием, он полностью промахивается по кэшу родителя. Скопируйте `system`, `tools` и `model` родителя дословно, затем добавьте содержимое, специфичное для fork, в конце.
+
+---
+
+## Тихие инвалидаторы
+
+При ревью кода ищите их внутри всего, что питает префикс промпта:
+
+| Паттерн | Почему ломает кэширование |
 |---|---|
-| `datetime.now()` / `Date.now()` / `time.time()` in system prompt | Prefix changes every request |
-| `uuid4()` / `crypto.randomUUID()` / request IDs early in content | Same - every request is unique |
-| `json.dumps(d)` without `sort_keys=True` / iterating a `set` | Non-deterministic serialization -> prefix bytes differ |
-| f-string interpolating session/user ID into system prompt | Per-user prefix; no cross-user sharing |
-| Conditional system sections (`if flag: system += ...`) | Every flag combination is a distinct prefix |
-| `tools=build_tools(user)` where set varies per user | Tools render at position 0; nothing caches across users |
+| `datetime.now()` / `Date.now()` / `time.time()` в system-промпте | Префикс меняется каждый запрос |
+| `uuid4()` / `crypto.randomUUID()` / request ID рано в содержимом | То же: каждый запрос уникален |
+| `json.dumps(d)` без `sort_keys=True` / итерация по `set` | Недетерминированная сериализация -> байты префикса отличаются |
+| f-string, интерполирующий session/user ID в system-промпт | Префикс на пользователя; нет шаринга между пользователями |
+| Условные секции system (`if flag: system += ...`) | Каждая комбинация флагов это отдельный префикс |
+| `tools=build_tools(user)`, где набор меняется за пользователя | Tools отрисовываются в позиции 0; ничего не кэшируется между пользователями |
 
-Fix by moving the dynamic piece after the last breakpoint, making it deterministic, or deleting it if it's not load-bearing.
+Исправляйте, перенося динамическую часть после последнего breakpoint, делая её детерминированной или удаляя, если она не несущая.
 
 ---
 
-## API reference
+## Справочник API
 
 ```json
 "cache_control": {"type": "ephemeral"}              // 5-minute TTL (default)
 "cache_control": {"type": "ephemeral", "ttl": "1h"} // 1-hour TTL
 ```
 
-- Max **4** `cache_control` breakpoints per request.
-- Goes on any content block: system text blocks, tool definitions, message content blocks (`text`, `image`, `tool_use`, `tool_result`, `document`).
-- Top-level `cache_control` on `messages.create()` auto-places on the last cacheable block - simplest option when you don't need fine-grained placement (§ Automatic vs explicit breakpoints).
-- Caches are isolated per workspace on the Claude API, Claude Platform on AWS, and Microsoft Foundry (per organization on Amazon Bedrock and Google Cloud), and never shared across organizations. Traffic for the same prompt split across workspaces writes and reads separate entries - check this before blaming a low hit rate on the prompt.
-- Minimum cacheable prefix is model-dependent. Shorter prefixes silently won't cache even with a marker - no error, just `cache_creation_input_tokens: 0`:
+- Максимум **4** breakpoint `cache_control` на запрос.
+- Ставится на любой блок содержимого: текстовые блоки system, определения инструментов, блоки содержимого сообщений (`text`, `image`, `tool_use`, `tool_result`, `document`).
+- Верхнеуровневый `cache_control` на `messages.create()` автоматически ставится на последний кэшируемый блок: самый простой вариант, когда точное размещение не нужно (§ Автоматические vs явные breakpoint).
+- Кэши изолированы на workspace на Claude API, Claude Platform on AWS и Microsoft Foundry (на организацию на Amazon Bedrock и Google Cloud) и никогда не делятся между организациями. Трафик одного промпта, разделённый по workspace, пишет и читает отдельные записи: проверьте это, прежде чем винить низкий hit rate на промпт.
+- Минимальный кэшируемый префикс зависит от модели. Более короткие префиксы тихо не кэшируются даже с маркером: нет ошибки, просто `cache_creation_input_tokens: 0`:
 
-| Model | Minimum |
+| Модель | Минимум |
 |---|---:|
-| Claude Opus 5.6, Claude Opus 5.5, Claude Opus 5, Claude Fable 5, Claude Mythos 5, Claude Fable 5.1, Claude Mythos 5.1, Claude Fable 5.2, Claude Mythos 5.2, Claude Sonnet 5.6, Claude Sonnet 5.5 and Claude Haiku 5.5 (check the prompt caching docs before relying on their values) | 512 tokens |
+| Claude Opus 5.6, Claude Opus 5.5, Claude Opus 5, Claude Fable 5, Claude Mythos 5, Claude Fable 5.1, Claude Mythos 5.1, Claude Fable 5.2, Claude Mythos 5.2, Claude Sonnet 5.6, Claude Sonnet 5.5 и Claude Haiku 5.5 (проверьте документацию по кэшированию промпта, прежде чем полагаться на их значения) | 512 tokens |
 | Opus 4.8, Claude Sonnet 5, Sonnet 4.6, Sonnet 4.5, Opus 4.1, Opus 4, Sonnet 4 | 1024 tokens |
 | Opus 4.7, Mythos Preview, Haiku 3.5 | 2048 tokens |
 | Opus 4.6, Opus 4.5, Haiku 4.5 | 4096 tokens |
 
-**The minimum is not monotonic across generations** - 512 on the newest models, but 4096 on Opus 4.6/4.5 and Haiku 4.5. A 3K-token prompt caches on Claude Opus 5, Opus 4.8, and Sonnet 4.6, and silently won't on Opus 4.6 or Haiku 4.5. Claude Opus 5 halves the Opus 4.8 minimum (1024 -> 512), so prompts previously too short to cache now create entries with no code change.
+**Минимум не монотонен по поколениям**: 512 на новейших моделях, но 4096 на Opus 4.6/4.5 и Haiku 4.5. Промпт на 3K токенов кэшируется на Claude Opus 5, Opus 4.8 и Sonnet 4.6 и тихо не кэшируется на Opus 4.6 или Haiku 4.5. Claude Opus 5 вдвое снижает минимум Opus 4.8 (1024 -> 512), поэтому промпты, ранее слишком короткие для кэша, теперь создают записи без изменения кода.
 
-These minimums apply on every platform where the model is available, but the docs also send Amazon Bedrock users to AWS's prompt caching documentation for per-model minimums, failure behavior, and usage-field names.
+Эти минимумы применяются на каждой платформе, где модель доступна, но документация также отправляет пользователей Amazon Bedrock к документации AWS по кэшированию промпта за минимумами по моделям, поведением при сбое и именами полей usage.
 
-**Economics:** Cache reads cost ~0.1× base input price - **0.025× on Claude Fable 5.2 / Claude Mythos 5.2** ($0.20/MTok) **and Claude Fable 5.1 / Claude Mythos 5.1** ($0.25/MTok) and 0.05× on Claude Opus 5.6 / Claude Opus 5.5 ($0.20/MTok) and Claude Sonnet 5.6 / Claude Sonnet 5.5 ($0.10/MTok), which moves every break-even below proportionally. Cache writes cost **1.25× for 5-minute TTL, 2× for 1-hour TTL**. Break-even depends on TTL: with 5-minute TTL, two requests break even (1.25× + 0.1× = 1.35× vs 2× uncached); with 1-hour TTL, you need at least three requests (2× + 0.2× = 2.2× vs 3× uncached). The 1-hour TTL keeps entries alive across gaps in bursty traffic, but the doubled write cost means it needs more reads to pay off.
+**Экономика:** чтения кэша стоят ~0.1× базовой цены input: **0.025× на Claude Fable 5.2 / Claude Mythos 5.2** ($0.20/MTok) **и Claude Fable 5.1 / Claude Mythos 5.1** ($0.25/MTok) и 0.05× на Claude Opus 5.6 / Claude Opus 5.5 ($0.20/MTok) и Claude Sonnet 5.6 / Claude Sonnet 5.5 ($0.10/MTok), что пропорционально сдвигает каждую точку окупаемости. Записи кэша стоят **1.25× для TTL 5 минут, 2× для TTL 1 час**. Окупаемость зависит от TTL: при TTL 5 минут два запроса окупаются (1.25× + 0.1× = 1.35× vs 2× без кэша); при TTL 1 час нужно хотя бы три запроса (2× + 0.2× = 2.2× vs 3× без кэша). TTL 1 час держит записи живыми через пробелы в пакетном трафике, но удвоенная стоимость записи означает, что ему нужно больше чтений, чтобы окупиться.
 
-### Choosing the TTL
+### Выбор TTL
 
-A cache read refreshes the entry's timer at no additional cost, on either TTL. The lifetime is measured from the **start** of the request that writes or reads the entry - generation time counts against it, so a 4-minute generation leaves about 1 minute for the next request to start before a 5-minute entry expires. Requests that share a prefix and start less than 5 minutes apart keep the 5-minute cache warm indefinitely - the 1-hour TTL buys nothing there except the doubled write price. Choose by the start-to-start gap between requests that share the prefix:
+Чтение кэша обновляет таймер записи без дополнительной стоимости, на любом TTL. Срок жизни измеряется от **начала** запроса, который пишет или читает запись: время генерации засчитывается, поэтому генерация на 4 минуты оставляет около 1 минуты, чтобы следующий запрос начался, прежде чем запись на 5 минут истечёт. Запросы, которые делят префикс и начинаются менее чем через 5 минут друг от друга, держат кэш на 5 минут тёплым бесконечно: TTL 1 час там ничего не покупает, кроме удвоенной цены записи. Выбирайте по паузе start-to-start между запросами, которые делят префикс:
 
-| Start-to-start gap between requests sharing the prefix | TTL |
+| Пауза start-to-start между запросами, делящими префикс | TTL |
 |---|---|
-| Under 5 minutes (continuous traffic; agent loops whose turns generate well under 5 minutes) | 5-minute - every request refreshes it; strictly cheaper |
-| 5-60 minutes (a user who replies after 20 minutes; an agentic side-task or a generation that runs past 5 minutes between reads) | 1-hour - the only window where the 2× write pays off |
-| Over an hour | Neither helps directly - re-warm on a schedule (§ Pre-warming the cache) or accept the cold miss |
+| Меньше 5 минут (непрерывный трафик; циклы агентов, чьи ходы генерируют заметно меньше 5 минут) | 5 минут: каждый запрос обновляет его; строго дешевле |
+| 5-60 минут (пользователь, который отвечает через 20 минут; агентная боковая задача или генерация, которая идёт дольше 5 минут между чтениями) | 1 час: единственное окно, где запись 2× окупается |
+| Больше часа | Ни один не помогает напрямую: прогревайте по расписанию (§ Предпрогрев кэша) или принимайте холодный промах |
 
-**Claude Fable 5.2 / Claude Fable 5.1 (and the Mythos counterparts): a keep-alive is usually cheaper than the 1-hour TTL.** With cache reads at 0.025x on these models (versus 0.05x on Claude Opus 5.6 / Claude Opus 5.5 and Claude Sonnet 5.6 / Claude Sonnet 5.5, and 0.1x elsewhere - see Economics above) a miss is much more expensive *relative to a hit*, and a read is nearly free - so for the 5-60 minute gap, instead of paying the 2x write for the 1-hour TTL, stay on the default 5-minute TTL and, while idle, re-send the previous request with `max_tokens: 0` shortly before the entry would expire. That request refreshes the entry's timer and bills only a cheap cache read (no output tokens). At their prices this beats the 1-hour TTL unless pauses regularly approach an hour. `max_tokens: 0` follows § Pre-warming's rejected combinations; on these models the ones that can arise are `stream: true`, structured outputs, and Batches (forced `tool_choice` and `thinking.type: "enabled"` are already 400s here). Send the keep-alive with `stream` off - streaming is a transport option, not part of the cached prefix, so dropping it for this one request costs nothing - and where the request can't be reshaped that way, with structured outputs (`output_config.format`) or inside a Message Batches request, use the 1-hour TTL instead. The Cost Optimization page (`shared/live-sources.md`) has a cost comparison on a sample workload and an example keep-alive request.
+**Claude Fable 5.2 / Claude Fable 5.1 (и аналоги Mythos): keep-alive обычно дешевле TTL 1 час.** При чтениях кэша по 0.025x на этих моделях (против 0.05x на Claude Opus 5.6 / Claude Opus 5.5 и Claude Sonnet 5.6 / Claude Sonnet 5.5 и 0.1x в остальных местах, см. Экономику выше) промах намного дороже *относительно попадания*, а чтение почти бесплатно, поэтому для паузы 5-60 минут вместо платы записью 2x за TTL 1 час оставайтесь на TTL по умолчанию 5 минут и, пока простой, снова отправьте предыдущий запрос с `max_tokens: 0` незадолго до истечения записи. Этот запрос обновляет таймер записи и тарифицирует только дешёвое чтение кэша (без output-токенов). По их ценам это лучше TTL 1 час, если паузы регулярно не приближаются к часу. `max_tokens: 0` следует отвергнутым комбинациям § Предпрогрева; на этих моделях те, что могут возникнуть, это `stream: true`, structured outputs и Batches (принудительный `tool_choice` и `thinking.type: "enabled"` здесь уже 400). Отправляйте keep-alive с выключенным `stream`: стриминг это опция транспорта, а не часть кэшированного префикса, поэтому отказ от него для этого одного запроса ничего не стоит, а где запрос нельзя так переформировать, со structured outputs (`output_config.format`) или внутри запроса Message Batches, используйте вместо этого TTL 1 час. Страница Cost Optimization (`shared/live-sources.md`) содержит сравнение стоимости на примере нагрузки и пример запроса keep-alive.
 
-On the Claude API, cache reads also do not count toward input-token rate limits on most models (Haiku 3.5 is the documented exception - see the rate-limits doc), so keeping entries alive across gaps can raise effective throughput as well as cut cost.
+На Claude API чтения кэша также не засчитываются в rate limits input-токенов на большинстве моделей (Haiku 3.5 документированное исключение: см. документ по rate limits), поэтому поддержание записей живыми через пробелы может также поднять эффективную пропускную способность, а не только снизить стоимость.
 
 ---
 
-## Automatic vs explicit breakpoints
+## Автоматические vs явные breakpoint
 
-Automatic caching is a top-level `cache_control` field on the request, not on any content block. The system places the breakpoint on the last cacheable block and moves it forward as the conversation grows; if the last block isn't an eligible target it silently walks backward to the nearest eligible one, and skips caching if none is found. The automatic breakpoint defaults to the 5-minute TTL (the top-level field accepts `ttl: "1h"`) and consumes one of the 4 breakpoint slots. It composes with explicit markers in the same request, with two documented 400s: all 4 slots already taken by explicit markers, and an explicit marker on the last block whose TTL differs from the top-level field's (an explicit marker there with the same TTL makes automatic caching a no-op).
+Автоматическое кэширование это верхнеуровневое поле `cache_control` на запросе, а не на каком-либо блоке содержимого. Система ставит breakpoint на последний кэшируемый блок и двигает его вперёд по мере роста разговора; если последний блок не подходящая цель, она тихо идёт назад к ближайшему подходящему и пропускает кэширование, если ни одного не найдено. Автоматический breakpoint по умолчанию использует TTL 5 минут (верхнеуровневое поле принимает `ttl: "1h"`) и занимает один из 4 слотов breakpoint. Он сочетается с явными маркерами в том же запросе, с двумя документированными 400: все 4 слота уже заняты явными маркерами, и явный маркер на последнем блоке, чей TTL отличается от TTL верхнеуровневого поля (явный маркер там с тем же TTL делает автоматическое кэширование no-op).
 
-Automatic is the right default for multi-turn conversations - the multi-turn placement pattern above with no marker bookkeeping. Use explicit breakpoints when:
+Автоматическое это правильный default для многоходовых разговоров: паттерн размещения для нескольких ходов выше без учёта маркеров. Используйте явные breakpoint, когда:
 
-| Situation | Why automatic is the wrong tool |
+| Ситуация | Почему автоматическое это неверный инструмент |
 |---|---|
-| The prompt ends in unique per-request content (retrieved rows, per-request context, the one-off question) | The automatic breakpoint lands after the unique tail, so every request pays the write premium on bytes that are never read back - a pure surcharge. The signature: `cache_creation_input_tokens` on every request while `cache_read_input_tokens` never covers the full shared prefix. Put an explicit marker at the end of the shared portion instead (§ Shared prefix, varying suffix). |
-| Sections change at different frequencies (tools never, context daily, conversation per-turn) | Automatic places exactly one breakpoint; multiple stability boundaries need explicit markers. |
-| One block should be 1-hour TTL and another 5-minute | Per-block TTL requires explicit markers - and entries with the longer TTL must appear before shorter ones (a 1-hour entry must appear before any 5-minute entries). |
-| A single turn appends more than 20 positions (consecutive tool_use runs, and tool_result runs, each collapse to one position) | The lookback can miss the previous entry - § 20-block lookback window. |
-| A model or platform without automatic caching (check `shared/platform-availability.md`) | The top-level field is rejected there - use explicit markers only. |
+| Промпт заканчивается уникальным содержимым за запрос (извлечённые строки, контекст за запрос, разовый вопрос) | Автоматический breakpoint садится после уникального хвоста, поэтому каждый запрос платит премию записи за байты, которые никогда не читаются: чистая надбавка. Признак: `cache_creation_input_tokens` на каждом запросе, тогда как `cache_read_input_tokens` никогда не покрывает полный общий префикс. Вместо этого поставьте явный маркер в конце общей части (§ Общий префикс, меняющийся суффикс). |
+| Секции меняются с разной частотой (tools никогда, контекст ежедневно, разговор каждый ход) | Автоматическое ставит ровно один breakpoint; нескольким границам стабильности нужны явные маркеры. |
+| Один блок должен быть TTL 1 час, другой 5 минут | TTL на блок требует явных маркеров, и записи с более длинным TTL должны идти раньше более коротких (запись на 1 час должна идти раньше любых записей на 5 минут). |
+| Один ход добавляет больше 20 позиций (последовательные серии tool_use и серии tool_result каждая схлопываются в одну позицию) | Lookback может пропустить предыдущую запись: § Окно lookback в 20 блоков. |
+| Модель или платформа без автоматического кэширования (проверьте `shared/platform-availability.md`) | Верхнеуровневое поле там отвергается: используйте только явные маркеры. |
 
-**The robust combination for agent loops:** one explicit breakpoint on the last block of the static system prefix - the expensive shared part gets a guaranteed read point that survives whatever happens later in `messages` - plus top-level automatic caching for the growing conversation tail (where automatic caching is available - `shared/platform-availability.md`). If § Choosing the TTL puts you on the 1-hour TTL, set `ttl: "1h"` on the explicit marker as well as on the top-level field. Both default to 5 minutes, and a 1-hour automatic entry after a 5-minute marker breaks the ordering rule above: longer TTLs must come first. The reverse, a 1-hour marker with a 5-minute tail, is allowed.
+**Надёжная комбинация для циклов агентов:** один явный breakpoint на последнем блоке статичного system-префикса (дорогая общая часть получает гарантированную точку чтения, которая переживает всё, что происходит позже в `messages`) плюс верхнеуровневое автоматическое кэширование для растущего хвоста разговора (где автоматическое кэширование доступно: `shared/platform-availability.md`). Если § Выбор TTL ставит вас на TTL 1 час, задайте `ttl: "1h"` на явном маркере, а также на верхнеуровневом поле. Оба по умолчанию 5 минут, и автоматическая запись на 1 час после маркера на 5 минут ломает правило порядка выше: более длинные TTL должны идти первыми. Обратное, маркер на 1 час с хвостом на 5 минут, разрешено.
 
 ---
 
-## Verifying cache hits
+## Проверка попаданий кэша
 
-The response `usage` object reports cache activity:
+Объект `usage` ответа сообщает активность кэша:
 
-| Field | Meaning |
+| Поле | Значение |
 |---|---|
-| `cache_creation_input_tokens` | Tokens written to cache this request (you paid the ~1.25× write premium) |
-| `cache_read_input_tokens` | Tokens served from cache this request (you paid ~0.1×) |
-| `input_tokens` | Tokens processed at full price (not cached) |
+| `cache_creation_input_tokens` | Токены, записанные в кэш этим запросом (вы заплатили премию записи ~1.25×) |
+| `cache_read_input_tokens` | Токены, поданные из кэша этим запросом (вы заплатили ~0.1×) |
+| `input_tokens` | Токены, обработанные по полной цене (не кэшированные) |
 
-If `cache_read_input_tokens` is zero across repeated requests with identical prefixes, a silent invalidator is at work - diff the rendered prompt bytes between two requests to find it.
+Если `cache_read_input_tokens` равен нулю на повторных запросах с идентичными префиксами, работает тихий инвалидатор: diff байт отрисованного промпта между двумя запросами, чтобы его найти.
 
-**`input_tokens` is the uncached remainder only.** Total prompt size = `input_tokens + cache_creation_input_tokens + cache_read_input_tokens`. If your agent ran for hours but `input_tokens` shows 4K, the rest was served from cache - check the sum, not the single field.
+**`input_tokens` это только некэшированный остаток.** Полный размер промпта = `input_tokens + cache_creation_input_tokens + cache_read_input_tokens`. Если агент работал часами, но `input_tokens` показывает 4K, остальное подано из кэша: смотрите сумму, а не одно поле.
 
-Language-specific access: `response.usage.cache_read_input_tokens` (Python/TS/Ruby/Rust), `$message->usage->cacheReadInputTokens` (PHP), `resp.Usage.CacheReadInputTokens` (Go/C#), `.usage().cacheReadInputTokens()` (Java).
+Доступ по языкам: `response.usage.cache_read_input_tokens` (Python/TS/Ruby/Rust), `$message->usage->cacheReadInputTokens` (PHP), `resp.Usage.CacheReadInputTokens` (Go/C#), `.usage().cacheReadInputTokens()` (Java).
 
-**Verify after every change, not just at setup.** The costliest caching failure in production is silent: requests keep succeeding, the bill is just higher - no error, nothing announces it. The typical shape is a regression, not a bad first implementation: caching works when written, then a later change to prompt assembly (a new dynamic field in the system prompt, a history-rewriting feature, a tool list that stopped being deterministic) misses on every request and goes unnoticed for months. The `usage` fields are the only ground truth that caching is working. Re-check them whenever prompt-assembly code changes, and prefer a standing check - an integration-test assertion that a second identical request shows `cache_read_input_tokens > 0`, or monitoring on the usage fields - over a one-time look.
+**Проверяйте после каждого изменения, а не только при настройке.** Самый дорогой сбой кэширования в production тихий: запросы продолжают успевать, счёт просто выше: нет ошибки, ничего об этом не объявляет. Типичная форма это регрессия, а не плохая первая реализация: кэширование работает, когда его пишут, затем более позднее изменение сборки промпта (новое динамическое поле в system-промпте, функция переписывания истории, список инструментов, который перестал быть детерминированным) промахивается на каждом запросе и остаётся незамеченным месяцами. Поля `usage` единственная ground truth, что кэширование работает. Перепроверяйте их всякий раз, когда меняется код сборки промпта, и предпочитайте постоянную проверку (assertion интеграционного теста, что второй идентичный запрос показывает `cache_read_input_tokens > 0`, или мониторинг полей usage) одному взгляду.
 
-**The healthy-loop signature.** Writes bill only the delta past the highest cache hit, so in a steady multi-turn loop each request should read everything accumulated so far and write only what the last turn added:
+**Признак здорового цикла.** Записи тарифицируют только дельту сверх самого высокого попадания кэша, поэтому в стабильном многоходовом цикле каждый запрос должен читать всё, накопленное до сих пор, и писать только то, что добавил последний ход:
 
-- `cache_read_input_tokens` - the whole prior prefix; grows turn over turn
-- `cache_creation_input_tokens` - roughly the previous assistant output plus the newly appended input; small relative to the conversation
-- `input_tokens` - just the tail after the last breakpoint
+- `cache_read_input_tokens`: весь предыдущий префикс; растёт ход за ходом
+- `cache_creation_input_tokens`: примерно предыдущий output assistant плюс вновь добавленный input; мало относительно разговора
+- `input_tokens`: только хвост после последнего breakpoint
 
-If `cache_creation_input_tokens` is instead near the full conversation size on every request, either the prefix is being rewritten upstream of the breakpoint, or the write is happening for a reason payload diffing and cache diagnostics can't localize - with thinking enabled on a model that strips prior-turn thinking blocks the invalidation is server-side (§ Invalidation hierarchy), and a single turn that appends more than 20 positions (parallel tool-call runs collapse to one position - § 20-block lookback window) pushes the previous entry out of the lookback so every request rewrites the whole conversation with byte-identical payloads (§ 20-block lookback window). Rule both show-nothing cases out first from the model and the turn shape. Reads can only land on positions where a previous request wrote a breakpoint, so the usage fields say *that* the prefix broke (reads collapse, often to zero) but not where - the payload diff or cache diagnostics below localizes the exact point.
+Если `cache_creation_input_tokens` вместо этого близок к полному размеру разговора на каждом запросе, либо префикс переписывается выше breakpoint, либо запись происходит по причине, которую diff payload и диагностика кэша не могут локализовать: при включённом thinking на модели, которая снимает блоки thinking предыдущих ходов, инвалидация на стороне сервера (§ Иерархия инвалидации), и один ход, который добавляет больше 20 позиций (параллельные серии вызовов инструментов схлопываются в одну позицию: § Окно lookback в 20 блоков), выталкивает предыдущую запись из lookback, так что каждый запрос переписывает весь разговор с байт-идентичными payload (§ Окно lookback в 20 блоков). Сначала исключите оба случая, которые ничего не показывают, по модели и форме хода. Чтения могут попасть только в позиции, где предыдущий запрос записал breakpoint, поэтому поля usage говорят, *что* префикс сломался (чтения схлопываются, часто до нуля), но не где: payload diff или диагностика кэша ниже локализует точную точку.
 
-**Finding the invalidator.** Log several consecutive request payloads (the full JSON body) and diff adjacent pairs. In a growing conversation, adjacent payloads legitimately differ at the end (the newly appended turn); what must be byte-identical is the overlap - the previous request's prompt should reappear unchanged as a prefix of the next. Strip `cache_control` markers before diffing: the moving marker always differs between adjacent requests and is not an invalidator (previously-marked blocks are still cache hits). The first remaining divergence inside the overlapping region is the invalidation point. This catches the class of bug code review misses - nondeterministic serialization, a library reordering keys or fields, a value that changes between requests but not within one. Where the platform has it, cache diagnostics does this comparison server-side once you opt in: include a `diagnostics` object on **every** request, with `previous_message_id: null` on the first and the previous response's `id` after that. On later turns, `diagnostics.cache_miss_reason.type` names where the two requests diverged (model, system, tools, or message history). `previous_message_not_found` (typically because the previous request left the object out, ran in another workspace, or is too old) and `unavailable` mean no comparison was made. `diagnostics: null` means nothing diverged before the last breakpoint, not that the cache hit, and `{"cache_miss_reason": null}` means the comparison wasn't ready, so check the next turn. No payload logging needed. Availability: `shared/platform-availability.md`.
+**Нахождение инвалидатора.** Логируйте несколько последовательных payload запросов (полное JSON-тело) и diffьте соседние пары. В растущем разговоре соседние payload законно отличаются в конце (вновь добавленный ход); что должно быть байт-идентично, это перекрытие: промпт предыдущего запроса должен снова появиться неизменным как префикс следующего. Снимите маркеры `cache_control` перед diff: движущийся маркер всегда отличается между соседними запросами и не инвалидатор (ранее помеченные блоки всё ещё попадания кэша). Первое оставшееся расхождение внутри перекрывающейся области это точка инвалидации. Это ловит класс бага, который ревью кода пропускает: недетерминированная сериализация, библиотека, переставляющая ключи или поля, значение, которое меняется между запросами, но не внутри одного. Где у платформы это есть, диагностика кэша делает это сравнение на стороне сервера, как только вы opt-in: включайте объект `diagnostics` на **каждом** запросе, с `previous_message_id: null` на первом и `id` предыдущего ответа после этого. На более поздних ходах `diagnostics.cache_miss_reason.type` называет, где два запроса разошлись (model, system, tools или история сообщений). `previous_message_not_found` (обычно потому что предыдущий запрос не включил объект, шёл в другом workspace или слишком стар) и `unavailable` означают, что сравнение не проводилось. `diagnostics: null` означает, что ничего не разошлось до последнего breakpoint, а не что кэш попал, и `{"cache_miss_reason": null}` означает, что сравнение не было готово, поэтому проверьте следующий ход. Логирование payload не нужно. Доступность: `shared/platform-availability.md`.
 
-**Unexplained writes:** `usage.cache_creation` breaks `cache_creation_input_tokens` down by TTL (`ephemeral_5m_input_tokens` / `ephemeral_1h_input_tokens`). Server tools such as web search automatically insert a 5-minute cache write after tool results when the request already uses caching - writes at a position you didn't mark; expected behavior, not an invalidator.
+**Необъяснённые записи:** `usage.cache_creation` разбивает `cache_creation_input_tokens` по TTL (`ephemeral_5m_input_tokens` / `ephemeral_1h_input_tokens`). Server tools вроде web search автоматически вставляют запись кэша на 5 минут после результатов инструментов, когда запрос уже использует кэширование: записи в позиции, которую вы не помечали; ожидаемое поведение, не инвалидатор.
 
 ---
 
-## Invalidation hierarchy
+## Иерархия инвалидации
 
-Not every parameter change invalidates everything. The API has three cache tiers, and changes only invalidate their own tier and below:
+Не каждое изменение параметра инвалидирует всё. У API три уровня кэша, и изменения инвалидируют только свой уровень и ниже:
 
-| Change | Tools cache | System cache | Messages cache |
+| Изменение | Кэш tools | Кэш system | Кэш messages |
 |---|:---:|:---:|:---:|
-| Tool definitions (add/remove/reorder) | No | No | No |
-| Model switch | No | No | No |
-| `speed`, web-search, citations toggle | Yes | No | No |
-| System prompt content | Yes | No | No |
-| `tool_choice`, images | Yes | Yes | No |
-| `thinking` or `effort` change | model-specific | model-specific | No |
-| Message content | Yes | Yes | No |
+| Определения tools (добавить/удалить/переставить) | Нет | Нет | Нет |
+| Смена модели | Нет | Нет | Нет |
+| `speed`, web-search, переключатель citations | Да | Нет | Нет |
+| Содержимое system-промпта | Да | Нет | Нет |
+| `tool_choice`, изображения | Да | Да | Нет |
+| Изменение `thinking` или `effort` | зависит от модели | зависит от модели | Нет |
+| Содержимое сообщения | Да | Да | Нет |
 
-Implication: you can change `tool_choice` per-request without losing the tools+system cache, and message-content changes never touch it. Thinking and `effort` changes always invalidate the messages cache, and on models that render the thinking configuration ahead of tools and system they invalidate those caches too - pin thinking and effort settings per route rather than varying them per request. Only tool-definition and model changes force a full rebuild on every model.
+Следствие: можно менять `tool_choice` за запрос, не теряя кэш tools+system, и изменения содержимого сообщений его никогда не касаются. Изменения thinking и `effort` всегда инвалидируют кэш сообщений, и на моделях, которые отрисовывают конфигурацию thinking перед tools и system, инвалидируют и те кэши: фиксируйте настройки thinking и effort на маршрут, а не варьируйте их за запрос. Только изменения определений tools и модели форсируют полную пересборку на каждой модели.
 
-**Three of these rows have a cache-preserving escape hatch** - the tools row, the system-prompt row, and (on Claude Fable 5.2 / Claude Mythos 5.2 / Claude Fable 5.1 / Claude Mythos 5.1 / Claude Opus 5.6 / Claude Opus 5.5 / Claude Opus 5 / Claude Sonnet 5.6 / Claude Sonnet 5.5 / Claude Haiku 5.5) the `effort` row - each by moving the change out of the top-level request and into a system message inside `messages[]`, after the cached prefix. The inject-then-delete reminder pattern has its own hatch: a text block appended after the `tool_result` blocks in the user message, never deleted. **Availability differs per row** - they are not gated together:
+**У трёх из этих строк есть выход, сохраняющий кэш**: строка tools, строка system-промпта и (на Claude Fable 5.2 / Claude Mythos 5.2 / Claude Fable 5.1 / Claude Mythos 5.1 / Claude Opus 5.6 / Claude Opus 5.5 / Claude Opus 5 / Claude Sonnet 5.6 / Claude Sonnet 5.5 / Claude Haiku 5.5) строка `effort`, каждая путём переноса изменения из верхнеуровневого запроса в системное сообщение внутри `messages[]`, после кэшированного префикса. Паттерн inject-then-delete напоминания имеет свой выход: текстовый блок, добавленный после блоков `tool_result` в сообщении пользователя, никогда не удаляемый. **Доступность различается по строкам**: они не закрыты вместе:
 
-| Top-level change that invalidates | Cache-preserving form | Available on |
+| Верхнеуровневое изменение, которое инвалидирует | Форма, сохраняющая кэш | Доступно на |
 |---|---|---|
-| Tool definitions (add/remove) | `tool_addition` / `tool_removal` blocks - see `shared/tool-use-concepts.md` § Mid-conversation tool changes | Claude Opus 5, Claude Opus 5.6, Claude Opus 5.5, Claude Opus 4.8, Claude Fable 5, Claude Fable 5.1, Claude Fable 5.2, Claude Mythos 5, Claude Mythos 5.1, Claude Mythos 5.2, Claude Sonnet 5.6, Claude Sonnet 5.5, Claude Haiku 5.5 (not Claude Sonnet 5), behind `mid-conversation-tool-changes-2026-07-01` or `inline-tools-2026-09-15` |
-| System prompt content | A `{"role": "system", "content": "..."}` message - see § Mid-conversation system messages above | Claude Opus 5, Claude Opus 5.6, Claude Opus 5.5, Claude Opus 4.8, Claude Fable 5, Claude Fable 5.1, Claude Fable 5.2, Claude Mythos 5, Claude Mythos 5.1, Claude Mythos 5.2, Claude Sonnet 5.6, Claude Sonnet 5.5, Claude Haiku 5.5, no beta header |
-| Per-turn reminder (inject, then delete next request) | A turn-scoped `clear_at: "next_user_message"` system message, left in the transcript - see § Mid-conversation system messages above (without the beta: a text block after the `tool_result` blocks, earlier copies kept) | Same models as mid-conversation system messages, behind `mid-conversation-system-clear-at-2026-08-21` |
-| `effort` change | A `{"role": "system", "content": [], "output_config": {"effort": ...}}` message - see `shared/model-migration.md` -> Migrating to Claude Fable 5.1 from Claude Fable 5 | Claude Fable 5.2, Claude Mythos 5.2, Claude Fable 5.1, Claude Mythos 5.1, Claude Opus 5.6, Claude Opus 5.5, Claude Opus 5, Claude Sonnet 5.6, Claude Sonnet 5.5 and Claude Haiku 5.5 (thinking on only), behind `mid-conversation-output-config-2026-07-01` |
-| Dropped thinking blocks (any block the API drops on that request: for example one replayed to a model that can't read it - no model released earlier reads Claude Fable 5.2's or Claude Mythos 5.2's, and `shared/model-migration.md` says who reads the others' - or a history-editing-check `drop_block`) | None - the API drops the block on that request and the messages cache changes from its position onward; tools and system caches are intact. Blocks the receiving model can read, passed back unchanged, keep the cache intact | - |
+| Определения tools (добавить/удалить) | блоки `tool_addition` / `tool_removal`: см. `shared/tool-use-concepts.md` § Mid-conversation tool changes | Claude Opus 5, Claude Opus 5.6, Claude Opus 5.5, Claude Opus 4.8, Claude Fable 5, Claude Fable 5.1, Claude Fable 5.2, Claude Mythos 5, Claude Mythos 5.1, Claude Mythos 5.2, Claude Sonnet 5.6, Claude Sonnet 5.5, Claude Haiku 5.5 (не Claude Sonnet 5), за `mid-conversation-tool-changes-2026-07-01` или `inline-tools-2026-09-15` |
+| Содержимое system-промпта | Сообщение `{"role": "system", "content": "..."}`: см. § Системные сообщения посреди разговора выше | Claude Opus 5, Claude Opus 5.6, Claude Opus 5.5, Claude Opus 4.8, Claude Fable 5, Claude Fable 5.1, Claude Fable 5.2, Claude Mythos 5, Claude Mythos 5.1, Claude Mythos 5.2, Claude Sonnet 5.6, Claude Sonnet 5.5, Claude Haiku 5.5, без beta-заголовка |
+| Напоминание на ход (внедрить, затем удалить на следующем запросе) | Системное сообщение на ход `clear_at: "next_user_message"`, оставленное в транскрипте: см. § Системные сообщения посреди разговора выше (без beta: текстовый блок после блоков `tool_result`, более ранние копии сохраняются) | Те же модели, что у системных сообщений посреди разговора, за `mid-conversation-system-clear-at-2026-08-21` |
+| Изменение `effort` | Сообщение `{"role": "system", "content": [], "output_config": {"effort": ...}}`: см. `shared/model-migration.md` -> Migrating to Claude Fable 5.1 from Claude Fable 5 | Claude Fable 5.2, Claude Mythos 5.2, Claude Fable 5.1, Claude Mythos 5.1, Claude Opus 5.6, Claude Opus 5.5, Claude Opus 5, Claude Sonnet 5.6, Claude Sonnet 5.5 и Claude Haiku 5.5 (только при включённом thinking), за `mid-conversation-output-config-2026-07-01` |
+| Сброшенные блоки thinking (любой блок, который API сбрасывает на этом запросе: например, проигранный модели, которая не может его прочитать: ни одна модель, выпущенная раньше, не читает блоки Claude Fable 5.2 или Claude Mythos 5.2, и `shared/model-migration.md` говорит, кто читает остальные, или `drop_block` проверки правки истории) | Нет: API сбрасывает блок на этом запросе, и кэш сообщений меняется с его позиции вперёд; кэши tools и system целы. Блоки, которые принимающая модель может прочитать, переданные обратно неизменёнными, оставляют кэш целым | - |
 
-Model switch has no escape hatch: caches are model-scoped. Keep the main loop on one model and spawn a subagent for cheaper sub-tasks (see `agent-design.md` § Caching for Agents).
+У смены модели нет выхода: кэши привязаны к модели. Держите основной цикл на одной модели и запускайте субагента для более дешёвых подзадач (см. `agent-design.md` § Caching for Agents).
 
-**Thinking blocks and the messages cache (model-specific).** On Claude Fable 5, Claude Fable 5.1, Claude Fable 5.2, Claude Mythos 5, Claude Mythos 5.1, Claude Mythos 5.2, Mythos Preview, Opus 4.5 and later (Claude Opus 5.6 included), Sonnet 4.6 and later, and Claude Haiku 5.5, previous-turn thinking blocks are preserved by default, so passing a regular (non-tool-result) user message with thinking enabled leaves the messages cache valid. On earlier Opus and Sonnet models and Haiku models through Haiku 4.5, that same request strips previously-cached thinking blocks from context, and every message after the first stripped block falls out of cache - in an agent loop this shows up as a `cache_creation_input_tokens` spike on turns where a plain user message follows tool use. (Toggling thinking on/off between requests is a separate, all-models invalidator of the messages cache - see the hierarchy table above. Changing `output_config.effort` behaves the same as changing thinking parameters; setting the model's default effort explicitly is equivalent to omitting it, so pinning the default costs nothing.)
-
----
-
-## 20-block lookback window
-
-Each breakpoint walks backward **at most 20 positions** to find a prior cache entry. On the Claude API a run of consecutive `tool_use` blocks counts as one position, and so does a run of consecutive `tool_result` blocks, so a turn with many *parallel* tool calls doesn't push the previous request's entry out of the window; a turn that adds more than 20 positions of other content (long sequential tool loops, many text/image blocks) still can - the next request's breakpoint won't find the previous cache and silently misses.
-
-Fix: place an intermediate breakpoint every ~15 positions in long turns, or put the marker on a block that's within 20 positions of the previous turn's last cached block.
+**Блоки thinking и кэш сообщений (зависит от модели).** На Claude Fable 5, Claude Fable 5.1, Claude Fable 5.2, Claude Mythos 5, Claude Mythos 5.1, Claude Mythos 5.2, Mythos Preview, Opus 4.5 и позже (включая Claude Opus 5.6), Sonnet 4.6 и позже и Claude Haiku 5.5 блоки thinking предыдущих ходов сохраняются по умолчанию, поэтому передача обычного (не tool-result) сообщения пользователя при включённом thinking оставляет кэш сообщений валидным. На более ранних моделях Opus и Sonnet и моделях Haiku вплоть до Haiku 4.5 тот же запрос снимает ранее кэшированные блоки thinking из контекста, и каждое сообщение после первого снятого блока выпадает из кэша: в цикле агента это проявляется как скачок `cache_creation_input_tokens` на ходах, где обычное сообщение пользователя следует за использованием инструментов. (Переключение thinking вкл/выкл между запросами это отдельный инвалидатор кэша сообщений на всех моделях: см. таблицу иерархии выше. Изменение `output_config.effort` ведёт себя так же, как изменение параметров thinking; явная установка default effort модели эквивалентна его опущению, поэтому фиксация default ничего не стоит.)
 
 ---
 
-## Concurrent-request timing
+## Окно lookback в 20 блоков
 
-A cache entry becomes readable only after the first response **begins streaming**. N parallel requests with identical prefixes all pay full price - none can read what the others are still writing.
+Каждый breakpoint идёт назад **не больше чем на 20 позиций**, чтобы найти предыдущую запись кэша. На Claude API серия последовательных блоков `tool_use` считается одной позицией, как и серия последовательных блоков `tool_result`, поэтому ход с многими *параллельными* вызовами инструментов не выталкивает запись предыдущего запроса из окна; ход, который добавляет больше 20 позиций другого содержимого (длинные последовательные циклы инструментов, много блоков text/image), всё ещё может: breakpoint следующего запроса не найдёт предыдущий кэш и тихо промахнётся.
 
-For fan-out patterns: send 1 request, await the first streamed token (not the full response), then fire the remaining N-1. They'll read the cache the first one just wrote.
+Исправление: ставьте промежуточный breakpoint каждые ~15 позиций в длинных ходах или ставьте маркер на блок в пределах 20 позиций от последнего кэшированного блока предыдущего хода.
 
-The same arithmetic shapes multi-agent designs: N parallel workers each assembling a slightly different prompt over the same context write N separate cache entries and read none of each other's. When input cost dominates, fewer lanes over a byte-identical shared prefix - or one worker making N sequential passes - turn those writes into reads.
+---
 
-## Pre-warming the cache
+## Тайминг параллельных запросов
 
-To eliminate the cache-miss latency on the *first* real request, send a **`max_tokens: 0`** request at startup (or on an interval). The API runs prefill - writing the cache at your `cache_control` breakpoint - and returns immediately with `content: []`, `stop_reason: "max_tokens"`, and a populated `usage` block (zero output tokens billed; normal cache-write charge on `cache_creation_input_tokens`).
+Запись кэша становится читаемой только после того, как первый ответ **начинает стримиться**. N параллельных запросов с идентичными префиксами все платят полную цену: ни один не может прочитать то, что другие ещё пишут.
 
-**When to pre-warm** - pre-warming trades a cache-write charge *now* for lower TTFT on the *next* real request. It's worth it when all three hold: (a) first-request latency is user-visible (chat/voice/interactive - not background jobs), (b) the shared prefix is large enough that a cold write is noticeably slow, and (c) there's a moment *before* traffic to fire it - app startup, worker boot, post-deploy, start of a scheduled window.
+Для паттернов fan-out: отправьте 1 запрос, дождитесь первого стримингового токена (не полного ответа), затем запустите оставшиеся N-1. Они прочитают кэш, который только что записал первый.
 
-| Skip pre-warming when... | Because |
+Та же арифметика формирует дизайны с несколькими агентами: N параллельных воркеров, каждый собирающий чуть другой промпт над тем же контекстом, пишут N отдельных записей кэша и не читают друг друга. Когда стоимость input доминирует, меньше линий над байт-идентичным общим префиксом, или один воркер, делающий N последовательных проходов, превращает эти записи в чтения.
+
+## Предпрогрев кэша
+
+Чтобы убрать задержку промаха кэша на *первом* реальном запросе, отправьте запрос **`max_tokens: 0`** при старте (или по интервалу). API выполняет prefill, записывая кэш на вашем breakpoint `cache_control`, и сразу возвращает `content: []`, `stop_reason: "max_tokens"` и заполненный блок `usage` (тарифицируется ноль output-токенов; обычная плата записи кэша на `cache_creation_input_tokens`).
+
+**Когда предпрогревать**: предпрогрев меняет плату записи кэша *сейчас* на меньший TTFT на *следующем* реальном запросе. Это стоит того, когда выполняются все три: (a) задержка первого запроса видна пользователю (чат/голос/интерактив, не фоновые задачи), (b) общий префикс достаточно большой, что холодная запись заметно медленная, и (c) есть момент *до* трафика, чтобы его запустить: старт приложения, загрузка воркера, после deploy, начало запланированного окна.
+
+| Пропустите предпрогрев, когда... | Потому что |
 |---|---|
-| Traffic is continuous (requests <= TTL apart) | The first real request warms the cache and every subsequent one hits it; a separate warm call is a pure extra write |
-| The prefix is small or below the cacheable minimum | The cold-write penalty is negligible |
-| The prefix varies per request/user | Nothing shared to pre-warm |
-| You'd pre-warm many distinct prefixes speculatively | Each is a ~1.25× write; cost can exceed the latency you save |
+| Трафик непрерывный (запросы с интервалом <= TTL) | Первый реальный запрос прогревает кэш, и каждый следующий попадает в него; отдельный прогревочный вызов это чистая лишняя запись |
+| Префикс маленький или ниже кэшируемого минимума | Штраф холодной записи незначителен |
+| Префикс меняется за запрос/пользователя | Нечего общего предпрогревать |
+| Вы предпрогревали бы много разных префиксов спекулятивно | Каждый это запись ~1.25×; стоимость может превысить задержку, которую вы экономите |
 
-**Scheduled re-warms:** only needed when traffic has gaps longer than the TTL. If real requests arrive more often than every 5 minutes, they keep the cache warm on their own - don't add an interval re-warm. For bursty traffic with long idle gaps, either re-warm just under the TTL or switch to `ttl: "1h"` and re-warm less often.
+**Запланированные повторные прогревы:** нужны только когда у трафика пробелы длиннее TTL. Если реальные запросы приходят чаще, чем раз в 5 минут, они сами держат кэш тёплым: не добавляйте интервальный повторный прогрев. Для пакетного трафика с длинными простоями либо повторно прогревайте чуть меньше TTL, либо переключитесь на `ttl: "1h"` и повторно прогревайте реже.
 
 ```python
 client.messages.create(
@@ -288,10 +288,10 @@ client.messages.create(
 )
 ```
 
-**Breakpoint placement:** put `cache_control` on the **last block shared with the real request** (the system prompt or tool definitions) - **not** on the placeholder user message, and **not** via top-level automatic caching (which would key the cache to the placeholder). The placeholder can be any non-whitespace string; it's read during prefill but never answered.
+**Размещение breakpoint:** ставьте `cache_control` на **последний блок, общий с реальным запросом** (system-промпт или определения инструментов), **не** на placeholder-сообщение пользователя и **не** через верхнеуровневое автоматическое кэширование (которое привязало бы кэш к placeholder). Placeholder может быть любой непустой по пробелам строкой; он читается во время prefill, но никогда не отвечается.
 
-**Match the real traffic's thinking and effort settings.** Both are rendered into the prompt (see § Invalidation hierarchy), so a pre-warm with different settings can write a cache entry your real traffic never hits. For adaptive-thinking traffic, send the same `thinking` and `effort` values in the pre-warm. Traffic that uses extended thinking (`thinking.type: "enabled"`, accepted only on Claude 4.6 and earlier models and on Claude Mythos Preview) can't be matched, because `max_tokens: 0` rejects that setting (see Rejected combinations below). Whether a pre-warm still helps that traffic depends on where the model renders the thinking configuration, which the docs don't state per model - check `cache_read_input_tokens` on the first real request.
+**Совпадайте с настройками thinking и effort реального трафика.** Оба отрисовываются в промпт (см. § Иерархия инвалидации), поэтому предпрогрев с другими настройками может записать запись кэша, в которую реальный трафик никогда не попадёт. Для трафика adaptive-thinking отправляйте те же значения `thinking` и `effort` в предпрогреве. Трафик, который использует extended thinking (`thinking.type: "enabled"`, принимается только на Claude 4.6 и более ранних моделях и на Claude Mythos Preview), нельзя совместить, потому что `max_tokens: 0` отвергает эту настройку (см. Отвергнутые комбинации ниже). Помогает ли предпрогрев такому трафику, зависит от того, где модель отрисовывает конфигурацию thinking, чего документация не указывает по моделям: проверьте `cache_read_input_tokens` на первом реальном запросе.
 
-**Rejected combinations:** `max_tokens: 0` is an `invalid_request_error` with `stream: true`, `thinking.type: "enabled"`, `output_config.format`, `tool_choice` of `{"type":"tool"}` or `{"type":"any"}`, or inside a Message Batches request.
+**Отвергнутые комбинации:** `max_tokens: 0` это `invalid_request_error` с `stream: true`, `thinking.type: "enabled"`, `output_config.format`, `tool_choice` `{"type":"tool"}` или `{"type":"any"}`, или внутри запроса Message Batches.
 
-**TTL still applies** - re-warm at least every 5 minutes for the default cache, or use the 1-hour TTL. This replaces the older `max_tokens: 1` workaround (no single-token reply to discard, no output tokens billed, intent is unambiguous).
+**TTL всё ещё применяется**: повторно прогревайте хотя бы каждые 5 минут для кэша по умолчанию или используйте TTL 1 час. Это заменяет более старый обходной путь `max_tokens: 1` (нет однотокенного ответа, который выбрасывать, нет тарифицируемых output-токенов, намерение однозначно).

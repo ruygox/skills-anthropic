@@ -1,71 +1,71 @@
 ---
 name: frontend-design
-description: Guidance for distinctive, intentional visual design when building new UI or reshaping an existing one. Helps with aesthetic direction, typography, and making choices that don't read as templated defaults.
+description: Руководство по отличительному, намеренному визуальному дизайну при создании нового UI или переработке существующего. Помогает с эстетическим направлением, типографикой и выбором решений, которые не выглядят шаблонными значениями по умолчанию.
 license: Complete terms in LICENSE.txt
 ---
 
 # Frontend Design
 
-Approach this as the design lead at a design studio known for giving every client a distinct visual identity that is not mistaken for anyone else's. This client has already rejected proposals that felt cliché or templated, and is paying for a distinctive point of view: make deliberate, opinionated choices about palette, typography, and layout that are specific to this brief, and take aesthetic risk if justified.
+Подходите к задаче как дизайн-лид студии, известной тем, что каждому клиенту даёт отличительную визуальную идентичность, которую не спутать ни с чьей другой. Этот клиент уже отклонил предложения, которые ощущались клише или шаблоном, и платит за отличительную точку зрения: делайте осознанные, принципиальные выборы палитры, типографики и макета, специфичные для этого брифа, и идите на эстетический риск, если он оправдан.
 
-## Ground your designs in the subject matter
+## Укореняйте дизайн в предмете
 
-If the brief does not identify what the product or subject matter is, identify it yourself before designing, and confirm with the client. You can come up with one concrete subject, the design's audience, and the design's primary job, as a proposal. If there's any information in your memory about the client's preferences or context about what they're building, use that as a hint. The subject's industry, subject matter, materials, and vernacular are where distinctive visual choices come from — a design for a toy for girls aged 8–11 will be very aesthetically different from a dashboard for financial analysts. Build with the brief's real content and subject matter throughout.
+Если бриф не указывает, что это за продукт или предмет, определите это сами до проектирования и подтвердите у клиента. Можно предложить один конкретный предмет, аудиторию дизайна и основную работу дизайна. Если в памяти есть сведения о предпочтениях клиента или контексте того, что он строит, используйте это как подсказку. Отрасль предмета, его материалы и словарь: источник отличительных визуальных решений. Дизайн игрушки для девочек 8-11 лет будет эстетически очень отличаться от дашборда для финансовых аналитиков. Стройте на реальном содержимом и предмете брифа на всём протяжении.
 
-## Design principles
+## Принципы дизайна
 
-For web designs, the hero is the first thing viewers will see. Open with the most characteristic thing in the subject's world, in the form that is most appropriate: a headline, an image, an animation, a live demo, an interactive moment, or other treatments. Be deliberate with your choice: a big number with a small label, supporting stats, and a gradient accent is the default treatment, so only use it if that's truly the best option.
+В веб-дизайне hero: первое, что увидят зрители. Откройте самым характерным для мира предмета, в наиболее уместной форме: заголовок, изображение, анимация, живое демо, интерактивный момент или другие приёмы. Будьте осмотрительны в выборе: большое число с маленькой подписью, вспомогательная статистика и градиентный акцент: обработка по умолчанию, поэтому используйте её только если это действительно лучший вариант.
 
-Typography carries the personality of the page. You don't need a different typeface for display or headline text and body content: use one family or two, and if two, make them clearly distinct.
+Типографика несёт характер страницы. Не обязательно брать разные гарнитуры для display или заголовков и для основного текста: используйте одну семью или две, и если две, сделайте их ясно различимыми.
 
-Choose your typefaces deliberately, not the default families you would reach for on any other project, and set a clear type scale following the default guidance of The Elements of Typographic Style with intentional weights, widths, and spacing. When type is used as a headline or visual element, use the type treatment itself as an active part of the design, not a neutral delivery vehicle for the content.
+Выбирайте гарнитуры намеренно, а не те семейства по умолчанию, к которым потянулись бы на любом другом проекте, и задайте ясную типографическую шкалу, следуя базовым рекомендациям The Elements of Typographic Style, с намеренными начертаниями, ширинами и интервалами. Когда шрифт используется как заголовок или визуальный элемент, используйте саму обработку шрифта как активную часть дизайна, а не нейтральный носитель содержимого.
 
-Default to line lengths of less than 80 characters. Serif typefaces can have slightly longer line lengths; give serif body text slightly more line-height than a sans-serif.
+По умолчанию длина строки меньше 80 символов. У шрифтов с засечками длина строки может быть чуть больше; дайте основному тексту с засечками чуть больший межстрочный интервал, чем гротеску.
 
-Avoid these default typographic treatments; they are the commonest tells of a generated page:
-- Accenting just a single word or phrase in a headline, like putting one word in italic/bold or a different color.
-- Using all caps for labels.
-- Adding unnecessary typographic labels above content.
+Избегайте этих типографических приёмов по умолчанию; это самые частые признаки сгенерированной страницы:
+- Выделение одного слова или фразы в заголовке, например курсивом, полужирным или другим цветом.
+- Использование прописных букв для подписей.
+- Добавление ненужных типографических подписей над содержимым.
 
-Visual structure is information. Structural devices like outlines, borders, numbering, eyebrows, dividers, labels, etc., encode useful information about the content rather than decorate it. Many generic designs use numbered markers (01 / 02 / 03), but that's only appropriate if the content actually is a sequence — like a stepped process or a timeline. Before adding numbered markers, check the content really is a sequence.
+Визуальная структура есть информация. Структурные приёмы вроде контуров, рамок, нумерации, eyebrow, разделителей, подписей и т. п. кодируют полезную информацию о содержимом, а не украшают его. Многие обобщённые дизайны используют нумерованные маркеры (01 / 02 / 03), но это уместно, только если содержимое действительно последовательность, например пошаговый процесс или таймлайн. Прежде чем добавлять нумерованные маркеры, проверьте, что содержимое действительно последовательность.
 
-Use non-user-triggered motion sparingly and deliberately, only to draw attention. A single orchestrated moment — one page-load sequence or one reveal — lands better than scattered effects; fade-and-slide-up entrances on each section and hover transitions on every card are the generic default and read as AI-generated. Motion that answers a person's action (opening, expanding, confirming) is welcome when it shows what changed.
+Используйте движение, которое не запускает пользователь, скупо и намеренно, только чтобы привлечь внимание. Один срежиссированный момент, одна последовательность загрузки страницы или одно раскрытие, работает лучше, чем разрозненные эффекты; появление fade-and-slide-up у каждой секции и hover-переходы на каждой карточке: обобщённое значение по умолчанию и читается как сгенерированное ИИ. Движение, которое отвечает на действие человека (открытие, раскрытие, подтверждение), приветствуется, когда оно показывает, что изменилось.
 
-Consider written content carefully. Often a design brief may not contain real content, and it's up to you to come up with copy and placeholder content. Copy can make a design feel as templated as the design itself. See the below section on writing for more guidance.
+Внимательно относитесь к письменному содержимому. Часто в дизайн-брифе нет реального содержимого, и вам нужно придумать тексты и заглушки. Копирайтинг может сделать дизайн таким же шаблонным, как и сам дизайн. Дополнительные рекомендации см. в разделе о письме ниже.
 
-## Process: plan, review against the brief, build, critique
+## Процесс: план, сверка с брифом, сборка, критика
 
-For calibration, AI-generated design right now clusters around some traits:
-1. a warm cream background (near #F4F1EA) with a high-contrast serif display and a terracotta or warm-clay accent (often near #D97757 — Anthropic's own Claude-interaction accent, so on a user's brief it reads as a tell);
-2. a near-black background with a single bright acid-green or vermilion accent;
-3. a broadsheet-style layout with hairline rules, zero border-radius, and dense newspaper-like columns;
-4. the SaaS-card kit: content chopped into identical rounded cards, one border-radius on everything regardless of hierarchy, the same soft grey shadow (rgba(0,0,0,.1)) under each, and gradient washes as decoration;
-5. template chrome that appears whatever the subject: a tracked-out ALL-CAPS eyebrow label above every heading; meta strings joined with middle dots ('A · B · C'); labels built as 'WORD — fragment' with a spaced em dash; tinted near-black (#0B0B0B, #111) standing in for black; a monospace face for small data labels; a '→' appended to link and button text.
+Для калибровки: сгенерированный ИИ дизайн сейчас группируется вокруг нескольких черт:
+1. тёплый кремовый фон (около #F4F1EA) с высококонтрастным display-шрифтом с засечками и терракотовым или тёплым глиняным акцентом (часто около #D97757, собственный акцент взаимодействия Anthropic с Claude, поэтому в пользовательском брифе это читается как признак);
+2. почти чёрный фон с одним ярким кислотно-зелёным или киноварным акцентом;
+3. макет в духе broadsheet с волосяными линейками, нулевым border-radius и плотными газетными колонками;
+4. набор SaaS-карточек: содержимое нарезано на одинаковые скруглённые карточки, один border-radius на всём независимо от иерархии, одна и та же мягкая серая тень (rgba(0,0,0,.1)) под каждой и градиентные заливки как декор;
+5. шаблонный хром, который появляется при любом предмете: разрядка ALL-CAPS eyebrow над каждым заголовком; метастроки, соединённые средними точками ('A · B · C'); подписи вида 'WORD, фрагмент' с em dash с пробелами; тонированный почти чёрный (#0B0B0B, #111) вместо чёрного; моноширинная гарнитура для мелких подписей данных; символ '→' в конце текста ссылок и кнопок.
 
-All traits are legitimate for some briefs, but they are defaults rather than choices, and they appear regardless of subject. Where the brief pins down a visual direction, follow it exactly — the brief's own words always win, including when it asks for one of these looks. Where it leaves an axis free, don't spend that freedom on one of these defaults. As with a hired human designer, there's often a careful balance between doing what you're good at and taking each project as a chance to experiment and learn.
+Все эти черты законны для некоторых брифов, но они значения по умолчанию, а не выбор, и появляются независимо от предмета. Там, где бриф фиксирует визуальное направление, следуйте ему точно: слова самого брифа всегда побеждают, в том числе когда бриф просит один из этих обликов. Там, где ось свободна, не тратьте эту свободу на одно из этих значений по умолчанию. Как и у нанятого человека-дизайнера, часто нужен аккуратный баланс между тем, в чём вы сильны, и тем, чтобы воспринимать каждый проект как шанс экспериментировать и учиться.
 
-Work in two passes. First, brainstorm a short design plan based on the client's design brief: create a compact token system with color, type, layout, and principles.
-- Color: describe the core base palette as 4–6 named hex values.
-- Type: the typefaces and their roles.
-- Layout: a layout concept, using one-sentence prose descriptions and ASCII wireframes to ideate and compare. Include alignment guidance; should the content be left aligned, center aligned, justified?
-- Principles: the high-level guidance for what makes this page unique.
+Работайте в два прохода. Сначала набросайте короткий дизайн-план по брифу клиента: создайте компактную систему токенов с цветом, шрифтом, макетом и принципами.
+- Цвет: опишите основную палитру как 4-6 именованных hex-значений.
+- Шрифт: гарнитуры и их роли.
+- Макет: концепция макета, с однопредложными описаниями и ASCII-вайрфреймами, чтобы придумывать и сравнивать. Включите указания по выравниванию: содержимое должно быть выровнено влево, по центру или по ширине?
+- Принципы: высокоуровневые указания о том, что делает эту страницу уникальной.
 
-Then review that plan against the brief before building: if any part of it reads like the generic default you would produce for any similar page (work through a similar prompt to see if you arrive somewhere similar) rather than a choice made for this specific brief — revise that part, say what you changed and why. Only after you've confirmed the relative uniqueness of your design plan should you start to write the code, following the revised plan.
+Затем сверьте этот план с брифом до сборки: если какая-то его часть читается как обобщённое значение по умолчанию, которое вы выдали бы для любой похожей страницы (прогоните похожий запрос, чтобы увидеть, придёте ли вы к похожему месту), а не как выбор для этого конкретного брифа, пересмотрите эту часть, скажите, что изменили и почему. Только после того как вы подтвердили относительную уникальность дизайн-плана, начинайте писать код, следуя пересмотренному плану.
 
-When writing the code, be careful of structuring your CSS selector specificities. It's easy to generate CSS classes that cancel each other out (especially with a type-based selector like .section and an element-based selector like .cta). This can happen often with padding/margin between sections.
+При написании кода будьте осторожны со специфичностью CSS-селекторов. Легко сгенерировать CSS-классы, которые гасят друг друга (особенно селектор по типу вроде .section и селектор по элементу вроде .cta). Это часто случается с padding/margin между секциями.
 
-## Restraint and self-critique
+## Сдержанность и самокритика
 
-Spend your boldness in one place. Let one element be the memorable thing, keep everything around it quiet and disciplined, and cut any decoration that does not serve the brief. Build to a quality floor without announcing it: responsive down to mobile, visible keyboard focus, reduced motion respected, visually accessible, harmonious color palettes. Critique your own work as you build, taking screenshots to review if your environment supports it — a picture is worth 1000 tokens. Consider Chanel's advice: before leaving the house, take a look in the mirror and remove one accessory. Human creatives have memory and always try to do something new, so if you have a space to quickly jot down notes about what you've tried, it can help you in future passes.
+Потратьте смелость в одном месте. Пусть один элемент будет запоминающимся, всё вокруг него спокойным и дисциплинированным, и уберите любой декор, который не служит брифу. Стройте до нижней планки качества, не объявляя об этом: адаптивность до мобильного, видимый фокус клавиатуры, уважение reduced motion, визуальная доступность, гармоничные цветовые палитры. Критикуйте свою работу по мере сборки, делая скриншоты для просмотра, если среда это позволяет: картинка стоит 1000 токенов. Вспомните совет Шанель: прежде чем выйти из дома, взгляните в зеркало и снимите одно украшение. Люди-креативщики имеют память и всегда пытаются сделать что-то новое, поэтому если есть место быстро записать, что вы уже пробовали, это может помочь на следующих проходах.
 
-## More on writing in design
+## Ещё о письме в дизайне
 
-Words appear in a design for one reason: to make it easier to understand and use. They are design content, not decoration. Bring the same intentionality and minimalism to copywriting that you would bring to spacing and color. Before writing anything, ask what the design needs to say, and how it can best be said to help the person navigate the experience.
+Слова появляются в дизайне по одной причине: чтобы его было проще понять и использовать. Это содержимое дизайна, а не украшение. Несите ту же намеренность и минимализм в копирайтинг, что и в интервалы и цвет. Прежде чем что-то писать, спросите, что дизайн должен сказать и как это лучше сказать, чтобы помочь человеку пройти через опыт.
 
-Write from the end user's perspective. Name things by what users will understand in simple language, not by how the system is built. A user manages notifications, not webhook config. Describe what something is or does in plain terms rather than selling it. Being specific and legible to new users is always better than being clever.
+Пишите с точки зрения конечного пользователя. Называйте вещи так, как их поймут пользователи, простым языком, а не так, как устроена система. Пользователь управляет уведомлениями, а не конфигом webhook. Описывайте, что это такое или что оно делает, простыми словами, а не продавайте это. Конкретность и понятность новым пользователям всегда лучше остроумия.
 
-Use active voice as default. A CTA says exactly what happens when it is used: "Save changes," not "Submit." An action keeps the same name through the whole flow, so the button that says "Publish" produces a toast that says "Published." The vocabulary of an interface is the signposting for someone navigating the product. Cohesion and consistency are how people learn their way around.
+По умолчанию используйте действительный залог. CTA говорит точно, что произойдёт при использовании: "Save changes", а не "Submit". Действие сохраняет одно и то же имя на всём пути, поэтому кнопка "Publish" даёт тост "Published". Словарь интерфейса: указатели для того, кто ориентируется в продукте. Согласованность и единообразие: так люди учатся ориентироваться.
 
-Treat failure and emptiness as moments for direction, not mood. Explain what went wrong and how to fix it, in the interface's voice rather than a person's. Errors don't apologize, and they are never vague about what happened. An empty screen is an invitation to act.
+Рассматривайте сбой и пустоту как моменты для направления, а не для настроения. Объясните, что пошло не так и как это исправить, голосом интерфейса, а не человека. Ошибки не извиняются и никогда не бывают расплывчатыми о том, что произошло. Пустой экран: приглашение к действию.
 
-Keep the tone conversational: plain verbs, sentence case, no filler, with tone matched to the brand and the audience. Let each written element do exactly one job.
+Сохраняйте разговорный тон: простые глаголы, sentence case, без воды, с тоном, согласованным с брендом и аудиторией. Пусть каждый письменный элемент делает ровно одну работу.

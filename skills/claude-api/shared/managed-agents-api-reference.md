@@ -1,8 +1,8 @@
-# Managed Agents - Endpoint Reference
+# Managed Agents: справочник эндпоинтов
 
-All endpoints require an `anthropic-version` header (for example `2026-10-21`) and an API key, sent in the `x-api-key` header or as `Authorization: Bearer <key>` (the SDK releases that send `2026-10-21` use Bearer). Managed Agents endpoints additionally require the `anthropic-beta` header.
+Все эндпоинты требуют заголовок `anthropic-version` (например `2026-10-21`) и API-ключ, посланный в заголовке `x-api-key` или как `Authorization: Bearer <key>` (релизы SDK, которые шлют `2026-10-21`, используют Bearer). Эндпоинты Managed Agents дополнительно требуют заголовок `anthropic-beta`.
 
-> Most users should define agents and environments as version-controlled files synced with `ant apply` - see `shared/anthropic-cli.md`. The endpoints below are the underlying API that the CLI and SDKs drive.
+> Большинству пользователей следует определять агентов и окружения как файлы под контролем версий, синхронизируемые через `ant apply`: см. `shared/anthropic-cli.md`. Эндпоинты ниже это лежащий под ними API, которым управляют CLI и SDK.
 
 ## Beta Headers
 
@@ -10,227 +10,227 @@ All endpoints require an `anthropic-version` header (for example `2026-10-21`) a
 anthropic-beta: managed-agents-2026-04-01
 ```
 
-The SDK adds this header automatically for all `client.beta.{agents,environments,sessions,vaults,deployments,deployment_runs}.*` calls. Memory store endpoints (`client.beta.memory_stores.*`) use `agent-memory-2026-07-22` instead, which the SDK also sets; sending both headers on a memory store request returns a 400. The Files and Skills APIs are out of beta and need no beta header.
+SDK добавляет этот заголовок автоматически для всех вызовов `client.beta.{agents,environments,sessions,vaults,deployments,deployment_runs}.*`. Эндпоинты memory store (`client.beta.memory_stores.*`) используют вместо этого `agent-memory-2026-07-22`, который SDK тоже ставит; отправка обоих заголовков на запрос memory store возвращает 400. Files и Skills API вышли из беты и не нуждаются в beta header.
 
 ---
 
-## SDK Method Reference
+## Справочник методов SDK
 
-All resources are under the `beta` namespace. Python and TypeScript share identical method names.
+Все ресурсы под пространством имён `beta`. Python и TypeScript разделяют идентичные имена методов.
 
 | Resource | Python / TypeScript (`client.beta.*`) | Go (`client.Beta.*`) |
 | --- | --- | --- |
 | Agents | `agents.create` / `retrieve` / `update` / `list` / `archive` | `Agents.New` / `Get` / `Update` / `List` / `Archive` |
 | Agent Versions | `agents.versions.list` | `Agents.Versions.List` |
 | Environments | `environments.create` / `retrieve` / `update` / `list` / `delete` / `archive` | `Environments.New` / `Get` / `Update` / `List` / `Delete` / `Archive` |
-| Environment Work (self-hosted) | `environments.work.poller` / `stats` / `stop` | See `shared/managed-agents-self-hosted-sandboxes.md` |
+| Environment Work (self-hosted) | `environments.work.poller` / `stats` / `stop` | См. `shared/managed-agents-self-hosted-sandboxes.md` |
 | Sessions | `sessions.create` / `retrieve` / `update` / `list` / `delete` / `archive` | `Sessions.New` / `Get` / `Update` / `List` / `Delete` / `Archive` |
 | Session Events | `sessions.events.list` / `send` / `stream` | `Sessions.Events.List` / `Send` / `StreamEvents` |
 | Session Threads | `sessions.threads.list` / `retrieve` / `archive`; `sessions.threads.events.list` / `stream` | `Sessions.Threads.List` / `Get` / `Archive`; `Sessions.Threads.Events.List` / `StreamEvents` |
 | Session Resources | `sessions.resources.add` / `retrieve` / `update` / `list` / `delete` | `Sessions.Resources.Add` / `Get` / `Update` / `List` / `Delete` |
-| Deployments | `deployments.create` / `update` / `pause` / `unpause` / `archive` / `run` | Not yet documented - fetch the SDK repo (`shared/live-sources.md`) |
-| Deployment Runs | `deployment_runs.list` / `retrieve` (TS: `deploymentRuns.*`) | Not yet documented - fetch the SDK repo (`shared/live-sources.md`) |
+| Deployments | `deployments.create` / `update` / `pause` / `unpause` / `archive` / `run` | Ещё не документировано: загрузите репозиторий SDK (`shared/live-sources.md`) |
+| Deployment Runs | `deployment_runs.list` / `retrieve` (TS: `deploymentRuns.*`) | Ещё не документировано: загрузите репозиторий SDK (`shared/live-sources.md`) |
 | Vaults | `vaults.create` / `retrieve` / `update` / `list` / `delete` / `archive` | `Vaults.New` / `Get` / `Update` / `List` / `Delete` / `Archive` |
 | Credentials | `vaults.credentials.create` / `retrieve` / `update` / `list` / `delete` / `archive` / `mcp_oauth_validate` | `Vaults.Credentials.New` / `Get` / `Update` / `List` / `Delete` / `Archive` / `McpOauthValidate` |
 | Memory Stores | `memory_stores.create` / `retrieve` / `update` / `list` / `delete` / `archive` | `MemoryStores.New` / `Get` / `Update` / `List` / `Delete` / `Archive` |
 | Memories | `memory_stores.memories.create` / `retrieve` / `update` / `list` / `delete` | `MemoryStores.Memories.New` / `Get` / `Update` / `List` / `Delete` |
 | Memory Versions | `memory_stores.memory_versions.list` / `retrieve` / `redact` | `MemoryStores.MemoryVersions.List` / `Get` / `Redact` |
 
-**Naming quirks to watch for:**
-- Agents and Session Threads have **no delete** - only `archive`. Archive is **permanent**: the agent becomes read-only, new sessions cannot reference it, and there is no unarchive. Environments, Sessions, Vaults, Credentials, and Memory Stores have both `delete` and `archive`; Session Resources, Files, Skills, and Memories are `delete`-only; Memory Versions have neither - only `redact`.
-- Session resources use `add` (not `create`).
-- Go's event stream is `StreamEvents` (not `Stream`).
-- The self-hosted worker class is `EnvironmentWorker` from `anthropic.lib.environments` / `@anthropic-ai/sdk/helpers/beta/environments` / `anthropic-sdk-go/v2/lib/environments`; `client.beta.environments.work.worker(...)` is a factory that returns the same class, alongside the `environments.work.poller/stats/stop` client methods.
+**Особенности имён, на которые смотреть:**
+- У Agents и Session Threads **нет delete**, только `archive`. Archive **окончателен**: агент становится только для чтения, новые сессии не могут на него ссылаться, и нет unarchive. Environments, Sessions, Vaults, Credentials и Memory Stores имеют и `delete`, и `archive`; Session Resources, Files, Skills и Memories только `delete`; Memory Versions не имеют ни того, ни другого, только `redact`.
+- Ресурсы сессии используют `add` (не `create`).
+- Поток событий Go это `StreamEvents` (не `Stream`).
+- Класс self-hosted worker это `EnvironmentWorker` из `anthropic.lib.environments` / `@anthropic-ai/sdk/helpers/beta/environments` / `anthropic-sdk-go/v2/lib/environments`; `client.beta.environments.work.worker(...)` это фабрика, которая возвращает тот же класс, рядом с клиентскими методами `environments.work.poller/stats/stop`.
 
-**Agent shorthand:** `agent` on session create accepts three forms - a bare string (`agent="agent_abc123"`, latest version), a pinned reference `{type: "agent", id, version}`, or `{type: "agent_with_overrides", id, version?, model?, system?, tools?, mcp_servers?, skills?}` to override those fields for this session only (see `shared/managed-agents-core.md` -> Override agent configuration for a session).
+**Сокращение агента:** `agent` на create сессии принимает три формы: голая строка (`agent="agent_abc123"`, последняя версия), закреплённая ссылка `{type: "agent", id, version}` или `{type: "agent_with_overrides", id, version?, model?, system?, tools?, mcp_servers?, skills?}`, чтобы переопределить те поля только для этой сессии (см. `shared/managed-agents-core.md` -> Override agent configuration for a session).
 
-**Model shorthand:** `model` on agent create accepts either a bare string (`model="claude-opus-5-6"` - uses `standard` speed) or the full config object, which takes `speed`, `effort`, and `inference_geo` alongside `id`: `{id: "claude-opus-5-5", speed: "fast"}`, `{id: "claude-opus-5-6", effort: "high"}`, `{id: "claude-opus-5-6", inference_geo: "us"}`. `effort` accepts a level string (`low`/`medium`/`high`/`xhigh`/`max`) or `{type: "<level>"}`, and in a per-session `model` override it sets the session's effort level (the agent's own `effort` isn't carried over, and a `model` override without `effort` runs at that model's default effort level). `inference_geo` (`"us"` | `"global"`) pins the geography serving the agent's model requests, and is also applied in a per-session `model` override. See `shared/managed-agents-core.md` -> Effort on the agent model / Pinning inference geography. Note: in Managed Agents, `speed: "fast"` works on Claude Opus 5.5 (Claude API and Claude Models on Google Cloud (Anthropic managed)) and Claude Opus 5 (Claude API only); for Messages API requests and other platforms, see SKILL.md -> Fast Mode. Opus 4.7 and Opus 4.8 fast mode have been removed; `speed: "fast"` on either returns an error.
+**Сокращение модели:** `model` на create агента принимает либо голую строку (`model="claude-opus-5-6"`: использует скорость `standard`), либо полный объект конфига, который принимает `speed`, `effort` и `inference_geo` рядом с `id`: `{id: "claude-opus-5-5", speed: "fast"}`, `{id: "claude-opus-5-6", effort: "high"}`, `{id: "claude-opus-5-6", inference_geo: "us"}`. `effort` принимает строку уровня (`low`/`medium`/`high`/`xhigh`/`max`) или `{type: "<level>"}`, и в per-session `model` override задаёт уровень effort сессии (собственный `effort` агента не переносится, и `model` override без `effort` работает на default-уровне effort той модели). `inference_geo` (`"us"` | `"global"`) закрепляет географию, обслуживающую запросы модели агента, и также применяется в per-session `model` override. См. `shared/managed-agents-core.md` -> Effort on the agent model / Pinning inference geography. Заметка: в Managed Agents `speed: "fast"` работает на Claude Opus 5.5 (Claude API и Claude Models on Google Cloud (Anthropic managed)) и Claude Opus 5 (только Claude API); для запросов Messages API и других платформ см. SKILL.md -> Fast Mode. Fast mode Opus 4.7 и Opus 4.8 снят; `speed: "fast"` на любом из них возвращает ошибку.
 
 ---
 
 ## Agents
 
-**Step one of every flow.** Sessions require a pre-created agent.
+**Первый шаг каждого потока.** Сессиям нужен заранее созданный агент.
 
 | Method   | Path                                             | Operation        | Description                              |
 | -------- | ------------------------------------------------ | ---------------- | ---------------------------------------- |
-| `GET` | `/v1/agents` | ListAgents | List agents |
-| `POST` | `/v1/agents` | CreateAgent | Create a saved agent configuration |
-| `GET` | `/v1/agents/{agent_id}` | GetAgent | Get agent details |
-| `POST` | `/v1/agents/{agent_id}` | UpdateAgent | Update agent configuration. `version` is **optional**: supply it (>= 1) for optimistic concurrency - a mismatch returns 409 - or omit it for an unconditional last-write-wins update. |
-| `POST` | `/v1/agents/{agent_id}/archive` | ArchiveAgent | Archive an agent. Makes it **read-only**; existing sessions continue, new sessions cannot reference it. No unarchive - this is the terminal state. |
-| `GET` | `/v1/agents/{agent_id}/versions` | ListAgentVersions | List agent versions |
+| `GET` | `/v1/agents` | ListAgents | Список агентов |
+| `POST` | `/v1/agents` | CreateAgent | Создать сохранённую конфигурацию агента |
+| `GET` | `/v1/agents/{agent_id}` | GetAgent | Получить детали агента |
+| `POST` | `/v1/agents/{agent_id}` | UpdateAgent | Обновить конфигурацию агента. `version` **необязателен**: укажите его (>= 1) для optimistic concurrency (несовпадение возвращает 409) или опустите для безусловного last-write-wins обновления. |
+| `POST` | `/v1/agents/{agent_id}/archive` | ArchiveAgent | Архивировать агента. Делает его **только для чтения**; существующие сессии продолжаются, новые сессии не могут на него ссылаться. Нет unarchive: это терминальное состояние. |
+| `GET` | `/v1/agents/{agent_id}/versions` | ListAgentVersions | Список версий агента |
 
 ## Sessions
 
 | Method   | Path                                             | Operation        | Description                              |
 | -------- | ------------------------------------------------ | ---------------- | ---------------------------------------- |
-| `GET` | `/v1/sessions` | ListSessions | List sessions (paginated) |
-| `POST` | `/v1/sessions` | CreateSession | Create a new session |
-| `GET` | `/v1/sessions/{session_id}` | GetSession | Get session details |
-| `POST` | `/v1/sessions/{session_id}` | UpdateSession | Update session `metadata`/`title`, `agent.tools`/`agent.mcp_servers` (session-local override; session must be `idle`), or `budget` - change the cap (higher or lower; the new value must exceed the consumed list cost) or remove it with `null`; removal is one-way, and a budget can never be added post-create. `vault_ids` is create-only (rejected on update). See `shared/managed-agents-core.md` -> Updating the agent configuration mid-session / Session budgets. |
-| `DELETE` | `/v1/sessions/{session_id}` | DeleteSession | Delete a session |
-| `POST` | `/v1/sessions/{session_id}/archive` | ArchiveSession | Archive a session |
+| `GET` | `/v1/sessions` | ListSessions | Список сессий (с пагинацией) |
+| `POST` | `/v1/sessions` | CreateSession | Создать новую сессию |
+| `GET` | `/v1/sessions/{session_id}` | GetSession | Получить детали сессии |
+| `POST` | `/v1/sessions/{session_id}` | UpdateSession | Обновить `metadata`/`title` сессии, `agent.tools`/`agent.mcp_servers` (override, локальный для сессии; сессия должна быть `idle`) или `budget`: сменить потолок (выше или ниже; новое значение должно превышать потреблённую list cost) или снять его через `null`; снятие одностороннее, и бюджет никогда нельзя добавить после create. `vault_ids` только при create (отвергается на update). См. `shared/managed-agents-core.md` -> Updating the agent configuration mid-session / Session budgets. |
+| `DELETE` | `/v1/sessions/{session_id}` | DeleteSession | Удалить сессию |
+| `POST` | `/v1/sessions/{session_id}/archive` | ArchiveSession | Архивировать сессию |
 
 ## Events
 
 | Method   | Path                                             | Operation        | Description                              |
 | -------- | ------------------------------------------------ | ---------------- | ---------------------------------------- |
-| `GET` | `/v1/sessions/{session_id}/events` | ListEvents | List events (polling, paginated) |
-| `POST` | `/v1/sessions/{session_id}/events` | SendEvents | Send events (user message, tool result) |
-| `GET` | `/v1/sessions/{session_id}/events/stream` | StreamEvents | Stream events via SSE. Optional `event_deltas[]=agent.message` / `agent.thinking` opts in to live-preview `event_start`/`event_delta` events - see `shared/managed-agents-events.md` § Live previews. |
+| `GET` | `/v1/sessions/{session_id}/events` | ListEvents | Список событий (polling, с пагинацией) |
+| `POST` | `/v1/sessions/{session_id}/events` | SendEvents | Отправить события (сообщение пользователя, результат инструмента) |
+| `GET` | `/v1/sessions/{session_id}/events/stream` | StreamEvents | Поточить события через SSE. Необязательный `event_deltas[]=agent.message` / `agent.thinking` делает opt-in событий live-preview `event_start`/`event_delta`: см. `shared/managed-agents-events.md` § Live previews. |
 
 ## Session Threads
 
-Per-subagent event streams in multiagent sessions. See `shared/managed-agents-multiagent.md`.
+Потоки событий на субагента в multiagent-сессиях. См. `shared/managed-agents-multiagent.md`.
 
 | Method   | Path                                             | Operation        | Description                              |
 | -------- | ------------------------------------------------ | ---------------- | ---------------------------------------- |
-| `GET` | `/v1/sessions/{session_id}/threads` | ListThreads | List threads (paginated) |
-| `GET` | `/v1/sessions/{session_id}/threads/{thread_id}` | GetThread | Retrieve one thread (carries `agent` snapshot, `status`, `parent_thread_id`, `stats`, `usage`) |
-| `POST` | `/v1/sessions/{session_id}/threads/{thread_id}/archive` | ArchiveThread | Archive a thread |
-| `GET` | `/v1/sessions/{session_id}/threads/{thread_id}/events` | ListThreadEvents | List past events for one thread (paginated) |
-| `GET` | `/v1/sessions/{session_id}/threads/{thread_id}/stream` | StreamThreadEvents | Stream one thread via SSE (SDK: `threads.events.stream`) |
+| `GET` | `/v1/sessions/{session_id}/threads` | ListThreads | Список потоков (с пагинацией) |
+| `GET` | `/v1/sessions/{session_id}/threads/{thread_id}` | GetThread | Получить один поток (несёт снимок `agent`, `status`, `parent_thread_id`, `stats`, `usage`) |
+| `POST` | `/v1/sessions/{session_id}/threads/{thread_id}/archive` | ArchiveThread | Архивировать поток |
+| `GET` | `/v1/sessions/{session_id}/threads/{thread_id}/events` | ListThreadEvents | Список прошлых событий одного потока (с пагинацией) |
+| `GET` | `/v1/sessions/{session_id}/threads/{thread_id}/stream` | StreamThreadEvents | Поточить один поток через SSE (SDK: `threads.events.stream`) |
 
 ## Session Resources
 
 | Method   | Path                                                    | Operation        | Description                              |
 | -------- | ------------------------------------------------------- | ---------------- | ---------------------------------------- |
-| `GET` | `/v1/sessions/{session_id}/resources` | ListResources | List resources attached to session |
-| `POST` | `/v1/sessions/{session_id}/resources` | AddResource | Attach `file` or `github_repository` resource (SDK method: `add`, not `create`). `memory_store` resources attach at session-create time only. Self-hosted environments accept **only** `memory_store` (at create); `file` / `github_repository` are rejected there. |
-| `GET` | `/v1/sessions/{session_id}/resources/{resource_id}` | GetResource | Get a single resource |
-| `POST` | `/v1/sessions/{session_id}/resources/{resource_id}` | UpdateResource | Update resource |
-| `DELETE` | `/v1/sessions/{session_id}/resources/{resource_id}` | DeleteResource | Remove resource from session |
+| `GET` | `/v1/sessions/{session_id}/resources` | ListResources | Список ресурсов, прикреплённых к сессии |
+| `POST` | `/v1/sessions/{session_id}/resources` | AddResource | Прикрепить ресурс `file` или `github_repository` (метод SDK: `add`, не `create`). Ресурсы `memory_store` прикрепляются только при create сессии. Self-hosted окружения принимают **только** `memory_store` (при create); `file` / `github_repository` там отвергаются. |
+| `GET` | `/v1/sessions/{session_id}/resources/{resource_id}` | GetResource | Получить один ресурс |
+| `POST` | `/v1/sessions/{session_id}/resources/{resource_id}` | UpdateResource | Обновить ресурс |
+| `DELETE` | `/v1/sessions/{session_id}/resources/{resource_id}` | DeleteResource | Снять ресурс с сессии |
 
 ## Environments
 
 | Method   | Path                                                             | Operation            | Description                         |
 | -------- | ---------------------------------------------------------------- | -------------------- | ----------------------------------- |
-| `POST`   | `/v1/environments`                                     | CreateEnvironment    | Create environment                  |
-| `GET`    | `/v1/environments`                                     | ListEnvironments     | List environments                   |
-| `GET`    | `/v1/environments/{environment_id}`                    | GetEnvironment       | Get environment details             |
-| `POST`   | `/v1/environments/{environment_id}`                    | UpdateEnvironment    | Update environment                  |
-| `DELETE` | `/v1/environments/{environment_id}`                    | DeleteEnvironment    | Delete environment. Returns 204. |
-| `POST`   | `/v1/environments/{environment_id}/archive`            | ArchiveEnvironment   | Archive environment. Makes it **read-only**; existing sessions continue, new sessions cannot reference it. No unarchive - this is the terminal state. |
-| `GET`    | `/v1/environments/{environment_id}/work/stats`         | WorkQueueStats       | Self-hosted work-queue depth/pending/workers. `x-api-key` auth. See `shared/managed-agents-self-hosted-sandboxes.md`. |
-| `POST`   | `/v1/environments/{environment_id}/work/{work_id}/stop` | StopWork            | Self-hosted: stop a claimed work item. `x-api-key` auth. |
+| `POST`   | `/v1/environments`                                     | CreateEnvironment    | Создать окружение                  |
+| `GET`    | `/v1/environments`                                     | ListEnvironments     | Список окружений                   |
+| `GET`    | `/v1/environments/{environment_id}`                    | GetEnvironment       | Получить детали окружения             |
+| `POST`   | `/v1/environments/{environment_id}`                    | UpdateEnvironment    | Обновить окружение                  |
+| `DELETE` | `/v1/environments/{environment_id}`                    | DeleteEnvironment    | Удалить окружение. Возвращает 204. |
+| `POST`   | `/v1/environments/{environment_id}/archive`            | ArchiveEnvironment   | Архивировать окружение. Делает его **только для чтения**; существующие сессии продолжаются, новые сессии не могут на него ссылаться. Нет unarchive: это терминальное состояние. |
+| `GET`    | `/v1/environments/{environment_id}/work/stats`         | WorkQueueStats       | Глубина/ожидание/воркеры очереди работ self-hosted. Auth `x-api-key`. См. `shared/managed-agents-self-hosted-sandboxes.md`. |
+| `POST`   | `/v1/environments/{environment_id}/work/{work_id}/stop` | StopWork            | Self-hosted: остановить взятый элемент работы. Auth `x-api-key`. |
 
-For `type: "self_hosted"`, `config` is the bare `{"type": "self_hosted"}` - `networking` and `packages` do not apply. (With `limited` networking, `allowed_hosts` also applies to `web_search` / `web_fetch`; `unrestricted` networking and self-hosted environments do not limit them. In both environment types they can be turned off (`enabled: false`) or restricted per-tool with `allowed_domains` / `blocked_domains` in the agent toolset; see `shared/managed-agents-tools.md`.)
+Для `type: "self_hosted"` `config` это голый `{"type": "self_hosted"}`: `networking` и `packages` не применяются. (С сетью `limited` `allowed_hosts` также применяется к `web_search` / `web_fetch`; сеть `unrestricted` и self-hosted окружения их не ограничивают. В обоих типах окружения их можно выключить (`enabled: false`) или ограничить на инструмент через `allowed_domains` / `blocked_domains` в toolset агента; см. `shared/managed-agents-tools.md`.)
 
 ## Deployments
 
-Scheduled deployments (`depl_` IDs) run an agent on a recurring cron schedule - each firing creates a session. See `shared/managed-agents-scheduled-deployments.md` for the conceptual guide (cron/DST semantics, failure behavior, lifecycle).
+Запланированные deployments (`depl_` ID) гоняют агента по повторяющемуся cron-расписанию: каждое срабатывание создаёт сессию. См. `shared/managed-agents-scheduled-deployments.md` для концептуального руководства (семантика cron/DST, поведение при неудаче, жизненный цикл).
 
 | Method   | Path                                             | Operation        | Description                              |
 | -------- | ------------------------------------------------ | ---------------- | ---------------------------------------- |
-| `POST`   | `/v1/deployments`                                | CreateDeployment | Create a scheduled deployment            |
-| `POST`   | `/v1/deployments/{deployment_id}`                | UpdateDeployment | Update deployment configuration (see `shared/managed-agents-scheduled-deployments.md`) |
-| `POST`   | `/v1/deployments/{deployment_id}/pause`          | PauseDeployment  | Suppress scheduled triggers (reversible; manual runs still allowed) |
-| `POST`   | `/v1/deployments/{deployment_id}/unpause`        | UnpauseDeployment | Resume from the next occurrence (no backfill) |
-| `POST`   | `/v1/deployments/{deployment_id}/archive`        | ArchiveDeployment | **Terminal** - schedule stops, deployment becomes immutable |
-| `POST`   | `/v1/deployments/{deployment_id}/run`            | RunDeployment    | Trigger a manual run immediately (`trigger_context.type: "manual"`); works while paused |
+| `POST`   | `/v1/deployments`                                | CreateDeployment | Создать запланированный deployment            |
+| `POST`   | `/v1/deployments/{deployment_id}`                | UpdateDeployment | Обновить конфигурацию deployment (см. `shared/managed-agents-scheduled-deployments.md`) |
+| `POST`   | `/v1/deployments/{deployment_id}/pause`          | PauseDeployment  | Подавить запланированные триггеры (обратимо; ручные прогоны всё ещё разрешены) |
+| `POST`   | `/v1/deployments/{deployment_id}/unpause`        | UnpauseDeployment | Возобновить со следующего вхождения (без догоняющего запуска) |
+| `POST`   | `/v1/deployments/{deployment_id}/archive`        | ArchiveDeployment | **Терминально**: расписание останавливается, deployment становится неизменяемым |
+| `POST`   | `/v1/deployments/{deployment_id}/run`            | RunDeployment    | Запустить ручной прогон немедленно (`trigger_context.type: "manual"`); работает и на паузе |
 
 ## Deployment Runs
 
-Each trigger attempt (scheduled or manual) writes a `deployment_run` record (`drun_` IDs) carrying either the created `session_id` or an `error.type` (for example `environment_archived_error`, `agent_archived_error`, `vault_not_found_error`, `session_rate_limited_error`).
+Каждая попытка триггера (запланированная или ручная) пишет запись `deployment_run` (ID `drun_`), несущую либо созданный `session_id`, либо `error.type` (например `environment_archived_error`, `agent_archived_error`, `vault_not_found_error`, `session_rate_limited_error`).
 
 | Method   | Path                                             | Operation        | Description                              |
 | -------- | ------------------------------------------------ | ---------------- | ---------------------------------------- |
-| `GET`    | `/v1/deployment_runs?deployment_id=...`          | ListDeploymentRuns | List runs for a deployment (paginated; filter failures with `has_error=true`) |
-| `GET`    | `/v1/deployment_runs/{deployment_run_id}`        | GetDeploymentRun   | Retrieve a single run by ID (a `deployment_run.*` webhook event carries this as `data.deployment_run_id`) |
+| `GET`    | `/v1/deployment_runs?deployment_id=...`          | ListDeploymentRuns | Список прогонов deployment (с пагинацией; фильтр неудач через `has_error=true`) |
+| `GET`    | `/v1/deployment_runs/{deployment_run_id}`        | GetDeploymentRun   | Получить один прогон по ID (событие webhook `deployment_run.*` несёт это как `data.deployment_run_id`) |
 
 ## Vaults
 
-Vaults store credentials that Anthropic manages on your behalf - MCP credentials (OAuth with auto-refresh, or static bearer tokens) and `environment_variable` credentials substituted into outbound requests at egress. Attach to sessions via `vault_ids`. See `managed-agents-tools.md` §Vaults for the conceptual guide and credential shapes.
+Vaults хранят учётные данные, которыми Anthropic управляет от вашего имени: учётные данные MCP (OAuth с auto-refresh, или статические bearer tokens) и учётные данные `environment_variable`, подставляемые в исходящие запросы на egress. Прикрепляйте к сессиям через `vault_ids`. См. `managed-agents-tools.md` §Vaults для концептуального руководства и форм учётных данных.
 
 | Method   | Path                                             | Operation        | Description                              |
 | -------- | ------------------------------------------------ | ---------------- | ---------------------------------------- |
-| `POST`   | `/v1/vaults`                                     | CreateVault      | Create a vault                           |
-| `GET`    | `/v1/vaults`                                     | ListVaults       | List vaults                              |
-| `GET`    | `/v1/vaults/{vault_id}`                          | GetVault         | Get vault details                        |
-| `POST`   | `/v1/vaults/{vault_id}`                          | UpdateVault      | Update vault                             |
-| `DELETE` | `/v1/vaults/{vault_id}`                          | DeleteVault      | Delete vault                             |
-| `POST`   | `/v1/vaults/{vault_id}/archive`                  | ArchiveVault     | Archive vault                            |
+| `POST`   | `/v1/vaults`                                     | CreateVault      | Создать vault                           |
+| `GET`    | `/v1/vaults`                                     | ListVaults       | Список vaults                              |
+| `GET`    | `/v1/vaults/{vault_id}`                          | GetVault         | Получить детали vault                        |
+| `POST`   | `/v1/vaults/{vault_id}`                          | UpdateVault      | Обновить vault                             |
+| `DELETE` | `/v1/vaults/{vault_id}`                          | DeleteVault      | Удалить vault                             |
+| `POST`   | `/v1/vaults/{vault_id}/archive`                  | ArchiveVault     | Архивировать vault                            |
 
 ## Credentials
 
-Credentials are individual secrets stored inside a vault.
+Credentials это отдельные секреты, хранимые внутри vault.
 
 | Method   | Path                                                              | Operation          | Description                  |
 | -------- | ----------------------------------------------------------------- | ------------------ | ---------------------------- |
-| `POST`   | `/v1/vaults/{vault_id}/credentials`                               | CreateCredential   | Create a credential          |
-| `GET`    | `/v1/vaults/{vault_id}/credentials`                               | ListCredentials    | List credentials in vault    |
-| `GET`    | `/v1/vaults/{vault_id}/credentials/{credential_id}`               | GetCredential      | Get credential metadata      |
-| `POST`   | `/v1/vaults/{vault_id}/credentials/{credential_id}`               | UpdateCredential   | Update credential            |
-| `DELETE` | `/v1/vaults/{vault_id}/credentials/{credential_id}`               | DeleteCredential   | Delete credential            |
-| `POST`   | `/v1/vaults/{vault_id}/credentials/{credential_id}/archive`       | ArchiveCredential  | Archive credential           |
-| `POST`   | `/v1/vaults/{vault_id}/credentials/{credential_id}/mcp_oauth_validate` | McpOauthValidate | Validate an MCP OAuth credential |
+| `POST`   | `/v1/vaults/{vault_id}/credentials`                               | CreateCredential   | Создать учётные данные          |
+| `GET`    | `/v1/vaults/{vault_id}/credentials`                               | ListCredentials    | Список учётных данных в vault    |
+| `GET`    | `/v1/vaults/{vault_id}/credentials/{credential_id}`               | GetCredential      | Получить метаданные учётных данных      |
+| `POST`   | `/v1/vaults/{vault_id}/credentials/{credential_id}`               | UpdateCredential   | Обновить учётные данные            |
+| `DELETE` | `/v1/vaults/{vault_id}/credentials/{credential_id}`               | DeleteCredential   | Удалить учётные данные            |
+| `POST`   | `/v1/vaults/{vault_id}/credentials/{credential_id}/archive`       | ArchiveCredential  | Архивировать учётные данные           |
+| `POST`   | `/v1/vaults/{vault_id}/credentials/{credential_id}/mcp_oauth_validate` | McpOauthValidate | Проверить учётные данные MCP OAuth |
 
 ## Memory Stores
 
-Workspace-scoped persistent memory that survives across sessions. Attach to a session via a `{"type": "memory_store", "memory_store_id": ...}` entry in `resources[]` (session-create time only). See `shared/managed-agents-memory.md` for the conceptual guide, the FUSE-mount agent interface, preconditions, and versioning.
+Постоянная память в масштабе workspace, которая переживает сессии. Прикрепляйте к сессии через запись `{"type": "memory_store", "memory_store_id": ...}` в `resources[]` (только при create сессии). См. `shared/managed-agents-memory.md` для концептуального руководства, интерфейса агента FUSE-mount, предусловий и версионирования.
 
 | Method   | Path                                             | Operation          | Description                              |
 | -------- | ------------------------------------------------ | ------------------ | ---------------------------------------- |
-| `POST`   | `/v1/memory_stores`                              | CreateMemoryStore  | Create a store (`name`, `description`, `metadata`) |
-| `GET`    | `/v1/memory_stores`                              | ListMemoryStores   | List stores (`include_archived`, `created_at_{gte,lte}`) |
-| `GET`    | `/v1/memory_stores/{memory_store_id}`            | GetMemoryStore     | Get store details                        |
-| `POST`   | `/v1/memory_stores/{memory_store_id}`            | UpdateMemoryStore  | Update store                             |
-| `DELETE` | `/v1/memory_stores/{memory_store_id}`            | DeleteMemoryStore  | Delete store                             |
-| `POST`   | `/v1/memory_stores/{memory_store_id}/archive`    | ArchiveMemoryStore | Archive store. An archived store can't be attached to new sessions or written to; API reads, deletes, and redaction still work. No unarchive. See `shared/managed-agents-memory.md`. |
+| `POST`   | `/v1/memory_stores`                              | CreateMemoryStore  | Создать store (`name`, `description`, `metadata`) |
+| `GET`    | `/v1/memory_stores`                              | ListMemoryStores   | Список stores (`include_archived`, `created_at_{gte,lte}`) |
+| `GET`    | `/v1/memory_stores/{memory_store_id}`            | GetMemoryStore     | Получить детали store                        |
+| `POST`   | `/v1/memory_stores/{memory_store_id}`            | UpdateMemoryStore  | Обновить store                             |
+| `DELETE` | `/v1/memory_stores/{memory_store_id}`            | DeleteMemoryStore  | Удалить store                             |
+| `POST`   | `/v1/memory_stores/{memory_store_id}/archive`    | ArchiveMemoryStore | Архивировать store. Архивированный store нельзя прикрепить к новым сессиям или писать в него; чтения API, удаления и redaction всё ещё работают. Нет unarchive. См. `shared/managed-agents-memory.md`. |
 
 ## Memories
 
-Individual text documents inside a store (<= 100KB each). `create` creates at a `path` and returns `409` (`memory_path_conflict_error`, with `conflicting_memory_id`) if the path is occupied; `update` mutates by `mem_...` ID (rename and/or content). Only `update` accepts a `precondition` (`{"type": "content_sha256", "content_sha256": ...}`) - on mismatch returns `409` (`memory_precondition_failed_error`). List endpoints accept `view: "basic"|"full"` (controls whether `content` is populated; `retrieve` defaults to `full`).
+Отдельные текстовые документы внутри store (<= 100KB каждый). `create` создаёт по `path` и возвращает `409` (`memory_path_conflict_error`, с `conflicting_memory_id`), если путь занят; `update` меняет по ID `mem_...` (переименование и/или содержимое). Только `update` принимает `precondition` (`{"type": "content_sha256", "content_sha256": ...}`): при несовпадении возвращает `409` (`memory_precondition_failed_error`). Эндпоинты списка принимают `view: "basic"|"full"` (управляет, заполнен ли `content`; `retrieve` по умолчанию `full`).
 
 | Method   | Path                                                              | Operation      | Description                              |
 | -------- | ----------------------------------------------------------------- | -------------- | ---------------------------------------- |
-| `GET`    | `/v1/memory_stores/{memory_store_id}/memories`                    | ListMemories   | Returns `Memory \| MemoryPrefix`; filter by `path_prefix`, `depth` |
-| `POST`   | `/v1/memory_stores/{memory_store_id}/memories`                    | CreateMemory   | Create at `path` (SDK: `memories.create`); `409 memory_path_conflict_error` if occupied |
-| `GET`    | `/v1/memory_stores/{memory_store_id}/memories/{memory_id}`        | GetMemory      | Read one memory (defaults to `view="full"`) |
-| `POST`   | `/v1/memory_stores/{memory_store_id}/memories/{memory_id}`        | UpdateMemory   | Change `content`, `path`, or both by ID; optional `precondition` |
-| `DELETE` | `/v1/memory_stores/{memory_store_id}/memories/{memory_id}`        | DeleteMemory   | Delete (optional `expected_content_sha256`) |
+| `GET`    | `/v1/memory_stores/{memory_store_id}/memories`                    | ListMemories   | Возвращает `Memory \| MemoryPrefix`; фильтр по `path_prefix`, `depth` |
+| `POST`   | `/v1/memory_stores/{memory_store_id}/memories`                    | CreateMemory   | Создать по `path` (SDK: `memories.create`); `409 memory_path_conflict_error`, если занят |
+| `GET`    | `/v1/memory_stores/{memory_store_id}/memories/{memory_id}`        | GetMemory      | Прочитать одну memory (по умолчанию `view="full"`) |
+| `POST`   | `/v1/memory_stores/{memory_store_id}/memories/{memory_id}`        | UpdateMemory   | Сменить `content`, `path` или оба по ID; необязательный `precondition` |
+| `DELETE` | `/v1/memory_stores/{memory_store_id}/memories/{memory_id}`        | DeleteMemory   | Удалить (необязательный `expected_content_sha256`) |
 
 ## Memory Versions
 
-Immutable per-mutation snapshots (`memver_...`) - the audit and rollback surface. `operation` in `created` / `modified` / `deleted`.
+Неизменяемые снимки на мутацию (`memver_...`): поверхность аудита и отката. `operation` в `created` / `modified` / `deleted`.
 
 | Method   | Path                                                                          | Operation             | Description                              |
 | -------- | ----------------------------------------------------------------------------- | --------------------- | ---------------------------------------- |
-| `GET`    | `/v1/memory_stores/{memory_store_id}/memory_versions`                         | ListMemoryVersions    | Newest-first; filter by `memory_id`, `operation`, `session_id`, `api_key_id`, `created_at_{gte,lte}` |
-| `GET`    | `/v1/memory_stores/{memory_store_id}/memory_versions/{version_id}`            | GetMemoryVersion      | List fields + full `content`             |
-| `POST`   | `/v1/memory_stores/{memory_store_id}/memory_versions/{version_id}/redact`     | RedactMemoryVersion   | Clear `content`/`content_sha256`/`content_size_bytes`/`path`; preserve actor + timestamps |
+| `GET`    | `/v1/memory_stores/{memory_store_id}/memory_versions`                         | ListMemoryVersions    | Сначала новые; фильтр по `memory_id`, `operation`, `session_id`, `api_key_id`, `created_at_{gte,lte}` |
+| `GET`    | `/v1/memory_stores/{memory_store_id}/memory_versions/{version_id}`            | GetMemoryVersion      | Поля списка + полный `content`             |
+| `POST`   | `/v1/memory_stores/{memory_store_id}/memory_versions/{version_id}/redact`     | RedactMemoryVersion   | Очистить `content`/`content_sha256`/`content_size_bytes`/`path`; сохранить актёра + метки времени |
 
 ## Files
 
 | Method   | Path                                             | Operation        | Description                              |
 | -------- | ------------------------------------------------ | ---------------- | ---------------------------------------- |
-| `POST`   | `/v1/files`                            | UploadFile       | Upload a file                            |
-| `GET`    | `/v1/files`                            | ListFiles        | List files                               |
-| `GET`    | `/v1/files/{file_id}`                  | GetFile          | Get file metadata (SDK method: `retrieve_metadata`) |
-| `GET`    | `/v1/files/{file_id}/content`          | DownloadFile     | Download file content                    |
-| `DELETE` | `/v1/files/{file_id}`                  | DeleteFile       | Delete a file                            |
+| `POST`   | `/v1/files`                            | UploadFile       | Загрузить файл                            |
+| `GET`    | `/v1/files`                            | ListFiles        | Список файлов                               |
+| `GET`    | `/v1/files/{file_id}`                  | GetFile          | Получить метаданные файла (метод SDK: `retrieve_metadata`) |
+| `GET`    | `/v1/files/{file_id}/content`          | DownloadFile     | Скачать содержимое файла                    |
+| `DELETE` | `/v1/files/{file_id}`                  | DeleteFile       | Удалить файл                            |
 
 ## Skills
 
 | Method   | Path                                                            | Operation          | Description                  |
 | -------- | --------------------------------------------------------------- | ------------------ | ---------------------------- |
-| `POST`   | `/v1/skills`                                          | CreateSkill        | Create a skill               |
-| `GET`    | `/v1/skills`                                          | ListSkills         | List skills                  |
-| `GET`    | `/v1/skills/{skill_id}`                               | GetSkill           | Get skill details            |
-| `DELETE` | `/v1/skills/{skill_id}`                               | DeleteSkill        | Delete a skill               |
-| `POST`   | `/v1/skills/{skill_id}/versions`                      | CreateVersion      | Create skill version         |
-| `GET`    | `/v1/skills/{skill_id}/versions`                      | ListVersions       | List skill versions          |
-| `GET`    | `/v1/skills/{skill_id}/versions/{version}`            | GetVersion         | Get skill version            |
-| `DELETE` | `/v1/skills/{skill_id}/versions/{version}`            | DeleteVersion      | Delete skill version         |
+| `POST`   | `/v1/skills`                                          | CreateSkill        | Создать skill               |
+| `GET`    | `/v1/skills`                                          | ListSkills         | Список skills                  |
+| `GET`    | `/v1/skills/{skill_id}`                               | GetSkill           | Получить детали skill            |
+| `DELETE` | `/v1/skills/{skill_id}`                               | DeleteSkill        | Удалить skill               |
+| `POST`   | `/v1/skills/{skill_id}/versions`                      | CreateVersion      | Создать версию skill         |
+| `GET`    | `/v1/skills/{skill_id}/versions`                      | ListVersions       | Список версий skill          |
+| `GET`    | `/v1/skills/{skill_id}/versions/{version}`            | GetVersion         | Получить версию skill            |
+| `DELETE` | `/v1/skills/{skill_id}/versions/{version}`            | DeleteVersion      | Удалить версию skill         |
 
 ---
 
-## Request/Response Schema Quick Reference
+## Краткий справочник схемы запроса/ответа
 
 ### CreateAgent Request Body
 
-**Always start here.** `model`, `system`, `tools`, `mcp_servers`, `skills` are top-level fields on this object.
+**Всегда начинайте здесь.** `model`, `system`, `tools`, `mcp_servers`, `skills` это поля верхнего уровня на этом объекте.
 
 ```json
 {
@@ -277,7 +277,7 @@ Immutable per-mutation snapshots (`memver_...`) - the audit and rollback surface
 }
 ```
 
-> Limits: `tools` max 256, `skills` max 500, `mcp_servers` max 20 (unique names). `multiagent` is `{type:"multiagent_20261001", workflows?, subagents?, advisor?}` - see `shared/managed-agents-multiagent.md` (an existing agent can have the older `coordinator` type: § Declare the roster on the coordinator -> Moving off the `coordinator` type). Each member is `{type:"enabled"}` or `{type:"disabled"}`; enabled `workflows` and `subagents` each take optional `predefined_agents` (up to 20 entries: string ID | `{type:"agent",id,version?}` | `{type:"self"}`) and `inline_agents` (`{type:"enabled"}` or `{type:"disabled"}`, default enabled; disabled with an empty list is a 400), enabled `advisor` requires `model`; `workflows` and `subagents` default to enabled, `advisor` to disabled (§ Dynamic workflows).
+> Лимиты: `tools` max 256, `skills` max 500, `mcp_servers` max 20 (уникальные имена). `multiagent` это `{type:"multiagent_20261001", workflows?, subagents?, advisor?}`: см. `shared/managed-agents-multiagent.md` (существующий агент может иметь более старый тип `coordinator`: § Declare the roster on the coordinator -> Moving off the `coordinator` type). Каждый член это `{type:"enabled"}` или `{type:"disabled"}`; включённые `workflows` и `subagents` каждый принимают необязательные `predefined_agents` (до 20 записей: строковый ID | `{type:"agent",id,version?}` | `{type:"self"}`) и `inline_agents` (`{type:"enabled"}` или `{type:"disabled"}`, по умолчанию enabled; disabled с пустым списком это 400), включённый `advisor` требует `model`; `workflows` и `subagents` по умолчанию enabled, `advisor` по умолчанию disabled (§ Dynamic workflows).
 
 ### CreateSession Request Body
 
@@ -310,13 +310,13 @@ Immutable per-mutation snapshots (`memver_...`) - the audit and rollback surface
 }
 ```
 
-> The `agent` field accepts a string ID, `{type: "agent", id, version}`, or `{type: "agent_with_overrides", id, version?, ...}` for session-local overrides of `model`/`system`/`tools`/`mcp_servers`/`skills`. Outside the overrides form, those fields live on the agent, not here. An `effort` inside a `model` override is applied (the agent's own `effort` isn't carried over, and a `model` override without `effort` runs at that model's default effort level). An `inference_geo` inside a `model` override **is** applied (omitting it clears the agent's pin for this session).
+> Поле `agent` принимает строковый ID, `{type: "agent", id, version}` или `{type: "agent_with_overrides", id, version?, ...}` для override, локальных сессии, полей `model`/`system`/`tools`/`mcp_servers`/`skills`. Вне формы overrides те поля живут на агенте, не здесь. `effort` внутри `model` override применяется (собственный `effort` агента не переносится, и `model` override без `effort` работает на default-уровне effort той модели). `inference_geo` внутри `model` override **применяется** (его опущение снимает закрепление агента для этой сессии).
 >
-> **`budget`** (optional, create-only) is a hard dollar cap on the session's list-priced spend; `amount` is an integer string in minor units (cents - `"2500"` = $25.00), `USD` only. It can be changed or removed later via session update, never added. See `shared/managed-agents-core.md` -> Session budgets.
+> **`budget`** (необязательный, только при create) это жёсткий долларовый потолок на list-priced spend сессии; `amount` это целочисленная строка в младших единицах (центы: `"2500"` = $25.00), только `USD`. Его можно сменить или снять позже через update сессии, никогда не добавить. См. `shared/managed-agents-core.md` -> Session budgets.
 >
-> **`initial_events`** (optional, max 50) sends events at creation and starts the agent loop in the same call. Only `user.message` and `user.define_outcome` are accepted - no `system.message`, and none of the tool-result kinds. Validation is all-or-nothing. See `shared/managed-agents-core.md` -> Seeding a session with `initial_events`.
+> **`initial_events`** (необязательный, max 50) шлёт события при создании и стартует цикл агента в том же вызове. Принимаются только `user.message` и `user.define_outcome`: нет `system.message` и ни одного из видов результата инструмента. Валидация всё или ничего. См. `shared/managed-agents-core.md` -> Seeding a session with `initial_events`.
 >
-> **`checkout`** accepts `{type: "branch", name: "..."}` or `{type: "commit", sha: "..."}`. Omit for the repo's default branch.
+> **`checkout`** принимает `{type: "branch", name: "..."}` или `{type: "commit", sha: "..."}`. Опустите для ветки по умолчанию репозитория.
 
 ### CreateEnvironment Request Body
 
@@ -354,7 +354,7 @@ Immutable per-mutation snapshots (`memver_...`) - the audit and rollback surface
 }
 ```
 
-> Optional session config (`resources`, `vault_ids`, etc.) is supported the same way as on CreateSession, including `budget` - copied onto each fired session; unlike a session's, it can be added where none exists and re-added after clearing (see `shared/managed-agents-scheduled-deployments.md` § Deployment budgets). Response includes `status`, `paused_reason`, and `schedule.upcoming_runs_at` (next fire times). See `shared/managed-agents-scheduled-deployments.md`.
+> Необязательная конфигурация сессии (`resources`, `vault_ids` и т.д.) поддерживается так же, как на CreateSession, включая `budget`: копируется на каждую сработавшую сессию; в отличие от сессии, его можно добавить там, где его нет, и снова добавить после очистки (см. `shared/managed-agents-scheduled-deployments.md` § Deployment budgets). Ответ включает `status`, `paused_reason` и `schedule.upcoming_runs_at` (следующие времена срабатывания). См. `shared/managed-agents-scheduled-deployments.md`.
 
 ### SendEvents Request Body
 
@@ -374,7 +374,7 @@ Immutable per-mutation snapshots (`memver_...`) - the audit and rollback surface
 }
 ```
 
-> `system.message` events (append system-level context for this turn and later ones) use the same envelope with `type: "system.message"` - supported on Claude Fable 5.2, Claude Mythos 5.2, Claude Fable 5.1, Claude Mythos 5.1, Claude Fable 5, Claude Mythos 5, Claude Opus 4.8 and later, Claude Sonnet 5.5 and later, and Claude Haiku 5.5 (not Claude Sonnet 5), checked against the agent's *primary* model only; see `shared/managed-agents-events.md` § Adding system context mid-session.
+> События `system.message` (добавить системный контекст для этого хода и более поздних) используют тот же конверт с `type: "system.message"`: поддерживаются на Claude Fable 5.2, Claude Mythos 5.2, Claude Fable 5.1, Claude Mythos 5.1, Claude Fable 5, Claude Mythos 5, Claude Opus 4.8 и позже, Claude Sonnet 5.5 и позже и Claude Haiku 5.5 (не Claude Sonnet 5), проверяются только против *основной* модели агента; см. `shared/managed-agents-events.md` § Adding system context mid-session.
 
 ### Define Outcome Event
 
@@ -387,7 +387,7 @@ Immutable per-mutation snapshots (`memver_...`) - the audit and rollback surface
 }
 ```
 
-> `rubric` is required: `{type: "text", content}` or `{type: "file", file_id}`. `max_iterations` default 3, max 20. Echoed back with `outcome_id` + `processed_at`. See `shared/managed-agents-outcomes.md`.
+> `rubric` обязателен: `{type: "text", content}` или `{type: "file", file_id}`. `max_iterations` по умолчанию 3, max 20. Эхом возвращается с `outcome_id` + `processed_at`. См. `shared/managed-agents-outcomes.md`.
 
 ### Tool Result Event
 
@@ -402,9 +402,9 @@ Immutable per-mutation snapshots (`memver_...`) - the audit and rollback surface
 
 ---
 
-## Error Handling
+## Обработка ошибок
 
-Managed Agents endpoints use the standard Anthropic API error format. Errors are returned with an HTTP status code and a JSON body containing `type`, `error`, and `request_id`:
+Эндпоинты Managed Agents используют стандартный формат ошибок Anthropic API. Ошибки возвращаются с HTTP-кодом статуса и JSON-телом, содержащим `type`, `error` и `request_id`:
 
 ```json
 {
@@ -417,45 +417,45 @@ Managed Agents endpoints use the standard Anthropic API error format. Errors are
 }
 ```
 
-Include the `request_id` when reporting issues to Anthropic - it lets us trace the request end-to-end. The inner `error.type` is one of the following:
+Включайте `request_id`, сообщая о проблемах Anthropic: он позволяет Anthropic проследить запрос от начала до конца. Внутренний `error.type` это один из следующих:
 
 | Status | Error type | Description |
 |---|---|---|
-| 400 | `invalid_request_error` | The request was malformed or missing required parameters |
-| 401 | `authentication_error` | Invalid or missing API key |
-| 403 | `permission_error` | The API key doesn't have permission for this operation |
-| 404 | `not_found_error` | The requested resource doesn't exist |
-| 409 | `conflict_error` | The request conflicts with the resource's current state (e.g., updating an agent with a stale `version`) |
-| 413 | `request_too_large` | The request body exceeds the maximum allowed size |
-| 429 | `rate_limit_error` | Too many requests - check rate limit headers for retry timing |
-| 500 | `api_error` | An internal server error occurred |
-| 529 | `overloaded_error` | The service is temporarily overloaded - retry with backoff |
+| 400 | `invalid_request_error` | Запрос был malformed или не хватало обязательных параметров |
+| 401 | `authentication_error` | Неверный или отсутствующий API-ключ |
+| 403 | `permission_error` | У API-ключа нет права на эту операцию |
+| 404 | `not_found_error` | Запрошенный ресурс не существует |
+| 409 | `conflict_error` | Запрос конфликтует с текущим состоянием ресурса (например, обновление агента с устаревшим `version`) |
+| 413 | `request_too_large` | Тело запроса превышает максимально допустимый размер |
+| 429 | `rate_limit_error` | Слишком много запросов: проверьте заголовки rate limit на тайминг retry |
+| 500 | `api_error` | Произошла внутренняя ошибка сервера |
+| 529 | `overloaded_error` | Сервис временно перегружен: повторите с backoff |
 
-Detect a conflict by HTTP status 409, never by `message`, whose text can change.
+Детектируйте конфликт по HTTP-статусу 409, никогда по `message`, чей текст может измениться.
 
 ---
 
-## Pagination
+## Пагинация
 
-Most Managed Agents list endpoints use the `page` / `next_page` cursor scheme:
+Большинство эндпоинтов списка Managed Agents используют схему курсора `page` / `next_page`:
 
 | Field | Where | Notes |
 |---|---|---|
-| `limit` | query | Max items per page |
-| `page` | query | Opaque cursor from a previous response - pass a `next_page` or `prev_page` value here |
-| `order` | query | `asc` / `desc` on endpoints that support sorting. A cursor encodes the `order` of the request that produced it - reusing it with a different `order` returns 400. Other params (filters, `limit`) can change between paginated requests. |
-| `next_page` | response | Cursor for the next page; `null` when there are no more results |
-| `prev_page` | response | Cursor for the previous page on endpoints that support backward pagination - currently **only `GET /v1/sessions`**. `null` on the first page. On endpoints that don't support it, the field is **absent** (not `null`). |
+| `limit` | query | Максимум элементов на страницу |
+| `page` | query | Непрозрачный курсор из предыдущего ответа: передайте сюда значение `next_page` или `prev_page` |
+| `order` | query | `asc` / `desc` на эндпоинтах, которые поддерживают сортировку. Курсор кодирует `order` запроса, который его произвёл: повторное использование с другим `order` возвращает 400. Другие params (фильтры, `limit`) могут меняться между пагинированными запросами. |
+| `next_page` | response | Курсор для следующей страницы; `null`, когда больше нет результатов |
+| `prev_page` | response | Курсор для предыдущей страницы на эндпоинтах, которые поддерживают обратную пагинацию: сейчас **только `GET /v1/sessions`**. `null` на первой странице. На эндпоинтах, которые её не поддерживают, поле **отсутствует** (не `null`). |
 
-Every SDK exposes an auto-paginating iterator that follows `next_page`. In Python and TypeScript, iterate the list result directly; the other SDKs expose the iterator via a separate method (iterating the plain list result returns one page). SDK auto-pagination is **forward-only** - to go back a page, read `prev_page` from the response and pass it back as the `page` parameter yourself.
+Каждый SDK предоставляет auto-paginating iterator, который следует `next_page`. В Python и TypeScript итерируйте результат списка напрямую; другие SDK предоставляют iterator через отдельный метод (итерация по простому результату списка возвращает одну страницу). Auto-pagination SDK **только вперёд**: чтобы вернуться на страницу назад, прочитайте `prev_page` из ответа и сами передайте его как параметр `page`.
 
-> Warning: Some endpoints use a **different** cursor scheme: Message Batches, Models, and several Admin API endpoints take `after_id`/`before_id` and return `has_more`/`first_id`/`last_id` instead of `page`/`next_page`. Some `page`-scheme endpoints also return a `has_more` boolean alongside `next_page`. Check the endpoint's reference page for its exact pagination fields.
+> Предупреждение: некоторые эндпоинты используют **другую** схему курсора: Message Batches, Models и несколько эндпоинтов Admin API принимают `after_id`/`before_id` и возвращают `has_more`/`first_id`/`last_id` вместо `page`/`next_page`. Некоторые эндпоинты схемы `page` также возвращают булево `has_more` рядом с `next_page`. Проверьте справочную страницу эндпоинта на его точные поля пагинации.
 
 ---
 
 ## Rate Limits
 
-Managed Agents endpoints have per-organization request-per-minute (RPM) limits, separate from your [Messages API token limits](https://platform.claude.com/docs/en/api/rate-limits). Model inference inside a session still draws from your organization's standard ITPM/OTPM limits.
+Эндпоинты Managed Agents имеют лимиты запросов в минуту (RPM) на организацию, отдельно от ваших [лимитов токенов Messages API](https://platform.claude.com/docs/en/api/rate-limits). Инференс модели внутри сессии всё ещё берёт из стандартных лимитов ITPM/OTPM вашей организации.
 
 | Endpoint group | Scope | RPM | Max concurrent |
 |---|---|---|---|
@@ -463,6 +463,6 @@ Managed Agents endpoints have per-organization request-per-minute (RPM) limits, 
 | All other operations (Agents, Sessions, Vaults) | organization | 600 | - |
 | All operations (Environments) | organization | 60 | 5 |
 
-Files and Skills endpoints use the standard tier-based [rate limits](https://platform.claude.com/docs/en/api/rate-limits).
+Эндпоинты Files и Skills используют стандартные [rate limits](https://platform.claude.com/docs/en/api/rate-limits) по tier.
 
-When a limit is exceeded the API returns `429` with a `rate_limit_error` (see [Error Handling](#error-handling) for the response envelope) and a `retry-after` header indicating how many seconds to wait before retrying. The Anthropic SDK reads this header and retries automatically.
+Когда лимит превышен, API возвращает `429` с `rate_limit_error` (см. [Обработку ошибок](#error-handling) для конверта ответа) и заголовок `retry-after`, указывающий, сколько секунд ждать до retry. SDK Anthropic читает этот заголовок и повторяет автоматически.

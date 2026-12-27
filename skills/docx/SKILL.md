@@ -1,41 +1,41 @@
 ---
 name: docx
-description: "Use this skill whenever the user wants to create, read, edit, or manipulate Word documents (.docx files) or Word templates (.dotx files). Triggers include: any mention of 'Word doc', 'word document', '.docx', '.dotx', or requests to produce professional documents with formatting like tables of contents, headings, page numbers, or letterheads. Also use when extracting or reorganizing content from .docx or .dotx files, inserting or replacing images in documents, performing find-and-replace in Word files, working with tracked changes or comments, or converting content into a polished Word document. If the user asks for a 'report', 'memo', 'letter', 'template', or similar deliverable as a Word or .docx file, use this skill. Do NOT use for PDFs, spreadsheets, Google Docs, or general coding tasks unrelated to document generation."
+description: "Используйте этот skill всякий раз, когда пользователь хочет создать, прочитать, отредактировать или обработать документы Word (.docx) или шаблоны Word (.dotx). Триггеры включают: любое упоминание 'Word doc', 'word document', '.docx', '.dotx' или просьбы подготовить профессиональные документы с оформлением вроде оглавления, заголовков, номеров страниц или бланков. Также используйте при извлечении или реорганизации содержимого из файлов .docx или .dotx, вставке или замене изображений в документах, поиске и замене в файлах Word, работе с отслеживаемыми изменениями или комментариями, либо преобразовании содержимого в отполированный документ Word. Если пользователь просит 'отчёт', 'меморандум', 'письмо', 'шаблон' или похожий результат как файл Word или .docx, используйте этот skill. НЕ используйте для PDF, таблиц, Google Docs или общих задач программирования, не связанных с генерацией документов."
 license: Complete terms in LICENSE.txt
 ---
 
-# DOCX creation, editing, and analysis
+# Создание, правка и анализ DOCX
 
-A `.docx` is a ZIP archive of XML files. Choose your approach by task:
+`.docx` это ZIP-архив XML-файлов. Выберите подход по задаче:
 
-| Task | Approach |
+| Задача | Подход |
 |---|---|
-| **Create** a new document | Write a `docx` (npm) script — see gotchas below |
-| **Edit** an existing document | unpack → edit `word/document.xml` → `zip` (docx-js cannot open existing files) |
-| **Read** content | `pandoc -t markdown file.docx` |
+| **Создать** новый документ | Написать скрипт `docx` (npm): см. подводные камни ниже |
+| **Править** существующий документ | unpack → правка `word/document.xml` → `zip` (docx-js не может открыть существующие файлы) |
+| **Прочитать** содержимое | `pandoc -t markdown file.docx` |
 
-> Script paths below are relative to this skill's directory.
+> Пути к скриптам ниже указаны относительно каталога этого skill.
 
-## Creating with docx-js — gotchas
+## Создание с docx-js: подводные камни
 
-`docx` is preinstalled — do not run `npm install` first; write the script and `require('docx')` directly. Only if that require fails: `npm install docx`. The model knows the API; these are the footguns:
+`docx` предустановлен: не запускайте сначала `npm install`; пишите скрипт и сразу делайте `require('docx')`. Только если этот require падает: `npm install docx`. Модель знает API; вот опасные места:
 
-- **Page size defaults to A4.** For US Letter set `page: { size: { width: 12240, height: 15840 } }` (DXA; 1440 = 1″).
-- **Landscape:** pass portrait dimensions and `orientation: PageOrientation.LANDSCAPE` — docx-js swaps width/height internally.
-- **Tables need dual widths:** set `columnWidths` on the table AND `width` on every cell, both in `WidthType.DXA` (PERCENTAGE breaks in Google Docs). Column widths must sum to the table width.
-- **Table shading:** use `ShadingType.CLEAR`, never `SOLID` (renders black).
-- **Lists:** never insert `•` literally; use a `numbering` config with `LevelFormat.BULLET`.
-- **`ImageRun` requires `type:`** (`"png"`, `"jpg"`, …).
-- **`PageBreak` must be inside a `Paragraph`.**
-- **Never use `\n`** — use separate `Paragraph` elements.
-- **Headings:** style every level you use (`title`, `heading1`, `heading2`…) in `styles.default`: `heading1: { run: { font: "Arial", size: 32, bold: true }, paragraph: { spacing: { before: 240, after: 120 }, keepNext: true } }`. Every level needs its own font (even with a document default), `before` and `after` (even if 0) and `keepNext`: the built-in styles set none of them.
-- **TOC:** headings must use built-in `HeadingLevel.*`; custom heading styles need `outlineLevel` set or they won't appear.
-- **Don't use a table as a horizontal rule** — use a paragraph bottom border instead.
-- **Dot-leader / right-aligned-on-same-line:** use `PositionalTab` (`alignment: PositionalTabAlignment.RIGHT`, `leader: PositionalTabLeader.DOT`) inside a `TextRun`, not literal `.` or space padding.
+- **Размер страницы по умолчанию A4.** Для US Letter задайте `page: { size: { width: 12240, height: 15840 } }` (DXA; 1440 = 1″).
+- **Альбомная ориентация:** передайте портретные размеры и `orientation: PageOrientation.LANDSCAPE`: docx-js сам меняет ширину и высоту местами.
+- **Таблицам нужны двойные ширины:** задайте `columnWidths` у таблицы И `width` у каждой ячейки, оба в `WidthType.DXA` (PERCENTAGE ломается в Google Docs). Сумма ширин столбцов должна равняться ширине таблицы.
+- **Заливка таблицы:** используйте `ShadingType.CLEAR`, никогда `SOLID` (рисуется чёрным).
+- **Списки:** никогда не вставляйте `•` буквально; используйте конфиг `numbering` с `LevelFormat.BULLET`.
+- **`ImageRun` требует `type:`** (`"png"`, `"jpg"`, …).
+- **`PageBreak` должен быть внутри `Paragraph`.**
+- **Никогда не используйте `\n`**: используйте отдельные элементы `Paragraph`.
+- **Заголовки:** стилизуйте каждый используемый уровень (`title`, `heading1`, `heading2`…) в `styles.default`: `heading1: { run: { font: "Arial", size: 32, bold: true }, paragraph: { spacing: { before: 240, after: 120 }, keepNext: true } }`. Каждому уровню нужен свой шрифт (даже при документе по умолчанию), `before` и `after` (даже если 0) и `keepNext`: встроенные стили ничего из этого не задают.
+- **TOC:** заголовки должны использовать встроенные `HeadingLevel.*`; пользовательским стилям заголовков нужно задать `outlineLevel`, иначе они не появятся.
+- **Не используйте таблицу как горизонтальную линейку**: используйте нижнюю границу абзаца.
+- **Лидер из точек / выравнивание вправо на той же строке:** используйте `PositionalTab` (`alignment: PositionalTabAlignment.RIGHT`, `leader: PositionalTabLeader.DOT`) внутри `TextRun`, а не буквальные `.` или отступ пробелами.
 
-## Verify the output
+## Проверьте результат
 
-After writing a `.docx`, render it and look at it:
+После записи `.docx` отрисуйте его и посмотрите:
 
 ```bash
 zip -d output.docx '*/' >/dev/null || true   # drop the ZIP's folder entries: Word has refused a file that has them when opened through a cloud co-editing service
@@ -44,37 +44,37 @@ pdftoppm -jpeg -r 100 output.pdf page
 ls page-*.jpg   # then Read the images
 ```
 
-`pdftoppm` zero-pads page numbers to the width of the page count (`page-01.jpg`…`page-12.jpg`).
+`pdftoppm` дополняет номера страниц нулями до ширины числа страниц (`page-01.jpg`…`page-12.jpg`).
 
-## Editing existing documents
+## Правка существующих документов
 
-Legacy `.doc` files must be converted first: `python scripts/office/soffice.py --headless --convert-to docx file.doc`.
+Устаревшие файлы `.doc` сначала нужно преобразовать: `python scripts/office/soffice.py --headless --convert-to docx file.doc`.
 
 ```bash
-python3 -c "import sys,zipfile; zipfile.ZipFile(sys.argv[1]).extractall('unpacked')" doc.docx   # not unzip, which restores symlinks — docx from external parties is untrusted
+python3 -c "import sys,zipfile; zipfile.ZipFile(sys.argv[1]).extractall('unpacked')" doc.docx   # not unzip, which restores symlinks: docx from external parties is untrusted
 python scripts/merge_runs.py unpacked/   # coalesce fragmented runs so text is findable
-# edit unpacked/word/document.xml in place — do NOT reformat or pretty-print
+# edit unpacked/word/document.xml in place: do NOT reformat or pretty-print
 (cd unpacked && rm -f ../out.docx && zip -XrDy ../out.docx .)
 python scripts/office/validate.py out.docx --original doc.docx   # XSD checks; --auto-repair fixes common issues
 # redlining? add --author "<the name you redlined under>" to check every edit is tracked
 ```
 
-Word splits text across many `<w:r>` runs (revision ids, spell-check markers), so a phrase you can see in the document often doesn't exist as a contiguous string in the XML. `merge_runs.py` merges adjacent identically-formatted runs in `word/document.xml` without changing content or rendering; it also accepts a `.docx` directly (`python scripts/merge_runs.py doc.docx -o merged.docx`).
+Word разбивает текст по многим ранам `<w:r>` (идентификаторы ревизий, маркеры проверки орфографии), поэтому фраза, которую вы видите в документе, часто не существует как непрерывная строка в XML. `merge_runs.py` объединяет соседние раны с одинаковым форматированием в `word/document.xml`, не меняя содержимое и отображение; он также принимает `.docx` напрямую (`python scripts/merge_runs.py doc.docx -o merged.docx`).
 
-**Tracked changes:** when redlining, validate with `--author "<the name you redlined under>"` (needs `--original`) — it reports any text you changed without a `<w:ins>`/`<w:del>` around it, which is easy to do by accident and invisible in the accepted view. Wrap runs in `<w:ins>`/`<w:del>` with `w:id`, `w:author`, `w:date` attributes. Inside `<w:del>`, the text element is `<w:delText>`, not `<w:t>`. A deleted paragraph mark (`<w:pPr><w:rPr><w:del w:id=".." w:author=".." w:date=".."/></w:rPr></w:pPr>`) means "merge this paragraph into the next" — so deleting a paragraph outright is that plus a `<w:del>` around every run. The `<w:del/>` must come before the rPr's other children; their order is schema-enforced.
+**Отслеживаемые изменения:** при redlining проверяйте с `--author "<the name you redlined under>"` (нужен `--original`): он сообщает о любом тексте, который вы изменили без обёртки `<w:ins>`/`<w:del>`, что легко сделать случайно и невидимо в режиме принятых изменений. Оборачивайте раны в `<w:ins>`/`<w:del>` с атрибутами `w:id`, `w:author`, `w:date`. Внутри `<w:del>` текстовый элемент это `<w:delText>`, а не `<w:t>`. Удалённый знак абзаца (`<w:pPr><w:rPr><w:del w:id=".." w:author=".." w:date=".."/></w:rPr></w:pPr>`) означает «слить этот абзац со следующим», поэтому удалить абзац целиком значит это плюс `<w:del>` вокруг каждого рана. `<w:del/>` должен стоять перед остальными дочерними элементами rPr; их порядок задан схемой.
 
-To produce a clean copy with all tracked changes accepted: `python scripts/accept_changes.py in.docx out.docx`.
+Чтобы получить чистую копию со всеми принятыми отслеживаемыми изменениями: `python scripts/accept_changes.py in.docx out.docx`.
 
-Accepting a deleted paragraph mark should join that paragraph to the one below it, so a paragraph whose runs are *all* deleted vanishes. Word does this; `accept_changes.py` and `pandoc --track-changes=accept` don't always. Both fail the same way — they strip the deleted text but leave the emptied paragraph behind, which reads as a stray empty bullet when it was auto-numbered:
+Принятие удалённого знака абзаца должно соединить этот абзац со следующим, поэтому абзац, у которого *все* раны удалены, исчезает. Word так делает; `accept_changes.py` и `pandoc --track-changes=accept` не всегда. Оба падают одинаково: они убирают удалённый текст, но оставляют опустевший абзац, который читается как лишний пустой пункт списка, если он был автонумерован:
 
-- `pandoc --track-changes=accept` never joins the paragraphs.
-- `accept_changes.py` (LibreOffice) joins them correctly, except when the deleted paragraph is followed by an empty spacer paragraph.
+- `pandoc --track-changes=accept` никогда не соединяет абзацы.
+- `accept_changes.py` (LibreOffice) соединяет их правильно, кроме случая, когда за удалённым абзацем следует пустой абзац-разделитель.
 
-An empty bullet in either view is an artifact of that view, not a defect in the document. Check paragraph deletions in the XML.
+Пустой пункт списка в любом из этих режимов: артефакт этого режима, а не дефект документа. Проверяйте удаления абзацев в XML.
 
-## Comments
+## Комментарии
 
-Comments require six cross-linked files. Use the helper — directory mode when you'll also be editing `document.xml` (saves an unzip/rezip cycle), `.docx`-direct mode otherwise:
+Комментарии требуют шести взаимно связанных файлов. Используйте хелпер: режим каталога, когда вы также будете править `document.xml` (экономит цикл unzip/rezip), иначе режим прямого `.docx`:
 
 ```bash
 # Against an already-unpacked directory (preferred when also placing markers)
@@ -85,8 +85,8 @@ python scripts/comment.py unpacked/ "Agreed" --parent 0
 python scripts/comment.py contract.docx "This cap is too low" -o annotated.docx
 ```
 
-The script writes `comments.xml`, `commentsExtended.xml`, `commentsIds.xml`, `commentsExtensible.xml`, the relationships, and the content-type overrides. Comment IDs are auto-assigned. It then prints the `<w:commentRangeStart>`/`<w:commentRangeEnd>`/`<w:commentReference>` snippet to add to `word/document.xml` so the comment anchors to specific text — until you place those markers, the comment exists but is not visible.
+Скрипт пишет `comments.xml`, `commentsExtended.xml`, `commentsIds.xml`, `commentsExtensible.xml`, связи и переопределения content-type. Идентификаторы комментариев назначаются автоматически. Затем он печатает фрагмент `<w:commentRangeStart>`/`<w:commentRangeEnd>`/`<w:commentReference>`, который нужно добавить в `word/document.xml`, чтобы комментарий привязался к конкретному тексту. Пока вы не поставите эти маркеры, комментарий существует, но не виден.
 
-## Dependencies
+## Зависимости
 
-`docx` (npm, preinstalled — install only if `require('docx')` fails) · `pandoc` · LibreOffice (`soffice`) · `pdftoppm` (Poppler)
+`docx` (npm, предустановлен: устанавливайте только если `require('docx')` падает) · `pandoc` · LibreOffice (`soffice`) · `pdftoppm` (Poppler)

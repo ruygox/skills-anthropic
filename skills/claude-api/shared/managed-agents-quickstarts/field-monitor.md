@@ -1,13 +1,13 @@
 ---
 title: Field monitor
-description: Scans software blogs for a topic and writes a weekly what-changed brief.
+description: Сканирует блоги о программном обеспечении по теме и пишет еженедельный бриф о том, что изменилось.
 console_key: field-monitor
 order: 3
 ---
 
 # Field monitor
 
-Scans software blogs for a topic and writes a weekly what-changed brief.
+Сканирует блоги о программном обеспечении по теме и пишет еженедельный бриф о том, что изменилось.
 
 ## agent.md
 

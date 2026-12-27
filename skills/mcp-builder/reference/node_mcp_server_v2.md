@@ -1,14 +1,14 @@
-# Node/TypeScript MCP Server Implementation Guide (SDK v2)
+# Руководство по реализации сервера MCP на Node/TypeScript (SDK v2)
 
-This guide covers building MCP servers with **v2 of the MCP TypeScript SDK** (`@modelcontextprotocol/server`), the current stable release. If the project already depends on the v1 package `@modelcontextprotocol/sdk`, use the [v1 guide](./node_mcp_server.md) or migrate first (see [Migrating a v1 Server](#migrating-a-v1-server)).
+Это руководство покрывает сборку серверов MCP с **v2 TypeScript SDK MCP** (`@modelcontextprotocol/server`), текущим стабильным релизом. Если проект уже зависит от пакета v1 `@modelcontextprotocol/sdk`, используйте [руководство v1](./node_mcp_server.md) или сначала мигрируйте (см. [Миграция сервера v1](#миграция-сервера-v1)).
 
-Code patterns are adapted from the [MCP TypeScript SDK examples](https://github.com/modelcontextprotocol/typescript-sdk/tree/main/examples). The full v2 documentation index is `https://ts.sdk.modelcontextprotocol.io/v2/llms.txt`; every page is also served as markdown at its `.md` URL.
+Паттерны кода адаптированы из [примеров MCP TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk/tree/main/examples). Полный индекс документации v2: `https://ts.sdk.modelcontextprotocol.io/v2/llms.txt`; каждая страница также отдаётся как markdown по URL с суффиксом `.md`.
 
 ---
 
-## Quick Reference
+## Краткая справка
 
-### Install
+### Установка
 
 ```bash
 npm install @modelcontextprotocol/server zod
@@ -16,7 +16,7 @@ npm install @modelcontextprotocol/express @modelcontextprotocol/node express   #
 npm install -D @modelcontextprotocol/client typescript tsx @types/node @types/express
 ```
 
-### A Server in One Screen
+### Сервер на одном экране
 
 ```typescript
 import { McpServer } from "@modelcontextprotocol/server";
@@ -44,9 +44,9 @@ serveStdio(createServer);
 console.error("example-mcp-server running on stdio"); // stderr: stdout carries the protocol
 ```
 
-### v1 → v2 at a Glance
+### v1 → v2 одним взглядом
 
-Most published examples and training data show v1 code. Translate it before use:
+Большинство опубликованных примеров и обучающих данных показывают код v1. Переведите его перед использованием:
 
 | v1 (`@modelcontextprotocol/sdk`) | v2 |
 |---|---|
@@ -54,18 +54,18 @@ Most published examples and training data show v1 code. Translate it before use:
 | `import ... from "@modelcontextprotocol/sdk/server/stdio.js"` | `import ... from "@modelcontextprotocol/server/stdio"` |
 | `zod ^3`, `import { z } from "zod"` | `zod ^4.2.0`, `import * as z from "zod/v4"` |
 | `inputSchema: { q: z.string() }` (raw shape) | `inputSchema: z.object({ q: z.string() })` |
-| `server.tool(...)`, `server.resource(...)`, `server.prompt(...)` | Removed: use `registerTool`, `registerResource`, `registerPrompt` |
-| `new StdioServerTransport()` + `server.connect(transport)` | `serveStdio(createServer)` (`StdioServerTransport` from `@modelcontextprotocol/server/stdio` also still works) |
-| Per-request `StreamableHTTPServerTransport` + `express.json()` | `createMcpHandler(createServer)` + `createMcpExpressApp()` + `toNodeHandler()` |
+| `server.tool(...)`, `server.resource(...)`, `server.prompt(...)` | Удалены: используйте `registerTool`, `registerResource`, `registerPrompt` |
+| `new StdioServerTransport()` + `server.connect(transport)` | `serveStdio(createServer)` (`StdioServerTransport` из `@modelcontextprotocol/server/stdio` тоже всё ещё работает) |
+| `StreamableHTTPServerTransport` на каждый запрос + `express.json()` | `createMcpHandler(createServer)` + `createMcpExpressApp()` + `toNodeHandler()` |
 | Handler `extra.signal`, `extra.authInfo` | Handler `ctx.mcpReq.signal`, `ctx.http?.authInfo` |
 | `McpError`, `ErrorCode` | `ProtocolError`, `ProtocolErrorCode` |
 | Node.js 18+ | Node.js 20+ |
 
-Do not use imports from `@modelcontextprotocol/sdk/...`, raw-shape schemas, Zod 3 or `zod/v3`, hand-wired `StreamableHTTPServerTransport` instances, or a shared `McpServer` instance returned from the factory (one created at module scope and reused across HTTP requests) in a v2 server.
+Не используйте импорты из `@modelcontextprotocol/sdk/...`, схемы raw-shape, Zod 3 или `zod/v3`, вручную собранные экземпляры `StreamableHTTPServerTransport` или общий экземпляр `McpServer`, возвращаемый из фабрики (созданный на уровне модуля и переиспользуемый между HTTP-запросами), в сервере v2.
 
 ---
 
-## Project Setup
+## Настройка проекта
 
 ```
 {service}-mcp-server/
@@ -82,7 +82,7 @@ Do not use imports from `@modelcontextprotocol/sdk/...`, raw-shape schemas, Zod 
 └── dist/                 # Build output (entry point: dist/index.js)
 ```
 
-Name the package and server `{service}-mcp-server` (lowercase, hyphens, no version numbers), e.g. `github-mcp-server`, `jira-mcp-server`.
+Назовите пакет и сервер `{service}-mcp-server` (строчные буквы, дефисы, без номеров версий), например `github-mcp-server`, `jira-mcp-server`.
 
 ### package.json
 
@@ -118,9 +118,9 @@ Name the package and server `{service}-mcp-server` (lowercase, hyphens, no versi
 }
 ```
 
-- `bin` plus the `#!/usr/bin/env node` line at the top of `src/index.ts` let hosts launch the server with `npx -y {service}-mcp-server`
-- A stdio-only server can drop `express`, `@types/express`, and the two adapter packages
-- Keep `zod` at `^4.2.0` or later: v2 does not support Zod 3, and Zod 4.0–4.1 schemas fail to type-check in `registerTool`. If the server runs anyway (`tsx` skips type-checking), the SDK logs a fallback warning and, before 4.1.13, drops `.describe()` text from the advertised schemas
+- `bin` плюс строка `#!/usr/bin/env node` в начале `src/index.ts` позволяют хостам запускать сервер командой `npx -y {service}-mcp-server`
+- Сервер только на stdio может обойтись без `express`, `@types/express` и двух пакетов-адаптеров
+- Держите `zod` на `^4.2.0` или новее: v2 не поддерживает Zod 3, а схемы Zod 4.0–4.1 не проходят проверку типов в `registerTool`. Если сервер всё равно запускается (`tsx` пропускает проверку типов), SDK логирует предупреждение о fallback и, до 4.1.13, выкидывает текст `.describe()` из рекламируемых схем
 
 ### tsconfig.json
 
@@ -146,22 +146,22 @@ Name the package and server `{service}-mcp-server` (lowercase, hyphens, no versi
 
 ---
 
-## The Server Factory
+## Фабрика сервера
 
-Write a `createServer()` function that builds a fresh `McpServer` and registers every tool, resource, and prompt on it. You never call it yourself: the transport entry points do.
+Напишите функцию `createServer()`, которая собирает свежий `McpServer` и регистрирует на нём каждый инструмент, ресурс и промпт. Вы никогда не вызываете её сами: это делают точки входа транспорта.
 
-- `serveStdio(createServer)` calls it once for the stdio connection
-- `createMcpHandler(createServer)` calls it once **per HTTP request**, so the HTTP server keeps no state between requests and scales horizontally as-is
-- Register everything inside the factory, never on a shared instance outside it
-- Return a new `McpServer` from every call. A factory that returns one shared instance passes manual tests and the self-check script, because they send one request at a time. A request that arrives while another is being served fails with `-32603` "Internal server error", and the cause goes only to the handler's `onerror` option
-- Keep the factory cheap: create API clients, connection pools, caches, and configuration once at module scope and close over them
-- Behind `createMcpHandler`, the factory receives the request context: `createMcpHandler(({ authInfo }) => ...)` builds an instance for one authenticated caller
+- `serveStdio(createServer)` вызывает её один раз для соединения stdio
+- `createMcpHandler(createServer)` вызывает её один раз **на каждый HTTP-запрос**, поэтому HTTP-сервер не держит состояние между запросами и масштабируется горизонтально как есть
+- Регистрируйте всё внутри фабрики, никогда на общем экземпляре снаружи неё
+- Возвращайте новый `McpServer` из каждого вызова. Фабрика, которая возвращает один общий экземпляр, проходит ручные тесты и скрипт самопроверки, потому что они отправляют по одному запросу за раз. Запрос, который приходит, пока обслуживается другой, падает с `-32603` "Internal server error", а причина уходит только в опцию `onerror` обработчика
+- Держите фабрику дешёвой: создавайте API-клиенты, пулы соединений, кэши и конфигурацию один раз на уровне модуля и замыкайтесь на них
+- За `createMcpHandler` фабрика получает контекст запроса: `createMcpHandler(({ authInfo }) => ...)` собирает экземпляр для одного аутентифицированного вызывающего
 
-One file can serve both transports; the [complete example](#complete-example) picks one from the `TRANSPORT` environment variable.
+Один файл может обслуживать оба транспорта; [полный пример](#полный-пример) выбирает один из переменной окружения `TRANSPORT`.
 
-## Calling the Upstream API
+## Вызов upstream API
 
-Put the upstream API client at module scope, in one `apiRequest` helper that every tool calls. Node 20+ has `fetch` built in. The core of the [complete example](#complete-example)'s helper:
+Положите клиент upstream API на уровень модуля, в один хелпер `apiRequest`, который вызывает каждый инструмент. В Node 20+ `fetch` встроен. Ядро хелпера из [полного примера](#полный-пример):
 
 ```typescript
 const response = await fetch(url, {
@@ -172,36 +172,36 @@ const response = await fetch(url, {
 if (!response.ok) throw new ApiError(response.status);
 ```
 
-- Send whatever the API requires (API key, `User-Agent`, version header) here, in one place
-- Tool handlers pass `ctx.mcpReq.signal`, so a cancelled call also cancels its upstream request
-- Map HTTP statuses and timeouts to messages that say how to recover (`httpErrorMessage` in the complete example): "Rate limit exceeded. Wait a minute before making more requests."
-- `ApiError` takes its message from `httpErrorMessage` and keeps the HTTP status, so a caller can treat a 404 differently from a 401 or a 429
-- Tool handlers can let these errors propagate: the SDK turns anything a tool handler throws into an `isError: true` result whose text is the error's `message`
+- Отправляйте всё, что требует API (API-ключ, `User-Agent`, заголовок версии), здесь, в одном месте
+- Обработчики инструментов передают `ctx.mcpReq.signal`, поэтому отменённый вызов также отменяет свой upstream-запрос
+- Сопоставляйте HTTP-статусы и таймауты с сообщениями, которые говорят, как восстановиться (`httpErrorMessage` в полном примере): "Rate limit exceeded. Wait a minute before making more requests."
+- `ApiError` берёт сообщение из `httpErrorMessage` и сохраняет HTTP-статус, чтобы вызывающий мог отличить 404 от 401 или 429
+- Обработчики инструментов могут позволить этим ошибкам всплыть: SDK превращает всё, что бросает обработчик инструмента, в результат `isError: true`, текст которого есть `message` ошибки
 
 ---
 
-## Designing Tools
+## Дизайн инструментов
 
-### Names and Descriptions
+### Имена и описания
 
-- Use snake_case, action-oriented names with a service prefix: `slack_send_message`, `github_create_issue`, `asana_list_tasks`
-- The `description` is what the model reads to decide when and how to call the tool. Say what it does, what it returns, when to use a sibling tool instead, and give one or two example requests. JSDoc comments are not extracted
-- Give every tool a `title` (display name), `description`, `inputSchema` (if it takes arguments), and `annotations`
+- Используйте snake_case, имена, ориентированные на действие, с префиксом сервиса: `slack_send_message`, `github_create_issue`, `asana_list_tasks`
+- `description` это то, что модель читает, чтобы решить, когда и как вызвать инструмент. Скажите, что он делает, что возвращает, когда вместо него использовать соседний инструмент, и дайте один или два примера запросов. Комментарии JSDoc не извлекаются
+- Дайте каждому инструменту `title` (отображаемое имя), `description`, `inputSchema` (если он принимает аргументы) и `annotations`
 
-### Annotations
+### Аннотации
 
-Annotations are hints for clients, for example to auto-approve read-only tools or to confirm destructive ones. They never change how the SDK runs the tool.
+Аннотации это подсказки для клиентов, например чтобы автоматически одобрять инструменты только для чтения или подтверждать разрушающие. Они никогда не меняют то, как SDK запускает инструмент.
 
-| Annotation | Set to `true` when the tool... |
+| Аннотация | Ставьте `true`, когда инструмент... |
 |---|---|
-| `readOnlyHint` | does not modify anything |
-| `destructiveHint` | may delete or overwrite data |
-| `idempotentHint` | can be repeated with the same arguments with no extra effect |
-| `openWorldHint` | talks to an external system (most API tools) |
+| `readOnlyHint` | ничего не изменяет |
+| `destructiveHint` | может удалить или перезаписать данные |
+| `idempotentHint` | можно повторить с теми же аргументами без дополнительного эффекта |
+| `openWorldHint` | обращается к внешней системе (большинство инструментов API) |
 
-### Input Schemas
+### Схемы входных данных
 
-`inputSchema` is a Zod object schema: `z.object({...})`, or `z.strictObject({...})` to reject unknown arguments. From that one schema the SDK derives the JSON Schema clients see, validates arguments before your handler runs, and infers the handler's argument types (no annotation needed).
+`inputSchema` это объектная схема Zod: `z.object({...})` или `z.strictObject({...})`, чтобы отклонять неизвестные аргументы. Из этой одной схемы SDK выводит JSON Schema, которую видят клиенты, проверяет аргументы до запуска вашего обработчика и выводит типы аргументов обработчика (аннотация не нужна).
 
 ```typescript
 const SearchInput = z.strictObject({
@@ -213,28 +213,28 @@ const SearchInput = z.strictObject({
 });
 ```
 
-- `.describe()` text becomes the argument's JSON Schema `description`, the only documentation the model gets for it
-- Fields with `.default()` are optional for the caller and always present in the handler's arguments
-- Arguments that fail validation never reach the handler; the client gets an `isError: true` result such as `Input validation error: Invalid arguments for tool example_search_users: query: Too small: expected string to have >=2 characters`
-- Zod 4 replaced some v3 APIs: `z.strictObject({...})` instead of `.strict()`, `z.enum(MyTsEnum)` instead of `z.nativeEnum`, and `z.email()` / `z.url()` / `z.uuid()` instead of `z.string().email()` and similar
+- Текст `.describe()` становится `description` аргумента в JSON Schema, единственной документацией, которую модель получает для него
+- Поля с `.default()` необязательны для вызывающего и всегда присутствуют в аргументах обработчика
+- Аргументы, не прошедшие проверку, никогда не доходят до обработчика; клиент получает результат `isError: true`, например `Input validation error: Invalid arguments for tool example_search_users: query: Too small: expected string to have >=2 characters`
+- Zod 4 заменил некоторые API v3: `z.strictObject({...})` вместо `.strict()`, `z.enum(MyTsEnum)` вместо `z.nativeEnum`, и `z.email()` / `z.url()` / `z.uuid()` вместо `z.string().email()` и подобных
 
-### Output: Markdown, JSON, and structuredContent
+### Вывод: Markdown, JSON и structuredContent
 
-Let the caller choose the format with a `response_format` argument:
+Пусть вызывающий выбирает формат аргументом `response_format`:
 
-- **Markdown** (default): readable text for the model. Headers and lists, human-readable dates, display names with IDs in parentheses, no verbose metadata
-- **JSON**: complete data for programmatic use, with consistent field names
+- **Markdown** (по умолчанию): читаемый текст для модели. Заголовки и списки, читаемые человеком даты, отображаемые имена с ID в скобках, без многословных метаданных
+- **JSON**: полные данные для программного использования, с согласованными именами полей
 
-When a result includes `structuredContent`, the spec says it SHOULD also include the same data serialized as JSON in a text block. So:
+Когда результат включает `structuredContent`, спецификация говорит, что он SHOULD также включать те же данные, сериализованные как JSON, в текстовом блоке. Поэтому:
 
-- In JSON mode, return the data as `structuredContent` and its `JSON.stringify` as the text
-- In Markdown mode, return only the Markdown text
-- Declare `outputSchema` only on tools whose output is always JSON. With an `outputSchema`, every successful result must include matching `structuredContent`, or the SDK replaces it with an output validation error
-- The advertised `outputSchema` disallows extra fields, so build `structuredContent` from the schema, e.g. `UserSchema.parse(raw)`, which also validates the upstream data
+- В режиме JSON возвращайте данные как `structuredContent` и их `JSON.stringify` как текст
+- В режиме Markdown возвращайте только текст Markdown
+- Объявляйте `outputSchema` только на инструментах, чей вывод всегда JSON. С `outputSchema` каждый успешный результат должен включать соответствующий `structuredContent`, иначе SDK заменяет его ошибкой проверки вывода
+- Рекламируемый `outputSchema` запрещает лишние поля, поэтому собирайте `structuredContent` из схемы, например `UserSchema.parse(raw)`, что также проверяет upstream-данные
 
-### Pagination
+### Пагинация
 
-List and search tools take `limit` and `offset` and return where the next page starts:
+Инструменты списка и поиска принимают `limit` и `offset` и возвращают, где начинается следующая страница:
 
 ```typescript
 const nextOffset = offset + users.length;
@@ -249,11 +249,11 @@ const page = {
 };
 ```
 
-In Markdown mode, end the text with how to get more, e.g. `More results: call again with offset=20.`
+В режиме Markdown заканчивайте текст тем, как получить больше, например `More results: call again with offset=20.`
 
-### Character Limit
+### Лимит символов
 
-Cap responses with a `CHARACTER_LIMIT` (25,000 characters is a good default). Stay under it by returning **fewer items**, never by cutting text: `next_offset` then points at the first item left out, and the JSON text still matches `structuredContent`. Measure the text the tool sends, not an intermediate value: pretty-printing and the page fields count too.
+Ограничьте ответы константой `CHARACTER_LIMIT` (25 000 символов: хороший дефолт). Оставайтесь под ним, возвращая **меньше элементов**, никогда обрезая текст: тогда `next_offset` указывает на первый пропущенный элемент, и текст JSON всё ещё совпадает со `structuredContent`. Измеряйте текст, который инструмент отправляет, а не промежуточное значение: pretty-print и поля страницы тоже считаются.
 
 ```typescript
 let users = data.users;
@@ -264,20 +264,20 @@ while (users.length > 1 && result.text.length > CHARACTER_LIMIT) {
 }
 ```
 
-`render(users)` builds the page and its text in the requested format; see the [complete example](#complete-example).
+`render(users)` собирает страницу и её текст в запрошенном формате; см. [полный пример](#полный-пример).
 
-### Errors
+### Ошибки
 
-MCP has two error channels:
+У MCP два канала ошибок:
 
-- **Tool errors** are tool results with `isError: true`. The model reads them, so the text should say how to recover. A tool handler produces them by returning `isError: true`, or by throwing: the thrown error's `message` becomes the result text
-- **Protocol errors** are JSON-RPC error responses handled by the client application; the model never sees them. Resource and prompt callbacks have no `isError` channel, so they throw `ProtocolError` (see [Resources and Prompts](#resources-and-prompts))
+- **Ошибки инструмента** это результаты инструмента с `isError: true`. Модель их читает, поэтому текст должен сказать, как восстановиться. Обработчик инструмента производит их, возвращая `isError: true`, или бросая: `message` брошенной ошибки становится текстом результата
+- **Ошибки протокола** это ответы ошибок JSON-RPC, которые обрабатывает клиентское приложение; модель их никогда не видит. У callback ресурсов и промптов нет канала `isError`, поэтому они бросают `ProtocolError` (см. [Ресурсы и промпты](#ресурсы-и-промпты))
 
 ---
 
-## Complete Example
+## Полный пример
 
-One file, two tools, both transports. `example_search_users` shows pagination, the character limit, and the two output formats; `example_get_user` shows an `outputSchema`.
+Один файл, два инструмента, оба транспорта. `example_search_users` показывает пагинацию, лимит символов и два формата вывода; `example_get_user` показывает `outputSchema`.
 
 ```typescript
 #!/usr/bin/env node
@@ -490,15 +490,15 @@ if (process.env.TRANSPORT === "http") {
 
 ---
 
-## Serving
+## Обслуживание
 
-### stdio (Local Servers)
+### stdio (локальные серверы)
 
-`serveStdio(createServer)` reads requests on stdin and writes responses on stdout. Never write to stdout yourself: one `console.log` corrupts the JSON-RPC stream. Log with `console.error`.
+`serveStdio(createServer)` читает запросы на stdin и пишет ответы на stdout. Никогда не пишите в stdout сами: один `console.log` портит поток JSON-RPC. Логируйте через `console.error`.
 
-### Streamable HTTP (Remote Servers)
+### Streamable HTTP (удалённые серверы)
 
-`createMcpHandler(createServer)` returns a web-standard handler; `toNodeHandler` adapts it to Express:
+`createMcpHandler(createServer)` возвращает обработчик веб-стандарта; `toNodeHandler` адаптирует его к Express:
 
 ```typescript
 const handler = createMcpHandler(createServer);
@@ -508,14 +508,14 @@ app.all("/mcp", (req, res) => void nodeHandler(req, res, req.body));
 app.listen(3000, "127.0.0.1");
 ```
 
-- It serves clients on the 2026-07-28 protocol revision and older 2025-era clients from the same factory, with no sessions for either
-- `createMcpExpressApp()` installs `express.json()` and validates `Host` and `Origin` headers on localhost binds, which blocks DNS rebinding attacks. When binding all interfaces, name the hosts you serve: `createMcpExpressApp({ host: "0.0.0.0", allowedHosts: ["mcp.example.com"] })`
-- Hono and Fastify adapters are `@modelcontextprotocol/hono` and `@modelcontextprotocol/fastify`
-- On web-standard runtimes (Cloudflare Workers, Deno, Bun), `export default handler` is the whole mount; put Host/Origin checks in front as described in the [web-standard docs](https://ts.sdk.modelcontextprotocol.io/v2/serving/web-standard.md)
+- Он обслуживает клиентов ревизии протокола 2026-07-28 и более старых клиентов эпохи 2025 из одной фабрики, без сессий для обоих
+- `createMcpExpressApp()` устанавливает `express.json()` и проверяет заголовки `Host` и `Origin` при привязке к localhost, что блокирует атаки DNS rebinding. При привязке ко всем интерфейсам назовите хосты, которые обслуживаете: `createMcpExpressApp({ host: "0.0.0.0", allowedHosts: ["mcp.example.com"] })`
+- Адаптеры Hono и Fastify: `@modelcontextprotocol/hono` и `@modelcontextprotocol/fastify`
+- На runtime веб-стандарта (Cloudflare Workers, Deno, Bun) `export default handler` это вся монтировка; поставьте проверки Host/Origin впереди, как описано в [документации web-standard](https://ts.sdk.modelcontextprotocol.io/v2/serving/web-standard.md)
 
-### Authentication
+### Аутентификация
 
-The handler verifies no tokens. For a server exposed beyond localhost, put `requireBearerAuth` in front of the route:
+Обработчик не проверяет токены. Для сервера, открытого за пределами localhost, поставьте `requireBearerAuth` перед маршрутом:
 
 ```typescript
 import { createMcpExpressApp, requireBearerAuth, type OAuthTokenVerifier } from "@modelcontextprotocol/express";
@@ -543,17 +543,17 @@ const requireAuth = requireBearerAuth({ verifier, requiredScopes: ["mcp"], expec
 app.all("/mcp", requireAuth, (req, res) => void nodeHandler(req, res, req.body));
 ```
 
-- `expectedResource` accepts only tokens issued for this server, so a token meant for another service is refused
-- The verified `AuthInfo` reaches the factory as `createMcpHandler(({ authInfo }) => ...)` and tool handlers as `ctx.http?.authInfo` (undefined on stdio)
-- Serving OAuth discovery metadata and per-tool scopes are covered by the [oauth](https://github.com/modelcontextprotocol/typescript-sdk/tree/main/examples/oauth) and [scoped-tools](https://github.com/modelcontextprotocol/typescript-sdk/tree/main/examples/scoped-tools) examples and the [authorization docs](https://ts.sdk.modelcontextprotocol.io/v2/serving/authorization.md)
+- `expectedResource` принимает только токены, выпущенные для этого сервера, поэтому токен, предназначенный для другого сервиса, отклоняется
+- Проверенный `AuthInfo` доходит до фабрики как `createMcpHandler(({ authInfo }) => ...)` и до обработчиков инструментов как `ctx.http?.authInfo` (undefined на stdio)
+- Обслуживание метаданных обнаружения OAuth и scopes по инструментам покрыты примерами [oauth](https://github.com/modelcontextprotocol/typescript-sdk/tree/main/examples/oauth) и [scoped-tools](https://github.com/modelcontextprotocol/typescript-sdk/tree/main/examples/scoped-tools) и [документацией по авторизации](https://ts.sdk.modelcontextprotocol.io/v2/serving/authorization.md)
 
-**Transport selection:** stdio for local tools a host launches as a subprocess; Streamable HTTP for remote services and multiple clients.
+**Выбор транспорта:** stdio для локальных инструментов, которые хост запускает как подпроцесс; Streamable HTTP для удалённых сервисов и нескольких клиентов.
 
 ---
 
-## Resources and Prompts
+## Ресурсы и промпты
 
-Resources expose read-only data at a URI that the client application reads and attaches as context. Prompts are message templates a user invokes by name. Tools are for anything the model should call, including operations with side effects.
+Resources открывают данные только для чтения по URI, который клиентское приложение читает и прикладывает как контекст. Prompts это шаблоны сообщений, которые пользователь вызывает по имени. Tools нужны для всего, что модель должна вызывать, включая операции с побочными эффектами.
 
 ```typescript
 import { completable, ProtocolError, ProtocolErrorCode, ResourceNotFoundError, ResourceTemplate } from "@modelcontextprotocol/server";
@@ -610,12 +610,12 @@ server.registerPrompt(
 );
 ```
 
-- Give a template a `list` callback that returns `{ resources: [...] }` to make its instances appear in `resources/list`; `{ list: undefined }` leaves them readable but unlisted
-- If a template variable becomes a filesystem path, resolve it with `realpath` and reject anything outside your root before reading
+- Дайте шаблону callback `list`, который возвращает `{ resources: [...] }`, чтобы его экземпляры появлялись в `resources/list`; `{ list: undefined }` оставляет их читаемыми, но не перечисленными
+- Если переменная шаблона становится путём файловой системы, разрешите его через `realpath` и отклоните всё вне вашего корня до чтения
 
-## Notifications
+## Уведомления
 
-The handles returned by `registerTool`, `registerResource`, and `registerPrompt` send the matching `list_changed` notification when you change them:
+Хэндлы, которые возвращают `registerTool`, `registerResource` и `registerPrompt`, отправляют соответствующее уведомление `list_changed`, когда вы их меняете:
 
 ```typescript
 const exportTool = server.registerTool(
@@ -627,13 +627,13 @@ exportTool.disable(); // Sends notifications/tools/list_changed
 exportTool.enable(); // So do enable(), update(), and remove()
 ```
 
-Behind `createMcpHandler` each request has its own server instance, so publish changes through the handler instead: `handler.notify.toolsChanged()`, `handler.notify.resourcesChanged()`. Send notifications only when the server's capabilities actually change.
+За `createMcpHandler` у каждого запроса свой экземпляр сервера, поэтому публикуйте изменения через handler: `handler.notify.toolsChanged()`, `handler.notify.resourcesChanged()`. Отправляйте уведомления только когда возможности сервера действительно меняются.
 
 ---
 
-## Verify Your Server
+## Проверьте свой сервер
 
-Write a self-check script that starts the built server, calls its tools as a client would, and exits non-zero on any failure. Run it after every change, along with `npm run build`; adapt the tool names and assertions to your server.
+Напишите скрипт самопроверки, который запускает собранный сервер, вызывает его инструменты так, как это сделал бы клиент, и завершается с ненулевым кодом при любом сбое. Запускайте его после каждого изменения вместе с `npm run build`; адаптируйте имена инструментов и assertions под свой сервер.
 
 ```typescript
 /**
@@ -678,35 +678,35 @@ await client.close();
 console.error("Smoke test passed");
 ```
 
-- Call read-only tools with realistic arguments; check that one invalid input is rejected
-- `StdioClientTransport` gives the child process only a safe default environment (`PATH`, `HOME`, and similar), so pass API keys and other settings in `env`
-- For an HTTP server, start it (`TRANSPORT=http npm start`) and connect with `new StreamableHTTPClientTransport(new URL("http://127.0.0.1:3000/mcp"))` from `@modelcontextprotocol/client` instead
-- For manual exploration, `npx @modelcontextprotocol/inspector node dist/index.js` opens an interactive UI
-- More test patterns, including in-process tests without a subprocess: `https://ts.sdk.modelcontextprotocol.io/v2/testing.md`
+- Вызывайте инструменты только для чтения с реалистичными аргументами; проверьте, что один невалидный ввод отклоняется
+- `StdioClientTransport` даёт дочернему процессу только безопасное окружение по умолчанию (`PATH`, `HOME` и подобное), поэтому передавайте API-ключи и другие настройки в `env`
+- Для HTTP-сервера запустите его (`TRANSPORT=http npm start`) и подключитесь через `new StreamableHTTPClientTransport(new URL("http://127.0.0.1:3000/mcp"))` из `@modelcontextprotocol/client`
+- Для ручного исследования `npx @modelcontextprotocol/inspector node dist/index.js` открывает интерактивный UI
+- Больше паттернов тестирования, включая in-process тесты без подпроцесса: `https://ts.sdk.modelcontextprotocol.io/v2/testing.md`
 
 ---
 
-## More Features
+## Дополнительные возможности
 
-Each linked example is a runnable server and client pair from the SDK repository:
+Каждый связанный пример это запускаемая пара сервера и клиента из репозитория SDK:
 
-| To... | See |
+| Чтобы... | См. |
 |---|---|
-| Report progress, send log messages, and handle cancellation in long-running tools | [streaming](https://github.com/modelcontextprotocol/typescript-sdk/tree/main/examples/streaming) |
-| Ask the user for input mid-call (elicitation) | [elicitation](https://github.com/modelcontextprotocol/typescript-sdk/tree/main/examples/elicitation) |
-| Notify subscribed clients when resources change | [subscriptions](https://github.com/modelcontextprotocol/typescript-sdk/tree/main/examples/subscriptions) |
-| Add OAuth login (authorization code flow) | [oauth](https://github.com/modelcontextprotocol/typescript-sdk/tree/main/examples/oauth) |
-| Accept machine-to-machine OAuth (client credentials) | [oauth-client-credentials](https://github.com/modelcontextprotocol/typescript-sdk/tree/main/examples/oauth-client-credentials) |
-| Require different scopes for different tools | [scoped-tools](https://github.com/modelcontextprotocol/typescript-sdk/tree/main/examples/scoped-tools) |
-| Serve on Hono or another web-standard runtime | [hono](https://github.com/modelcontextprotocol/typescript-sdk/tree/main/examples/hono), [bearer-auth-web](https://github.com/modelcontextprotocol/typescript-sdk/tree/main/examples/bearer-auth-web) |
-| Run sessionful 2025-era HTTP deployments | [standalone-get](https://github.com/modelcontextprotocol/typescript-sdk/tree/main/examples/standalone-get), [sse-polling](https://github.com/modelcontextprotocol/typescript-sdk/tree/main/examples/sse-polling) |
-| See every server feature in one reference server | [todos-server](https://github.com/modelcontextprotocol/typescript-sdk/tree/main/examples/todos-server) |
+| Сообщать прогресс, отправлять лог-сообщения и обрабатывать отмену в долгоживущих инструментах | [streaming](https://github.com/modelcontextprotocol/typescript-sdk/tree/main/examples/streaming) |
+| Запрашивать ввод у пользователя посреди вызова (elicitation) | [elicitation](https://github.com/modelcontextprotocol/typescript-sdk/tree/main/examples/elicitation) |
+| Уведомлять подписанных клиентов, когда ресурсы меняются | [subscriptions](https://github.com/modelcontextprotocol/typescript-sdk/tree/main/examples/subscriptions) |
+| Добавить вход OAuth (authorization code flow) | [oauth](https://github.com/modelcontextprotocol/typescript-sdk/tree/main/examples/oauth) |
+| Принимать machine-to-machine OAuth (client credentials) | [oauth-client-credentials](https://github.com/modelcontextprotocol/typescript-sdk/tree/main/examples/oauth-client-credentials) |
+| Требовать разные scopes для разных инструментов | [scoped-tools](https://github.com/modelcontextprotocol/typescript-sdk/tree/main/examples/scoped-tools) |
+| Обслуживать на Hono или другом runtime веб-стандарта | [hono](https://github.com/modelcontextprotocol/typescript-sdk/tree/main/examples/hono), [bearer-auth-web](https://github.com/modelcontextprotocol/typescript-sdk/tree/main/examples/bearer-auth-web) |
+| Запускать sessionful HTTP-развёртывания эпохи 2025 | [standalone-get](https://github.com/modelcontextprotocol/typescript-sdk/tree/main/examples/standalone-get), [sse-polling](https://github.com/modelcontextprotocol/typescript-sdk/tree/main/examples/sse-polling) |
+| Увидеть каждую возможность сервера в одном справочном сервере | [todos-server](https://github.com/modelcontextprotocol/typescript-sdk/tree/main/examples/todos-server) |
 
 ---
 
-## Migrating a v1 Server
+## Миграция сервера v1
 
-To move an existing `@modelcontextprotocol/sdk` server to v2, run the official codemod at the package root, then fix what it marks:
+Чтобы перенести существующий сервер `@modelcontextprotocol/sdk` на v2, запустите официальный codemod в корне пакета, затем исправьте то, что он пометит:
 
 ```bash
 npx @modelcontextprotocol/codemod@latest v1-to-v2 .
@@ -714,34 +714,34 @@ grep -rn '@mcp-codemod-error' .   # Spots the codemod could not rewrite safely
 npx tsc --noEmit
 ```
 
-The codemod rewrites imports, `package.json`, registration calls, and handler context access. Check that `zod` ends up at `^4.2.0` or later, then run your formatter and tests. The full guide is at `https://ts.sdk.modelcontextprotocol.io/v2/migration/upgrade-to-v2.md`.
+Codemod переписывает импорты, `package.json`, вызовы регистрации и доступ к контексту обработчика. Проверьте, что `zod` оказался на `^4.2.0` или новее, затем запустите форматтер и тесты. Полное руководство: `https://ts.sdk.modelcontextprotocol.io/v2/migration/upgrade-to-v2.md`.
 
 ---
 
-## Quality Checklist
+## Чеклист качества
 
-### Tool Design
-- [ ] Tools enable complete workflows, not just API endpoint wrappers
-- [ ] Tool names are snake_case with a service prefix
-- [ ] Every tool has a `title`, a `description` that says when to use it, and correct `annotations`
-- [ ] Inputs are Zod object schemas with constraints and `.describe()` text; `z.strictObject` where unknown arguments should be rejected
-- [ ] List and search tools paginate with `limit` / `offset` and return `next_offset`
-- [ ] Responses stay under `CHARACTER_LIMIT` by returning fewer items
-- [ ] Results with `structuredContent` also include that data serialized as JSON text; `outputSchema` only on always-JSON tools
-- [ ] Error messages say what went wrong and how to recover
+### Дизайн инструментов
+- [ ] Инструменты обеспечивают полные рабочие процессы, а не просто обёртки эндпоинтов API
+- [ ] Имена инструментов в snake_case с префиксом сервиса
+- [ ] У каждого инструмента есть `title`, `description`, который говорит, когда его использовать, и корректные `annotations`
+- [ ] Входные данные это объектные схемы Zod с ограничениями и текстом `.describe()`; `z.strictObject` там, где неизвестные аргументы должны отклоняться
+- [ ] Инструменты списка и поиска пагинируют через `limit` / `offset` и возвращают `next_offset`
+- [ ] Ответы остаются под `CHARACTER_LIMIT` за счёт возврата меньшего числа элементов
+- [ ] Результаты со `structuredContent` также включают эти данные, сериализованные как текст JSON; `outputSchema` только на инструментах, которые всегда отдают JSON
+- [ ] Сообщения об ошибках говорят, что пошло не так и как восстановиться
 
-### Implementation
-- [ ] `createServer()` returns a new `McpServer` on every call, with everything registered inside it; shared clients live at module scope
-- [ ] Upstream requests pass `ctx.mcpReq.signal` and have a timeout
-- [ ] Strict TypeScript; no `any`; upstream data validated where it feeds `structuredContent`
-- [ ] Nothing writes to stdout in a stdio server
-- [ ] HTTP servers keep Host/Origin validation, and add bearer auth when exposed beyond localhost
+### Реализация
+- [ ] `createServer()` возвращает новый `McpServer` при каждом вызове, всё регистрируется внутри него; общие клиенты живут на уровне модуля
+- [ ] Upstream-запросы передают `ctx.mcpReq.signal` и имеют таймаут
+- [ ] Строгий TypeScript; нет `any`; upstream-данные проверяются там, где они питают `structuredContent`
+- [ ] Ничего не пишет в stdout в сервере stdio
+- [ ] HTTP-серверы сохраняют проверку Host/Origin и добавляют bearer auth при открытии за пределами localhost
 
-### Project
-- [ ] `package.json` depends on `@modelcontextprotocol/server` (not `@modelcontextprotocol/sdk`) and `zod` `^4.2.0` or later
-- [ ] No imports from `@modelcontextprotocol/sdk/...` or `zod/v3`
-- [ ] `bin` points at `dist/index.js`, and `src/index.ts` starts with `#!/usr/bin/env node`
+### Проект
+- [ ] `package.json` зависит от `@modelcontextprotocol/server` (не от `@modelcontextprotocol/sdk`) и `zod` `^4.2.0` или новее
+- [ ] Нет импортов из `@modelcontextprotocol/sdk/...` или `zod/v3`
+- [ ] `bin` указывает на `dist/index.js`, и `src/index.ts` начинается с `#!/usr/bin/env node`
 
-### Verification
-- [ ] `npm run build` completes without errors
-- [ ] The self-check script passes against the built server
+### Проверка
+- [ ] `npm run build` завершается без ошибок
+- [ ] Скрипт самопроверки проходит против собранного сервера

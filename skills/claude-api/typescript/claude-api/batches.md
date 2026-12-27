@@ -1,18 +1,18 @@
 # Message Batches API - TypeScript
 
-The Batches API (`POST /v1/messages/batches`) processes Messages API requests asynchronously at 50% of standard prices.
+Batches API (`POST /v1/messages/batches`) обрабатывает запросы Messages API асинхронно по 50% стандартных цен.
 
-## Key Facts
+## Ключевые факты
 
-- Up to 100,000 requests or 256 MB per batch
-- Most batches complete within 1 hour; maximum 24 hours
-- Results available for 29 days after creation
-- 50% cost reduction on all token usage
-- Most Messages API features supported (vision, tools, caching, etc.); a batch request can't set `stream`, `speed`, `fallbacks` or `max_tokens: 0`, or use async tools (the wait tool, or `status` on a `tool_result`)
+- До 100 000 запросов или 256 МБ на один batch
+- Большинство batch завершаются в течение 1 часа; максимум 24 часа
+- Результаты доступны 29 дней после создания
+- Снижение стоимости на 50% за всё использование токенов
+- Большинство возможностей Messages API поддерживаются (vision, tools, caching и т.д.); batch-запрос не может задать `stream`, `speed`, `fallbacks` или `max_tokens: 0`, а также использовать async-инструменты (инструмент wait или `status` на `tool_result`)
 
 ---
 
-## Create a Batch
+## Создать Batch
 
 ```typescript
 import Anthropic from "@anthropic-ai/sdk";
@@ -50,7 +50,7 @@ console.log(`Status: ${messageBatch.processing_status}`);
 
 ---
 
-## Poll for Completion
+## Опрашивать до завершения
 
 ```typescript
 let batch;
@@ -70,7 +70,7 @@ console.log(`Errored: ${batch.request_counts.errored}`);
 
 ---
 
-## Retrieve Results
+## Получить результаты
 
 ```typescript
 for await (const result of await client.messages.batches.results(
@@ -105,7 +105,7 @@ for await (const result of await client.messages.batches.results(
 
 ---
 
-## Cancel a Batch
+## Отменить Batch
 
 ```typescript
 const cancelled = await client.messages.batches.cancel(messageBatch.id);

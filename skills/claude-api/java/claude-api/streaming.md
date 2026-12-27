@@ -2,7 +2,7 @@
 
 ## Streaming
 
-`MessageAccumulator` builds the final message (content, tool calls, stop reason and usage) from the events, so don't join the deltas yourself. With `client.beta().messages()`, use `BetaMessageAccumulator`.
+`MessageAccumulator` собирает итоговое сообщение (содержимое, вызовы инструментов, stop reason и usage) из событий, поэтому не склеивайте дельты сами. С `client.beta().messages()` используйте `BetaMessageAccumulator`.
 
 ```java
 import com.anthropic.core.http.StreamResponse;
@@ -27,9 +27,8 @@ try (StreamResponse<RawMessageStreamEvent> streamResponse = client.messages().cr
 Message message = accumulator.message(); // throws unless the stream was read to its end
 ```
 
-- Tool input that is cut off or isn't valid JSON comes back as `{}`, so check `stopReason()` and the input before running a tool.
-- For structured output, `accumulator.message(BookList.class)` gives the typed message.
-- The tool runner streams too: `toolRunner.streaming()` yields one `StreamResponse` per turn and still runs the tools. It skips a call that `max_tokens` cut off but runs one with invalid JSON, so check the input inside the tool.
+- Вход инструмента, который обрезан или не является валидным JSON, возвращается как `{}`, поэтому проверяйте `stopReason()` и вход до запуска инструмента.
+- Для structured output `accumulator.message(BookList.class)` даёт типизированное сообщение.
+- Tool runner тоже стримит: `toolRunner.streaming()` выдаёт один `StreamResponse` за ход и всё равно запускает инструменты. Он пропускает вызов, который обрезал `max_tokens`, но запускает вызов с невалидным JSON, поэтому проверяйте вход внутри инструмента.
 
 ---
-

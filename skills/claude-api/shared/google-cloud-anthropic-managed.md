@@ -1,75 +1,75 @@
 # Claude Models on Google Cloud (Anthropic managed)
 
-**Anthropic-operated** Claude API, reached through a Google Cloud project - Google credentials, Google Cloud IAM access control, and Google Cloud Marketplace billing. Request bodies, streaming, responses, and the `anthropic-version` / `anthropic-beta` headers are the Claude API's. The URL is not: see Required configuration. Model IDs are the Claude API's too (`claude-opus-5-6`, `claude-sonnet-5-6`) - **no prefix and no `@` date separator**. For per-feature availability, see `shared/platform-availability.md`.
+Claude API **под управлением Anthropic**, доступный через проект Google Cloud: учётные данные Google, контроль доступа Google Cloud IAM и биллинг Google Cloud Marketplace. Тела запросов, стриминг, ответы и заголовки `anthropic-version` / `anthropic-beta` такие же, как у Claude API. URL другой: см. Required configuration. Model ID тоже как у Claude API (`claude-opus-5-6`, `claude-sonnet-5-6`): **без префикса и без разделителя даты `@`**. Доступность по возможностям: см. `shared/platform-availability.md`.
 
-> **Not the same as Google Vertex AI.** Google operates Vertex AI, and the docs now call Claude there "Claude Models on Google Cloud (Google managed)", part of Google Cloud's Agent Platform. It has its own endpoints, request format, and feature set, and its client is `AnthropicVertex`.
+> **Это не то же самое, что Google Vertex AI.** Vertex AI управляет Google, и документация теперь называет Claude там "Claude Models on Google Cloud (Google managed)", частью Agent Platform Google Cloud. У него свои endpoints, формат запросов и набор возможностей, и клиент это `AnthropicVertex`.
 
 ---
 
-## Which one is the user on?
+## На какой платформе пользователь?
 
-| What to check | This platform | Vertex AI |
+| Что проверить | Эта платформа | Vertex AI |
 |---|---|---|
-| SDK client in the code | Name contains `GoogleCloud` (`googlecloud` in Go) | Name contains `Vertex` (`vertex` in Go) |
-| Host in request URLs | `claude.googleapis.com` | A host containing `aiplatform`, such as `aiplatform.googleapis.com` |
-| IAM roles | `roles/claude.admin`, `roles/claude.user`, `roles/claude.viewer` | Google's own roles for Vertex AI |
+| SDK-клиент в коде | Имя содержит `GoogleCloud` (`googlecloud` в Go) | Имя содержит `Vertex` (`vertex` в Go) |
+| Хост в URL запросов | `claude.googleapis.com` | Хост, содержащий `aiplatform`, например `aiplatform.googleapis.com` |
+| Роли IAM | `roles/claude.admin`, `roles/claude.user`, `roles/claude.viewer` | Собственные роли Google для Vertex AI |
 
-"Claude Models on Google Cloud" without the parenthetical covers both offerings. If that or plain "Google Cloud" is all the user says and none of these settles it, ask which one they use.
+"Claude Models on Google Cloud" без скобок покрывает оба предложения. Если это или просто "Google Cloud" всё, что говорит пользователь, и ничего из этого не решает, спросите, чем они пользуются.
 
 ---
 
-## Client & install
+## Клиент и установка
 
-First-time setup (a Marketplace subscription, two services to enable, and an Anthropic organization) is on the docs page in `shared/live-sources.md`. Use the latest release of each SDK. The newest major versions send API version `2026-10-21`, which rejects some requests older code sends: see `shared/api-version-migration.md`. These clients are in beta.
+Первичная настройка (подписка Marketplace, два сервиса, которые нужно включить, и организация Anthropic) на странице документации в `shared/live-sources.md`. Используйте последний релиз каждого SDK. Новейшие major-версии отправляют версию API `2026-10-21`, которая отвергает некоторые запросы, которые шлёт более старый код: см. `shared/api-version-migration.md`. Эти клиенты в beta.
 
-| Language | Install | Client |
+| Язык | Установка | Клиент |
 |---|---|---|
 | Python | `pip install -U "anthropic[google_cloud]"` | `from anthropic import AnthropicGoogleCloud` -> `AnthropicGoogleCloud()` |
 | TypeScript | `npm install @anthropic-ai/google-cloud-sdk` | `import { AnthropicGoogleCloud } from "@anthropic-ai/google-cloud-sdk"` -> `new AnthropicGoogleCloud()` |
-| Go | `go get github.com/anthropics/anthropic-sdk-go/v2`; in a project still on the bare module path, `go get github.com/anthropics/anthropic-sdk-go` (v1.83.0 or later). Use one path for every import: mixing them doesn't compile | `import "github.com/anthropics/anthropic-sdk-go/v2/googlecloud"` (on the bare path, `import "github.com/anthropics/anthropic-sdk-go/googlecloud"`) -> `googlecloud.NewClient(ctx, googlecloud.ClientConfig{})` (returns `*googlecloud.Client` and an error) |
+| Go | `go get github.com/anthropics/anthropic-sdk-go/v2`; в проекте, который ещё на голом пути модуля, `go get github.com/anthropics/anthropic-sdk-go` (v1.83.0 или позже). Используйте один путь для каждого импорта: смешение не компилируется | `import "github.com/anthropics/anthropic-sdk-go/v2/googlecloud"` (на голом пути, `import "github.com/anthropics/anthropic-sdk-go/googlecloud"`) -> `googlecloud.NewClient(ctx, googlecloud.ClientConfig{})` (возвращает `*googlecloud.Client` и ошибку) |
 | C# | `dotnet add package Anthropic.GoogleCloud` | `using Anthropic.GoogleCloud;` -> `new AnthropicGoogleCloudClient()` |
-| Java | `com.anthropic:anthropic-java` plus `com.anthropic:anthropic-java-google-cloud`, both at the same latest version | `AnthropicOkHttpClient.builder().backend(GoogleCloudBackend.fromEnv()).build()` (from `com.anthropic.googlecloud.backends`) |
+| Java | `com.anthropic:anthropic-java` плюс `com.anthropic:anthropic-java-google-cloud`, оба на одной последней версии | `AnthropicOkHttpClient.builder().backend(GoogleCloudBackend.fromEnv()).build()` (из `com.anthropic.googlecloud.backends`) |
 | PHP | `composer require anthropic-ai/sdk google/auth` | `use Anthropic\GoogleCloud\Client;` -> `new Client()` |
 | Ruby | `gem install anthropic googleauth` | `Anthropic::GoogleCloudClient.new` |
 | Rust | `cargo add anthropic --features google-cloud` | `anthropic::platforms::google_cloud::Client::from_env()?` |
-| `ant` CLI | See `ant` CLI below | No client to construct |
+| CLI `ant` | См. CLI `ant` ниже | Клиент конструировать не нужно |
 
-After construction, call the client as you would `Anthropic()` - `client.messages.create(...)`, `client.beta.sessions.*`, etc. Feature limits are in `shared/platform-availability.md`.
+После конструирования вызывайте клиент так же, как `Anthropic()`: `client.messages.create(...)`, `client.beta.sessions.*` и т.д. Ограничения возможностей в `shared/platform-availability.md`.
 
 ---
 
-## Required configuration
+## Обязательная конфигурация
 
-| Value | Env var | Notes |
+| Значение | Переменная окружения | Примечания |
 |---|---|---|
-| Project ID | `ANTHROPIC_GOOGLE_CLOUD_PROJECT`, then `GOOGLE_CLOUD_PROJECT` | If neither is set, the project that Application Default Credentials reports, when the credential type carries one. |
-| Workspace ID | `ANTHROPIC_GOOGLE_CLOUD_WORKSPACE_ID` | Required unless you set the base URL (`ANTHROPIC_GOOGLE_CLOUD_BASE_URL`): without either, the client raises an error. Organization-level routes (paths starting `/v1/organizations/`) and user profile routes (`/v1/user_profiles`) don't need it. Starts with `wrkspc_`. In the Claude Console, under Settings > Workspaces; a developer without Console access must ask someone who has it. |
-| Location | `ANTHROPIC_GOOGLE_CLOUD_LOCATION` | Defaults to `global`. Leave it there. |
+| Project ID | `ANTHROPIC_GOOGLE_CLOUD_PROJECT`, затем `GOOGLE_CLOUD_PROJECT` | Если ни одна не задана, проект, который сообщает Application Default Credentials, когда тип учётных данных его несёт. |
+| Workspace ID | `ANTHROPIC_GOOGLE_CLOUD_WORKSPACE_ID` | Обязателен, если вы не задали base URL (`ANTHROPIC_GOOGLE_CLOUD_BASE_URL`): без любого из них клиент поднимает ошибку. Маршруты уровня организации (пути, начинающиеся с `/v1/organizations/`) и маршруты user profile (`/v1/user_profiles`) его не требуют. Начинается с `wrkspc_`. В Claude Console, в Settings > Workspaces; разработчик без доступа к Console должен спросить того, у кого он есть. |
+| Location | `ANTHROPIC_GOOGLE_CLOUD_LOCATION` | По умолчанию `global`. Оставьте так. |
 
-A value passed to the constructor wins over the environment: `project` and `workspace_id` in Python and Ruby, `project` and `workspaceId` in TypeScript and PHP, `Project` and `WorkspaceID` in Go, `.project()` and `.workspaceId()` on `GoogleCloudBackend.builder().fromEnv()` in Java, `Project` and `WorkspaceId` on `GoogleCloudClientOptions` in C#, `.project()` and `.workspace_id()` on `google_cloud::ClientBuilder::from_env()` in Rust.
+Значение, переданное конструктору, побеждает окружение: `project` и `workspace_id` в Python и Ruby, `project` и `workspaceId` в TypeScript и PHP, `Project` и `WorkspaceID` в Go, `.project()` и `.workspaceId()` на `GoogleCloudBackend.builder().fromEnv()` в Java, `Project` и `WorkspaceId` на `GoogleCloudClientOptions` в C#, `.project()` и `.workspace_id()` на `google_cloud::ClientBuilder::from_env()` в Rust.
 
-**Never write the endpoint by hand in SDK code** - the client builds it from these values. For raw HTTP, take the URL from the docs page in `shared/live-sources.md`, send `Authorization: Bearer <Google access token>`, and send neither `x-api-key` nor `anthropic-workspace-id` (the workspace ID is in the URL).
+**Никогда не пишите endpoint вручную в коде SDK**: клиент собирает его из этих значений. Для сырого HTTP возьмите URL со страницы документации в `shared/live-sources.md`, отправьте `Authorization: Bearer <Google access token>` и не отправляйте ни `x-api-key`, ни `anthropic-workspace-id` (workspace ID в URL).
 
-## `ant` CLI
+## CLI `ant`
 
-Use the latest `ant` (1.43.0 or later, and for `ant apply` the version in `shared/anthropic-cli.md`): versions before 1.39.0 ignore these settings and may send requests to the Claude API. Set the project and workspace ID as above, or pass `--google-cloud-project` and `--google-cloud-workspace-id`, and sign in with `gcloud auth application-default login`; `ant auth login` doesn't apply. Setting the project, workspace ID or location, by variable or flag, makes `ant` use this platform; `GOOGLE_CLOUD_PROJECT` alone doesn't.
+Используйте последний `ant` (1.43.0 или позже, и для `ant apply` версию из `shared/anthropic-cli.md`): версии до 1.39.0 игнорируют эти настройки и могут отправлять запросы на Claude API. Задайте project и workspace ID как выше, или передайте `--google-cloud-project` и `--google-cloud-workspace-id`, и войдите через `gcloud auth application-default login`; `ant auth login` не применяется. Задание project, workspace ID или location, переменной или флагом, заставляет `ant` использовать эту платформу; один `GOOGLE_CLOUD_PROJECT` нет.
 
-Unset `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, `ANTHROPIC_PROFILE` and Anthropic's Workload Identity Federation env vars (`ANTHROPIC_FEDERATION_RULE_ID`, `ANTHROPIC_ORGANIZATION_ID`, `ANTHROPIC_SERVICE_ACCOUNT_ID`, `ANTHROPIC_IDENTITY_TOKEN`, `ANTHROPIC_IDENTITY_TOKEN_FILE`) and leave out `--profile`, `--api-key-stdin` and `--auth-token-stdin`, since each outranks these settings. Also unset `ANTHROPIC_WORKSPACE_ID` and leave out `--workspace-id`, which send a header this platform refuses. Then confirm with `ant auth status` that `Google Cloud` is the active credential. `--base-url` and `ANTHROPIC_BASE_URL` aren't used (`--google-cloud-base-url` or `ANTHROPIC_GOOGLE_CLOUD_BASE_URL` overrides the URL and receives the Google token, so unset a leftover one), and `ant beta:worker` isn't supported.
+Снимите `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, `ANTHROPIC_PROFILE` и переменные Workload Identity Federation Anthropic (`ANTHROPIC_FEDERATION_RULE_ID`, `ANTHROPIC_ORGANIZATION_ID`, `ANTHROPIC_SERVICE_ACCOUNT_ID`, `ANTHROPIC_IDENTITY_TOKEN`, `ANTHROPIC_IDENTITY_TOKEN_FILE`) и не указывайте `--profile`, `--api-key-stdin` и `--auth-token-stdin`, поскольку каждый из них старше этих настроек. Также снимите `ANTHROPIC_WORKSPACE_ID` и не указывайте `--workspace-id`, которые отправляют заголовок, который эта платформа отвергает. Затем подтвердите через `ant auth status`, что активные учётные данные это `Google Cloud`. `--base-url` и `ANTHROPIC_BASE_URL` не используются (`--google-cloud-base-url` или `ANTHROPIC_GOOGLE_CLOUD_BASE_URL` переопределяет URL и получает токен Google, поэтому снимите оставшийся), и `ant beta:worker` не поддерживается.
 
-## Authentication
+## Аутентификация
 
-The SDK clients get a Google access token from Application Default Credentials: `gcloud auth application-default login` for local development, the attached service account on Google Cloud, or `GOOGLE_APPLICATION_CREDENTIALS` for a key file. Google's Workload Identity Federation and service account impersonation also work through Application Default Credentials. The identity making calls needs `roles/claude.user` on the project.
+Клиенты SDK получают access token Google из Application Default Credentials: `gcloud auth application-default login` для локальной разработки, прикреплённый service account на Google Cloud, или `GOOGLE_APPLICATION_CREDENTIALS` для файла ключа. Workload Identity Federation Google и impersonation service account тоже работают через Application Default Credentials. Идентичность, которая делает вызовы, нуждается в `roles/claude.user` на проекте.
 
-**There are no API keys here.** The SDK clients ignore `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, and `ANTHROPIC_BASE_URL`, and the Claude Console can't create keys for this organization.
+**Здесь нет API keys.** Клиенты SDK игнорируют `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN` и `ANTHROPIC_BASE_URL`, и Claude Console не может создать ключи для этой организации.
 
 ---
 
-## What to tell users
+## Что сказать пользователям
 
-- Treat it as the Claude API: sections of this skill about the Claude API apply, except where this file or `shared/platform-availability.md` says otherwise. Do **not** apply Vertex AI's feature limits or use `AnthropicVertex`.
-- Setup creates a new Anthropic organization, separate from any the company already has. Workspaces and Console settings don't carry over, and files, skills, batches, and Managed Agents resources stay in the old organization. A Zero Data Retention arrangement doesn't carry over either, and a beta limited to selected organizations needs the same access on the new one.
-- Managed Agents works here through the client above. Access is checked when a session or deployment is created, not while it runs, so revoking an identity's access stops neither. To stop a running session, send it a `user.interrupt` event by itself; once it's `idle`, you can archive or delete it. To stop a deployment, pause or archive it: it doesn't re-check its creator's access on each scheduled run. MCP tunnels aren't available. For self-hosted workers, which you write yourself here, see `shared/managed-agents-self-hosted-sandboxes.md` -> What changes vs `cloud`; that file's steps for environment keys and the pre-built workers don't apply here.
-- Most of the Admin API is not offered here (`shared/admin-api.md` -> Platform Restrictions). Of the predefined roles, only `roles/claude.admin` can open the Claude Console, which is reached from the Google Cloud console. When a task can be done either in the Console or through the API or `ant`, use the API or `ant`.
-- This skill has no per-token prices for this platform, and whether the first-party prices in SKILL.md apply is unknown. US-only inference (`inference_geo: "us"`) has the same 1.1x multiplier as on the Claude API.
-- A **403** can come from Google: check that `claude.googleapis.com` is enabled on the project and that the caller has `roles/claude.user` or `roles/claude.admin` (organization-level routes need `roles/claude.admin`). If both are fine, see `shared/error-codes.md` -> 403 Forbidden. A 404 `not_found_error` for a model means the organization doesn't have access to it, so use another model.
-- Moving from Vertex AI: do the first-time setup and grant `roles/claude.user`, then replace the client, set the project and workspace ID, and replace the `@` before the date in older model IDs with a hyphen. Vertex AI's regional and multi-region endpoints have no match here (the location stays `global`), so check data-location needs first. For US-only inference, set `inference_geo: "us"` on each request.
+- Считайте это Claude API: разделы этого skill про Claude API применяются, кроме случаев, где этот файл или `shared/platform-availability.md` говорит иное. **Не** применяйте ограничения возможностей Vertex AI и не используйте `AnthropicVertex`.
+- Настройка создаёт новую организацию Anthropic, отдельную от любой, которая уже есть у компании. Workspaces и настройки Console не переносятся, а files, skills, batches и ресурсы Managed Agents остаются в старой организации. Соглашение Zero Data Retention тоже не переносится, и beta, ограниченная выбранными организациями, нуждается в том же доступе на новой.
+- Managed Agents здесь работает через клиент выше. Доступ проверяется при создании сессии или deployment, а не пока они выполняются, поэтому отзыв доступа идентичности ни то, ни другое не останавливает. Чтобы остановить работающую сессию, отправьте ей событие `user.interrupt` само по себе; когда она `idle`, её можно архивировать или удалить. Чтобы остановить deployment, поставьте на паузу или архивируйте: он не перепроверяет доступ создателя на каждом запланированном запуске. MCP tunnels недоступны. Для self-hosted workers, которых вы пишете сами здесь, см. `shared/managed-agents-self-hosted-sandboxes.md` -> What changes vs `cloud`; шаги этого файла для ключей environment и готовых workers здесь не применяются.
+- Большая часть Admin API здесь не предлагается (`shared/admin-api.md` -> Platform Restrictions). Из предопределённых ролей только `roles/claude.admin` может открыть Claude Console, которую достигают из консоли Google Cloud. Когда задачу можно сделать либо в Console, либо через API или `ant`, используйте API или `ant`.
+- У этого skill нет цен за токен для этой платформы, и применяются ли first-party цены из SKILL.md, неизвестно. US-only inference (`inference_geo: "us"`) имеет тот же множитель 1.1x, что и на Claude API.
+- **403** может прийти от Google: проверьте, что `claude.googleapis.com` включён на проекте и что вызывающий имеет `roles/claude.user` или `roles/claude.admin` (маршруты уровня организации требуют `roles/claude.admin`). Если оба в порядке, см. `shared/error-codes.md` -> 403 Forbidden. 404 `not_found_error` для модели значит, что у организации нет к ней доступа, поэтому используйте другую модель.
+- Переход с Vertex AI: сделайте первичную настройку и выдайте `roles/claude.user`, затем замените клиент, задайте project и workspace ID и замените `@` перед датой в более старых model ID на дефис. У региональных и multi-region endpoints Vertex AI здесь нет соответствия (location остаётся `global`), поэтому сначала проверьте требования к расположению данных. Для US-only inference задайте `inference_geo: "us"` на каждом запросе.

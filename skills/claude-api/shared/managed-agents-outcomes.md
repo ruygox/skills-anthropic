@@ -1,18 +1,18 @@
-# Managed Agents - Outcomes
+# Managed Agents: outcomes
 
-An **outcome** elevates a session from *conversation* to *work*: you state what "done" looks like, and the harness runs an iterate -> grade -> revise loop until the artifact meets the rubric, hits `max_iterations`, or is interrupted. A separate **grader** (independent context window) scores each iteration against your rubric and feeds per-criterion gaps back to the agent.
+**Outcome** поднимает сессию с *разговора* на *работу*: вы формулируете, как выглядит «готово», и harness запускает цикл iterate -> grade -> revise, пока артефакт не соответствует рубрике, не достигнут `max_iterations` или работа не прервана. Отдельный **grader** (независимое окно контекста) оценивает каждую итерацию против вашей рубрики и возвращает пробелы по критериям агенту.
 
-The SDK sets the `managed-agents-2026-04-01` beta header automatically on all `client.beta.sessions.*` calls; no additional header is required for outcomes.
+SDK автоматически ставит beta-заголовок `managed-agents-2026-04-01` на все вызовы `client.beta.sessions.*`; для outcomes дополнительный заголовок не нужен.
 
-**Codegen default:** when generating Managed Agents client code for a session whose job is one deliverable (an artifact, a report, a PR, a dataset), kick the session off with `user.define_outcome` rather than `user.message` - draft a starter rubric from the task description and mark it for the user to tune. Use plain `user.message` for conversational sessions and for agents that answer a stream of questions or requests (Q&A, support, a solver): no outcome per answer and no checker agents or client re-check loop either, however much accuracy matters (for accuracy, and for the deterministic checks that are fine, see the "Not for one question at a time" paragraph near the top of `shared/managed-agents-multiagent.md`). A request that becomes its own deliverable (a PR per issue) still gets an outcome in its session; a reply or a short answer does not. A session or scheduled run whose work is changing records in outside systems (filing, escalating or closing tickets) also kicks off with `user.message`; one that produces an artifact such as a report, a dataset or a PR keeps an outcome, even if it then emails or posts that artifact. If it does both, the artifact decides.
+**Умолчание codegen:** при генерации клиентского кода Managed Agents для сессии, чья работа это один deliverable (артефакт, отчёт, PR, датасет), запускайте сессию через `user.define_outcome`, а не `user.message`: набросайте стартовую рубрику из описания задачи и пометьте её для настройки пользователем. Используйте обычный `user.message` для разговорных сессий и для агентов, которые отвечают на поток вопросов или запросов (Q&A, поддержка, solver): нет outcome на каждый ответ, и нет checker-агентов или цикла повторной проверки на клиенте, как бы ни важна была точность (для точности и для детерминированных проверок, которые уместны, см. абзац «Not for one question at a time» близко к началу `shared/managed-agents-multiagent.md`). Запрос, который становится своим deliverable (PR на issue), всё ещё получает outcome в своей сессии; ответ или короткий ответ не получает. Сессия или scheduled-прогон, чья работа это изменение записей во внешних системах (создание, эскалация или закрытие тикетов), тоже запускается через `user.message`; тот, кто производит артефакт вроде отчёта, датасета или PR, сохраняет outcome, даже если затем отправляет этот артефакт письмом или публикацией. Если делает и то и другое, решает артефакт.
 
 ---
 
-## The `user.define_outcome` event
+## Событие `user.define_outcome`
 
-Outcomes are not a field on `sessions.create()`. You create a normal session, then send a `user.define_outcome` event. The agent starts working on receipt - **do not also send a `user.message`** to kick it off. (One exception: an outcome worded generally, such as "fixes the reported bug", needs the bug report itself. Send the `user.message` first and the outcome second, in one `initial_events` array.)
+Outcomes не поле на `sessions.create()`. Вы создаёте обычную сессию, затем отправляете событие `user.define_outcome`. Агент начинает работу по получении: **не отправляйте также `user.message`**, чтобы его запустить. (Одно исключение: outcome, сформулированный обобщённо, например «fixes the reported bug», нуждается в самом bug report. Отправьте `user.message` первым и outcome вторым, в одном массиве `initial_events`.)
 
-You can collapse both calls into one by passing a single `user.define_outcome` in the session's `initial_events` array - same event, same rules, one round trip (see `shared/managed-agents-core.md` -> Seeding a session with `initial_events`). More than one `user.define_outcome` in that array, or one without a `rubric`, rejects the whole create with a 400.
+Можно свернуть оба вызова в один, передав один `user.define_outcome` в массиве `initial_events` сессии: то же событие, те же правила, один round trip (см. `shared/managed-agents-core.md` -> Seeding a session with `initial_events`). Больше одного `user.define_outcome` в этом массиве, или один без `rubric`, отвергает весь create с 400.
 
 ```python
 session = client.beta.sessions.create(
@@ -36,38 +36,38 @@ client.beta.sessions.events.send(
 )
 ```
 
-| Field | Type | Notes |
+| Поле | Тип | Заметки |
 |---|---|---|
 | `type` | `"user.define_outcome"` | |
-| `description` | string | The task. This is what the agent works toward - no separate `user.message` needed. |
-| `rubric` | `{type: "text", content}` \| `{type: "file", file_id}` | **Required.** Markdown with explicit, independently gradeable criteria. Upload once via `client.files.upload(...)` to reuse across sessions. |
-| `max_iterations` | int | Optional. Default **3**, max **20**. |
+| `description` | string | Задача. К этому агент работает: отдельный `user.message` не нужен. |
+| `rubric` | `{type: "text", content}` \| `{type: "file", file_id}` | **Required.** Markdown с явными, независимо оцениваемыми критериями. Загрузите один раз через `client.files.upload(...)`, чтобы переиспользовать между сессиями. |
+| `max_iterations` | int | Необязательно. По умолчанию **3**, макс. **20**. |
 
-The event is echoed back on the stream with a server-assigned `outcome_id` and `processed_at`.
+Событие эхом возвращается на потоке с назначенным сервером `outcome_id` и `processed_at`.
 
-> **Writing rubrics.** Use explicit, gradeable criteria ("CSV has a numeric `price` column"), not vibes ("data looks good") - the grader scores each criterion independently, so vague criteria produce noisy loops. If you don't have a rubric, have Claude analyze a known-good artifact and turn that analysis into one. When generating code for a user who supplied no rubric, draft one yourself from their task description - 5-10 concrete criteria covering the artifact's format, required content, and quality floor - and comment it as a starter rubric to tune; never omit the outcome because the rubric wasn't handed to you.
+> **Написание рубрик.** Используйте явные, оцениваемые критерии («CSV has a numeric `price` column»), не ощущения («data looks good»): grader оценивает каждый критерий независимо, поэтому расплывчатые критерии дают шумные циклы. Если рубрики нет, пусть Claude проанализирует известный хороший артефакт и превратит этот анализ в рубрику. При генерации кода для пользователя, который не дал рубрику, набросайте её сами из описания задачи: 5-10 конкретных критериев, покрывающих формат артефакта, требуемое содержимое и нижнюю планку качества, и прокомментируйте её как стартовую рубрику для настройки; никогда не опускайте outcome, потому что рубрику вам не передали.
 
 ---
 
-## Outcome-specific events
+## События, специфичные для outcome
 
-These appear on the standard event stream (`sessions.events.stream` / `.list`) alongside the usual `agent.*` / `session.*` events.
+Они появляются на стандартном потоке событий (`sessions.events.stream` / `.list`) рядом с обычными событиями `agent.*` / `session.*`.
 
-| Event | Payload highlights | Meaning |
+| Событие | Ключевое в payload | Смысл |
 |---|---|---|
-| `span.outcome_evaluation_start` | `outcome_id`, `iteration` (0-indexed) | Grader began scoring iteration *N*. |
-| `span.outcome_evaluation_ongoing` | `outcome_id` | Heartbeat while the grader runs. Grader reasoning is opaque - you see *that* it's working, not *what* it's thinking. |
-| `span.outcome_evaluation_end` | `outcome_evaluation_start_id`, `outcome_id`, `iteration`, `result`, `explanation`, `usage` | Grader finished one iteration. `result` drives what happens next (table below). |
+| `span.outcome_evaluation_start` | `outcome_id`, `iteration` (0-indexed) | Grader начал оценивать итерацию *N*. |
+| `span.outcome_evaluation_ongoing` | `outcome_id` | Heartbeat, пока grader работает. Рассуждение grader непрозрачно: вы видите, *что* он работает, не *о чём* думает. |
+| `span.outcome_evaluation_end` | `outcome_evaluation_start_id`, `outcome_id`, `iteration`, `result`, `explanation`, `usage` | Grader закончил одну итерацию. `result` определяет, что дальше (таблица ниже). |
 
 ### `span.outcome_evaluation_end.result`
 
-| `result` | Next |
+| `result` | Дальше |
 |---|---|
-| `satisfied` | Session -> `idle`. Terminal for this outcome. |
-| `needs_revision` | Agent starts another iteration. |
-| `max_iterations_reached` | No further grader cycles. Agent may run one final revision, then session -> `idle`. |
-| `failed` | Session -> `idle`. Rubric fundamentally doesn't match the task (e.g. description and rubric contradict). |
-| `interrupted` | Emitted whenever a `user.interrupt` arrives while an outcome is active - **even if evaluation hadn't started**. In that case `outcome_evaluation_start_id` is an empty string rather than an event ID, so don't use it as a lookup key without checking. (Except an interrupt sent while paused at the session budget, which is accepted and ignored - see `shared/managed-agents-events.md` § Reaching a session budget.) |
+| `satisfied` | Сессия -> `idle`. Терминальный для этого outcome. |
+| `needs_revision` | Агент начинает другую итерацию. |
+| `max_iterations_reached` | Больше циклов grader нет. Агент может выполнить одну финальную правку, затем сессия -> `idle`. |
+| `failed` | Сессия -> `idle`. Рубрика фундаментально не соответствует задаче (например description и rubric противоречат). |
+| `interrupted` | Выпускается всякий раз, когда приходит `user.interrupt`, пока outcome активен, **даже если оценка ещё не началась**. В этом случае `outcome_evaluation_start_id` это пустая строка, а не event ID, поэтому не используйте его как ключ поиска без проверки. (Кроме interrupt, отправленного пока сессия на паузе на бюджете, который принимается и игнорируется: см. `shared/managed-agents-events.md` § Reaching a session budget.) |
 
 ```json
 {
@@ -85,9 +85,9 @@ These appear on the standard event stream (`sessions.events.stream` / `.list`) a
 
 ---
 
-## Checking status & retrieving deliverables
+## Проверка статуса и получение deliverables
 
-**Status** - either watch the stream for `span.outcome_evaluation_end`, or poll the session and read `outcome_evaluations`:
+**Статус**: либо смотрите поток на `span.outcome_evaluation_end`, либо опрашивайте сессию и читайте `outcome_evaluations`:
 
 ```python
 session = client.beta.sessions.retrieve(session.id)
@@ -95,17 +95,17 @@ for ev in session.outcome_evaluations:
     print(f"{ev.outcome_id}: {ev.result}")  # outc_01a...: satisfied
 ```
 
-**Deliverables** - the agent writes to `/mnt/session/outputs/` (not on self-hosted sandboxes, which have no such directory). Once idle, fetch via the Files API with `scope_id=session.id`. This is the same session-outputs mechanism documented in `shared/managed-agents-environments.md` -> Session outputs (including the `managed-agents-2026-04-01` header that `files.list` needs for `scope_id`).
+**Deliverables**: агент пишет в `/mnt/session/outputs/` (не на self-hosted sandboxes, у которых нет такого каталога). Когда idle, получите через Files API с `scope_id=session.id`. Это тот же механизм session-outputs, задокументированный в `shared/managed-agents-environments.md` -> Session outputs (включая заголовок `managed-agents-2026-04-01`, который нужен `files.list` для `scope_id`).
 
 ---
 
-## Interaction rules & pitfalls
+## Правила взаимодействия и подводные камни
 
-- **One outcome at a time.** Chain by sending the next `user.define_outcome` only after the previous one's terminal `span.outcome_evaluation_end` (`satisfied` / `max_iterations_reached` / `failed` / `interrupted`). The session retains history across chained outcomes.
-- **Steering is allowed but optional.** You *may* send `user.message` events mid-outcome to nudge direction, but the agent already knows to keep working until terminal - don't send "keep going" prompts. (Exceptions: a session waiting on you (`stop_reason: requires_action`) or paused at its budget (`budget_reached`) accepts only settle events - a steering `user.message`, or a chained `user.define_outcome`, is a 400 there; with async tools (`shared/managed-agents-async-tools.md`), the steering `user.message` is usually accepted at `requires_action`. See `shared/managed-agents-events.md` § Reaching a session budget.)
-- **`user.interrupt` pauses the current outcome** - it marks `result: "interrupted"` and leaves the session `idle`, ready for a new outcome or conversational turn. (Exception: sent while paused at the session budget, the interrupt is accepted and ignored and the outcome stays active - see `shared/managed-agents-events.md` § Reaching a session budget.)
-- **After terminal, the session is reusable** - continue conversationally or define a new outcome.
-- **Outcome != session-create field.** Don't put `outcome`, `rubric`, or `description` on `sessions.create()` - outcomes are always sent as a `user.define_outcome` event.
-- **Idle-break gate is unchanged.** In your drain loop, keep using `event.type === 'session.status_idle' && event.stop_reason?.type !== 'requires_action'` - do **not** gate on `span.outcome_evaluation_end` alone (on `needs_revision` the session keeps running). See `shared/managed-agents-client-patterns.md` Pattern 5.
+- **Один outcome за раз.** Цепляйте, отправляя следующий `user.define_outcome` только после терминального `span.outcome_evaluation_end` предыдущего (`satisfied` / `max_iterations_reached` / `failed` / `interrupted`). Сессия сохраняет историю через цепочку outcomes.
+- **Руление разрешено, но необязательно.** Вы *можете* отправлять события `user.message` посередине outcome, чтобы подтолкнуть направление, но агент уже знает, что нужно продолжать работу до терминала: не отправляйте промпты «keep going». (Исключения: сессия, которая ждёт вас (`stop_reason: requires_action`) или поставлена на паузу на бюджете (`budget_reached`), принимает только settle-события: рулящий `user.message` или цепочный `user.define_outcome` там это 400; с async tools (`shared/managed-agents-async-tools.md`) рулящий `user.message` обычно принимается на `requires_action`. См. `shared/managed-agents-events.md` § Reaching a session budget.)
+- **`user.interrupt` ставит текущий outcome на паузу**: помечает `result: "interrupted"` и оставляет сессию `idle`, готовую к новому outcome или разговорному ходу. (Исключение: отправленный пока сессия на паузе на бюджете, interrupt принимается и игнорируется, и outcome остаётся активным: см. `shared/managed-agents-events.md` § Reaching a session budget.)
+- **После терминала сессию можно переиспользовать**: продолжайте разговором или определите новый outcome.
+- **Outcome != поле session-create.** Не кладите `outcome`, `rubric` или `description` на `sessions.create()`: outcomes всегда отправляются как событие `user.define_outcome`.
+- **Шлюз idle-break не меняется.** В цикле слива продолжайте использовать `event.type === 'session.status_idle' && event.stop_reason?.type !== 'requires_action'`: **не** ставьте шлюз только на `span.outcome_evaluation_end` (на `needs_revision` сессия продолжает работать). См. `shared/managed-agents-client-patterns.md` Pattern 5.
 
-For the raw HTTP shapes and per-language SDK bindings beyond Python, fetch `https://platform.claude.com/docs/en/managed-agents/define-outcomes.md` (see `shared/live-sources.md`).
+Для форм сырого HTTP и bindings SDK по языкам помимо Python получите `https://platform.claude.com/docs/en/managed-agents/define-outcomes.md` (см. `shared/live-sources.md`).

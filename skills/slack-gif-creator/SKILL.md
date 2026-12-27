@@ -1,25 +1,25 @@
 ---
 name: slack-gif-creator
-description: Knowledge and utilities for creating animated GIFs optimized for Slack. Provides constraints, validation tools, and animation concepts. Use when users request animated GIFs for Slack like "make me a GIF of X doing Y for Slack."
+description: Знания и утилиты для создания анимированных GIF, оптимизированных для Slack. Даёт ограничения, инструменты проверки и концепции анимации. Используйте, когда пользователи просят анимированные GIF для Slack, например "make me a GIF of X doing Y for Slack."
 license: Complete terms in LICENSE.txt
 ---
 
 # Slack GIF Creator
 
-A toolkit providing utilities and knowledge for creating animated GIFs optimized for Slack.
+Набор инструментов, который даёт утилиты и знания для создания анимированных GIF, оптимизированных для Slack.
 
-## Slack Requirements
+## Требования Slack
 
-**Dimensions:**
-- Emoji GIFs: 128x128 (recommended)
-- Message GIFs: 480x480
+**Размеры:**
+- GIF для эмодзи: 128x128 (рекомендуется)
+- GIF для сообщений: 480x480
 
-**Parameters:**
-- FPS: 10-30 (lower is smaller file size)
-- Colors: 48-128 (fewer = smaller file size)
-- Duration: Keep under 3 seconds for emoji GIFs
+**Параметры:**
+- FPS: 10-30 (ниже: меньше размер файла)
+- Цвета: 48-128 (меньше = меньше размер файла)
+- Длительность: держите меньше 3 секунд для GIF эмодзи
 
-## Core Workflow
+## Основной процесс
 
 ```python
 from core.gif_builder import GIFBuilder
@@ -42,14 +42,14 @@ for i in range(12):
 builder.save('output.gif', num_colors=48, optimize_for_emoji=True)
 ```
 
-## Drawing Graphics
+## Рисование графики
 
-### Working with User-Uploaded Images
-If a user uploads an image, consider whether they want to:
-- **Use it directly** (e.g., "animate this", "split this into frames")
-- **Use it as inspiration** (e.g., "make something like this")
+### Работа с изображениями, загруженными пользователем
+Если пользователь загружает изображение, подумайте, хочет ли он:
+- **Использовать его напрямую** (например, "animate this", "split this into frames")
+- **Использовать его как вдохновение** (например, "make something like this")
 
-Load and work with images using PIL:
+Загружайте изображения и работайте с ними через PIL:
 ```python
 from PIL import Image
 
@@ -57,8 +57,8 @@ uploaded = Image.open('file.png')
 # Use directly, or just as reference for colors/style
 ```
 
-### Drawing from Scratch
-When drawing graphics from scratch, use PIL ImageDraw primitives:
+### Рисование с нуля
+Когда рисуете графику с нуля, используйте примитивы PIL ImageDraw:
 
 ```python
 from PIL import ImageDraw
@@ -79,39 +79,39 @@ draw.line([(x1, y1), (x2, y2)], fill=(r, g, b), width=5)
 draw.rectangle([x1, y1, x2, y2], fill=(r, g, b), outline=(r, g, b), width=3)
 ```
 
-**Don't use:** Emoji fonts (unreliable across platforms) or assume pre-packaged graphics exist in this skill.
+**Не используйте:** шрифты эмодзи (ненадёжны на разных платформах) и не предполагайте, что в этом skill есть заранее упакованная графика.
 
-### Making Graphics Look Good
+### Как сделать графику хорошей
 
-Graphics should look polished and creative, not basic. Here's how:
+Графика должна выглядеть отполированной и творческой, а не базовой. Вот как:
 
-**Use thicker lines** - Always set `width=2` or higher for outlines and lines. Thin lines (width=1) look choppy and amateurish.
+**Используйте более толстые линии**: всегда задавайте `width=2` или выше для контуров и линий. Тонкие линии (width=1) выглядят рваными и любительскими.
 
-**Add visual depth**:
-- Use gradients for backgrounds (`create_gradient_background`)
-- Layer multiple shapes for complexity (e.g., a star with a smaller star inside)
+**Добавьте визуальную глубину**:
+- Используйте градиенты для фонов (`create_gradient_background`)
+- Слоите несколько фигур для сложности (например, звезда с меньшей звездой внутри)
 
-**Make shapes more interesting**:
-- Don't just draw a plain circle - add highlights, rings, or patterns
-- Stars can have glows (draw larger, semi-transparent versions behind)
-- Combine multiple shapes (stars + sparkles, circles + rings)
+**Сделайте фигуры интереснее**:
+- Не рисуйте просто обычный круг: добавьте блики, кольца или узоры
+- У звёзд может быть свечение (рисуйте более крупные полупрозрачные версии позади)
+- Комбинируйте несколько фигур (звёзды + искры, круги + кольца)
 
-**Pay attention to colors**:
-- Use vibrant, complementary colors
-- Add contrast (dark outlines on light shapes, light outlines on dark shapes)
-- Consider the overall composition
+**Обращайте внимание на цвета**:
+- Используйте яркие дополняющие цвета
+- Добавляйте контраст (тёмные контуры на светлых фигурах, светлые контуры на тёмных)
+- Думайте о общей композиции
 
-**For complex shapes** (hearts, snowflakes, etc.):
-- Use combinations of polygons and ellipses
-- Calculate points carefully for symmetry
-- Add details (a heart can have a highlight curve, snowflakes have intricate branches)
+**Для сложных фигур** (сердца, снежинки и т. д.):
+- Используйте комбинации многоугольников и эллипсов
+- Аккуратно считайте точки для симметрии
+- Добавляйте детали (у сердца может быть кривая блика, у снежинок сложные ветви)
 
-Be creative and detailed! A good Slack GIF should look polished, not like placeholder graphics.
+Будьте творческими и детальными! Хороший Slack GIF должен выглядеть отполированным, а не как графика-заглушка.
 
-## Available Utilities
+## Доступные утилиты
 
 ### GIFBuilder (`core.gif_builder`)
-Assembles frames and optimizes for Slack:
+Собирает кадры и оптимизирует для Slack:
 ```python
 builder = GIFBuilder(width=128, height=128, fps=10)
 builder.add_frame(frame)  # Add PIL Image
@@ -120,7 +120,7 @@ builder.save('out.gif', num_colors=48, optimize_for_emoji=True, remove_duplicate
 ```
 
 ### Validators (`core.validators`)
-Check if GIF meets Slack requirements:
+Проверяют, соответствует ли GIF требованиям Slack:
 ```python
 from core.validators import validate_gif, is_slack_ready
 
@@ -132,8 +132,8 @@ if is_slack_ready('my.gif'):
     print("Ready!")
 ```
 
-### Easing Functions (`core.easing`)
-Smooth motion instead of linear:
+### Функции easing (`core.easing`)
+Плавное движение вместо линейного:
 ```python
 from core.easing import interpolate
 
@@ -147,8 +147,8 @@ y = interpolate(start=0, end=400, t=t, easing='ease_out')
 #           bounce_out, elastic_out, back_out
 ```
 
-### Frame Helpers (`core.frame_composer`)
-Convenience functions for common needs:
+### Хелперы кадров (`core.frame_composer`)
+Удобные функции для частых нужд:
 ```python
 from core.frame_composer import (
     create_blank_frame,         # Solid color background
@@ -159,67 +159,67 @@ from core.frame_composer import (
 )
 ```
 
-## Animation Concepts
+## Концепции анимации
 
 ### Shake/Vibrate
-Offset object position with oscillation:
-- Use `math.sin()` or `math.cos()` with frame index
-- Add small random variations for natural feel
-- Apply to x and/or y position
+Смещайте позицию объекта с колебанием:
+- Используйте `math.sin()` или `math.cos()` с индексом кадра
+- Добавьте небольшие случайные вариации для естественности
+- Применяйте к позиции x и/или y
 
 ### Pulse/Heartbeat
-Scale object size rhythmically:
-- Use `math.sin(t * frequency * 2 * math.pi)` for smooth pulse
-- For heartbeat: two quick pulses then pause (adjust sine wave)
-- Scale between 0.8 and 1.2 of base size
+Ритмично масштабируйте размер объекта:
+- Используйте `math.sin(t * frequency * 2 * math.pi)` для плавной пульсации
+- Для сердцебиения: два быстрых пульса, затем пауза (подстройте синусоиду)
+- Масштабируйте между 0.8 и 1.2 базового размера
 
 ### Bounce
-Object falls and bounces:
-- Use `interpolate()` with `easing='bounce_out'` for landing
-- Use `easing='ease_in'` for falling (accelerating)
-- Apply gravity by increasing y velocity each frame
+Объект падает и отскакивает:
+- Используйте `interpolate()` с `easing='bounce_out'` для приземления
+- Используйте `easing='ease_in'` для падения (ускорение)
+- Применяйте гравитацию, увеличивая скорость по y на каждом кадре
 
 ### Spin/Rotate
-Rotate object around center:
+Вращайте объект вокруг центра:
 - PIL: `image.rotate(angle, resample=Image.BICUBIC)`
-- For wobble: use sine wave for angle instead of linear
+- Для покачивания: используйте синусоиду для угла вместо линейного изменения
 
 ### Fade In/Out
-Gradually appear or disappear:
-- Create RGBA image, adjust alpha channel
-- Or use `Image.blend(image1, image2, alpha)`
-- Fade in: alpha from 0 to 1
-- Fade out: alpha from 1 to 0
+Постепенное появление или исчезновение:
+- Создайте изображение RGBA, меняйте альфа-канал
+- Или используйте `Image.blend(image1, image2, alpha)`
+- Fade in: альфа от 0 до 1
+- Fade out: альфа от 1 до 0
 
 ### Slide
-Move object from off-screen to position:
-- Start position: outside frame bounds
-- End position: target location
-- Use `interpolate()` with `easing='ease_out'` for smooth stop
-- For overshoot: use `easing='back_out'`
+Переместите объект из-за кадра на позицию:
+- Стартовая позиция: за пределами кадра
+- Конечная позиция: целевое место
+- Используйте `interpolate()` с `easing='ease_out'` для плавной остановки
+- Для перелёта: используйте `easing='back_out'`
 
 ### Zoom
-Scale and position for zoom effect:
-- Zoom in: scale from 0.1 to 2.0, crop center
-- Zoom out: scale from 2.0 to 1.0
-- Can add motion blur for drama (PIL filter)
+Масштаб и позиция для эффекта зума:
+- Zoom in: масштаб от 0.1 до 2.0, обрезка центра
+- Zoom out: масштаб от 2.0 до 1.0
+- Можно добавить motion blur для драмы (фильтр PIL)
 
 ### Explode/Particle Burst
-Create particles radiating outward:
-- Generate particles with random angles and velocities
-- Update each particle: `x += vx`, `y += vy`
-- Add gravity: `vy += gravity_constant`
-- Fade out particles over time (reduce alpha)
+Создайте частицы, разлетающиеся наружу:
+- Сгенерируйте частицы со случайными углами и скоростями
+- Обновите каждую частицу: `x += vx`, `y += vy`
+- Добавьте гравитацию: `vy += gravity_constant`
+- Гасите частицы со временем (уменьшайте альфу)
 
-## Optimization Strategies
+## Стратегии оптимизации
 
-Only when asked to make the file size smaller, implement a few of the following methods:
+Только когда просят уменьшить размер файла, реализуйте несколько из следующих методов:
 
-1. **Fewer frames** - Lower FPS (10 instead of 20) or shorter duration
-2. **Fewer colors** - `num_colors=48` instead of 128
-3. **Smaller dimensions** - 128x128 instead of 480x480
-4. **Remove duplicates** - `remove_duplicates=True` in save()
-5. **Emoji mode** - `optimize_for_emoji=True` auto-optimizes
+1. **Меньше кадров**: ниже FPS (10 вместо 20) или короче длительность
+2. **Меньше цветов**: `num_colors=48` вместо 128
+3. **Меньше размеры**: 128x128 вместо 480x480
+4. **Убрать дубликаты**: `remove_duplicates=True` в save()
+5. **Режим эмодзи**: `optimize_for_emoji=True` оптимизирует автоматически
 
 ```python
 # Maximum optimization for emoji
@@ -231,23 +231,23 @@ builder.save(
 )
 ```
 
-## Philosophy
+## Философия
 
-This skill provides:
-- **Knowledge**: Slack's requirements and animation concepts
-- **Utilities**: GIFBuilder, validators, easing functions
-- **Flexibility**: Create the animation logic using PIL primitives
+Этот skill даёт:
+- **Знания**: требования Slack и концепции анимации
+- **Утилиты**: GIFBuilder, валидаторы, функции easing
+- **Гибкость**: создавайте логику анимации примитивами PIL
 
-It does NOT provide:
-- Rigid animation templates or pre-made functions
-- Emoji font rendering (unreliable across platforms)
-- A library of pre-packaged graphics built into the skill
+Он НЕ даёт:
+- Жёсткие шаблоны анимации или готовые функции
+- Отрисовку шрифтами эмодзи (ненадёжна на разных платформах)
+- Библиотеку заранее упакованной графики, встроенную в skill
 
-**Note on user uploads**: This skill doesn't include pre-built graphics, but if a user uploads an image, use PIL to load and work with it - interpret based on their request whether they want it used directly or just as inspiration.
+**Замечание о загрузках пользователя**: в этом skill нет готовой графики, но если пользователь загружает изображение, используйте PIL, чтобы загрузить его и работать с ним. Интерпретируйте по запросу, хотят ли использовать его напрямую или только как вдохновение.
 
-Be creative! Combine concepts (bouncing + rotating, pulsing + sliding, etc.) and use PIL's full capabilities.
+Будьте творческими! Комбинируйте концепции (отскок + вращение, пульсация + скольжение и т. д.) и используйте полные возможности PIL.
 
-## Dependencies
+## Зависимости
 
 ```bash
 pip install pillow imageio numpy

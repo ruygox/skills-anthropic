@@ -1,21 +1,21 @@
-# MCP Server Evaluation Guide
+# Руководство по оценке серверов MCP
 
-## Overview
+## Обзор
 
-This document provides guidance on creating comprehensive evaluations for MCP servers. Evaluations test whether LLMs can effectively use your MCP server to answer realistic, complex questions using only the tools provided.
+Этот документ даёт рекомендации по созданию комплексных оценок для серверов MCP. Оценки проверяют, могут ли LLM эффективно использовать ваш сервер MCP, чтобы отвечать на реалистичные сложные вопросы, используя только предоставленные инструменты.
 
 ---
 
-## Quick Reference
+## Краткая справка
 
-### Evaluation Requirements
-- Create 10 human-readable questions
-- Questions must be READ-ONLY, INDEPENDENT, NON-DESTRUCTIVE
-- Each question requires multiple tool calls (potentially dozens)
-- Answers must be single, verifiable values
-- Answers must be STABLE (won't change over time)
+### Требования к оценке
+- Создайте 10 читаемых человеком вопросов
+- Вопросы должны быть READ-ONLY, INDEPENDENT, NON-DESTRUCTIVE
+- Каждый вопрос требует нескольких вызовов инструментов (потенциально десятков)
+- Ответы должны быть одним проверяемым значением
+- Ответы должны быть STABLE (не меняться со временем)
 
-### Output Format
+### Формат вывода
 ```xml
 <evaluation>
    <qa_pair>
@@ -27,199 +27,199 @@ This document provides guidance on creating comprehensive evaluations for MCP se
 
 ---
 
-## Purpose of Evaluations
+## Цель оценок
 
-The measure of quality of an MCP server is NOT how well or comprehensively the server implements tools, but how well these implementations (input/output schemas, docstrings/descriptions, functionality) enable LLMs with no other context and access ONLY to the MCP servers to answer realistic and difficult questions.
+Мера качества сервера MCP НЕ в том, насколько хорошо или полно сервер реализует инструменты, а в том, насколько хорошо эти реализации (схемы входа и выхода, docstring и описания, функциональность) позволяют LLM без другого контекста и с доступом ТОЛЬКО к серверам MCP отвечать на реалистичные и трудные вопросы.
 
-## Evaluation Overview
+## Обзор оценки
 
-Create 10 human-readable questions requiring ONLY READ-ONLY, INDEPENDENT, NON-DESTRUCTIVE, and IDEMPOTENT operations to answer. Each question should be:
-- Realistic
-- Clear and concise
-- Unambiguous
-- Complex, requiring potentially dozens of tool calls or steps
-- Answerable with a single, verifiable value that you identify in advance
+Создайте 10 читаемых человеком вопросов, для ответа на которые нужны ТОЛЬКО операции READ-ONLY, INDEPENDENT, NON-DESTRUCTIVE и IDEMPOTENT. Каждый вопрос должен быть:
+- Реалистичным
+- Ясным и кратким
+- Однозначным
+- Сложным, требующим потенциально десятков вызовов инструментов или шагов
+- Отвечаемым одним проверяемым значением, которое вы заранее определяете
 
-## Question Guidelines
+## Рекомендации по вопросам
 
-### Core Requirements
+### Основные требования
 
-1. **Questions MUST be independent**
-   - Each question should NOT depend on the answer to any other question
-   - Should not assume prior write operations from processing another question
+1. **Вопросы ДОЛЖНЫ быть независимыми**
+   - Каждый вопрос НЕ должен зависеть от ответа на любой другой вопрос
+   - Не должен предполагать предыдущие операции записи от обработки другого вопроса
 
-2. **Questions MUST require ONLY NON-DESTRUCTIVE AND IDEMPOTENT tool use**
-   - Should not instruct or require modifying state to arrive at the correct answer
+2. **Вопросы ДОЛЖНЫ требовать ТОЛЬКО НЕРАЗРУШАЮЩЕГО И ИДЕМПОТЕНТНОГО использования инструментов**
+   - Не должны предписывать или требовать изменения состояния, чтобы прийти к правильному ответу
 
-3. **Questions must be REALISTIC, CLEAR, CONCISE, and COMPLEX**
-   - Must require another LLM to use multiple (potentially dozens of) tools or steps to answer
+3. **Вопросы должны быть РЕАЛИСТИЧНЫМИ, ЯСНЫМИ, КРАТКИМИ и СЛОЖНЫМИ**
+   - Должны требовать от другой LLM использовать несколько (потенциально десятков) инструментов или шагов для ответа
 
-### Complexity and Depth
+### Сложность и глубина
 
-4. **Questions must require deep exploration**
-   - Consider multi-hop questions requiring multiple sub-questions and sequential tool calls
-   - Each step should benefit from information found in previous questions
+4. **Вопросы должны требовать глубокого исследования**
+   - Рассмотрите multi-hop вопросы, требующие нескольких подвопросов и последовательных вызовов инструментов
+   - Каждый шаг должен выигрывать от информации, найденной в предыдущих вопросах
 
-5. **Questions may require extensive paging**
-   - May need paging through multiple pages of results
-   - May require querying old data (1-2 years out-of-date) to find niche information
-   - The questions must be DIFFICULT
+5. **Вопросы могут требовать обширной пагинации**
+   - Может понадобиться листать несколько страниц результатов
+   - Может понадобиться запрашивать старые данные (на 1-2 года устаревшие), чтобы найти нишевую информацию
+   - Вопросы должны быть ТРУДНЫМИ
 
-6. **Questions must require deep understanding**
-   - Rather than surface-level knowledge
-   - May pose complex ideas as True/False questions requiring evidence
-   - May use multiple-choice format where LLM must search different hypotheses
+6. **Вопросы должны требовать глубокого понимания**
+   - А не поверхностного знания
+   - Могут ставить сложные идеи как вопросы True/False, требующие свидетельств
+   - Могут использовать формат multiple-choice, где LLM должна искать разные гипотезы
 
-7. **Questions must not be solvable with straightforward keyword search**
-   - Do not include specific keywords from the target content
-   - Use synonyms, related concepts, or paraphrases
-   - Require multiple searches, analyzing multiple related items, extracting context, then deriving the answer
+7. **Вопросы не должны решаться прямолинейным поиском по ключевым словам**
+   - Не включайте конкретные ключевые слова из целевого содержимого
+   - Используйте синонимы, связанные концепции или перефразирование
+   - Требуйте нескольких поисков, анализа нескольких связанных элементов, извлечения контекста, затем вывода ответа
 
-### Tool Testing
+### Тестирование инструментов
 
-8. **Questions should stress-test tool return values**
-   - May elicit tools returning large JSON objects or lists, overwhelming the LLM
-   - Should require understanding multiple modalities of data:
-     - IDs and names
-     - Timestamps and datetimes (months, days, years, seconds)
-     - File IDs, names, extensions, and mimetypes
-     - URLs, GIDs, etc.
-   - Should probe the tool's ability to return all useful forms of data
+8. **Вопросы должны стресс-тестировать возвращаемые значения инструментов**
+   - Могут вызывать инструменты, возвращающие большие JSON-объекты или списки, перегружающие LLM
+   - Должны требовать понимания нескольких модальностей данных:
+     - ID и имена
+     - Метки времени и datetime (месяцы, дни, годы, секунды)
+     - ID файлов, имена, расширения и mimetypes
+     - URL, GID и т. д.
+   - Должны проверять способность инструмента возвращать все полезные формы данных
 
-9. **Questions should MOSTLY reflect real human use cases**
-   - The kinds of information retrieval tasks that HUMANS assisted by an LLM would care about
+9. **Вопросы должны В ОСНОВНОМ отражать реальные человеческие сценарии использования**
+   - Виды задач поиска информации, которые важны ЛЮДЯМ, которым помогает LLM
 
-10. **Questions may require dozens of tool calls**
-    - This challenges LLMs with limited context
-    - Encourages MCP server tools to reduce information returned
+10. **Вопросы могут требовать десятков вызовов инструментов**
+    - Это бросает вызов LLM с ограниченным контекстом
+    - Побуждает инструменты сервера MCP сокращать возвращаемую информацию
 
-11. **Include ambiguous questions**
-    - May be ambiguous OR require difficult decisions on which tools to call
-    - Force the LLM to potentially make mistakes or misinterpret
-    - Ensure that despite AMBIGUITY, there is STILL A SINGLE VERIFIABLE ANSWER
+11. **Включите неоднозначные вопросы**
+    - Могут быть неоднозначными ИЛИ требовать трудных решений, какие инструменты вызывать
+    - Заставляют LLM потенциально ошибиться или неверно интерпретировать
+    - Убедитесь, что несмотря на НЕОДНОЗНАЧНОСТЬ всё равно есть ОДИН ПРОВЕРЯЕМЫЙ ОТВЕТ
 
-### Stability
+### Стабильность
 
-12. **Questions must be designed so the answer DOES NOT CHANGE**
-    - Do not ask questions that rely on "current state" which is dynamic
-    - For example, do not count:
-      - Number of reactions to a post
-      - Number of replies to a thread
-      - Number of members in a channel
+12. **Вопросы должны быть спроектированы так, чтобы ответ НЕ МЕНЯЛСЯ**
+    - Не задавайте вопросы, которые опираются на «текущее состояние», которое динамично
+    - Например, не считайте:
+      - Число реакций на публикацию
+      - Число ответов в треде
+      - Число участников канала
 
-13. **DO NOT let the MCP server RESTRICT the kinds of questions you create**
-    - Create challenging and complex questions
-    - Some may not be solvable with the available MCP server tools
-    - Questions may require specific output formats (datetime vs. epoch time, JSON vs. MARKDOWN)
-    - Questions may require dozens of tool calls to complete
+13. **НЕ позволяйте серверу MCP ОГРАНИЧИВАТЬ виды вопросов, которые вы создаёте**
+    - Создавайте сложные и трудные вопросы
+    - Некоторые могут не решаться доступными инструментами сервера MCP
+    - Вопросы могут требовать конкретных форматов вывода (datetime vs epoch time, JSON vs MARKDOWN)
+    - Вопросы могут требовать десятков вызовов инструментов для завершения
 
-## Answer Guidelines
+## Рекомендации по ответам
 
-### Verification
+### Проверка
 
-1. **Answers must be VERIFIABLE via direct string comparison**
-   - If the answer can be re-written in many formats, clearly specify the output format in the QUESTION
-   - Examples: "Use YYYY/MM/DD.", "Respond True or False.", "Answer A, B, C, or D and nothing else."
-   - Answer should be a single VERIFIABLE value such as:
-     - User ID, user name, display name, first name, last name
-     - Channel ID, channel name
-     - Message ID, string
-     - URL, title
-     - Numerical quantity
-     - Timestamp, datetime
-     - Boolean (for True/False questions)
-     - Email address, phone number
-     - File ID, file name, file extension
-     - Multiple choice answer
-   - Answers must not require special formatting or complex, structured output
-   - Answer will be verified using DIRECT STRING COMPARISON
+1. **Ответы должны быть ПРОВЕРЯЕМЫ прямым сравнением строк**
+   - Если ответ можно переписать во многих форматах, ясно укажите формат вывода в ВОПРОСЕ
+   - Примеры: "Use YYYY/MM/DD.", "Respond True or False.", "Answer A, B, C, or D and nothing else."
+   - Ответ должен быть одним ПРОВЕРЯЕМЫМ значением, например:
+     - ID пользователя, имя пользователя, отображаемое имя, имя, фамилия
+     - ID канала, имя канала
+     - ID сообщения, строка
+     - URL, заголовок
+     - Числовое количество
+     - Метка времени, datetime
+     - Boolean (для вопросов True/False)
+     - Адрес email, номер телефона
+     - ID файла, имя файла, расширение файла
+     - Ответ multiple choice
+   - Ответы не должны требовать особого форматирования или сложного структурированного вывода
+   - Ответ будет проверяться ПРЯМЫМ СРАВНЕНИЕМ СТРОК
 
-### Readability
+### Читаемость
 
-2. **Answers should generally prefer HUMAN-READABLE formats**
-   - Examples: names, first name, last name, datetime, file name, message string, URL, yes/no, true/false, a/b/c/d
-   - Rather than opaque IDs (though IDs are acceptable)
-   - The VAST MAJORITY of answers should be human-readable
+2. **Ответы как правило должны предпочитать ЧИТАЕМЫЕ ЧЕЛОВЕКОМ форматы**
+   - Примеры: имена, имя, фамилия, datetime, имя файла, строка сообщения, URL, yes/no, true/false, a/b/c/d
+   - А не непрозрачные ID (хотя ID допустимы)
+   - ПОДАВЛЯЮЩЕЕ БОЛЬШИНСТВО ответов должно быть читаемым человеком
 
-### Stability
+### Стабильность
 
-3. **Answers must be STABLE/STATIONARY**
-   - Look at old content (e.g., conversations that have ended, projects that have launched, questions answered)
-   - Create QUESTIONS based on "closed" concepts that will always return the same answer
-   - Questions may ask to consider a fixed time window to insulate from non-stationary answers
-   - Rely on context UNLIKELY to change
-   - Example: if finding a paper name, be SPECIFIC enough so answer is not confused with papers published later
+3. **Ответы должны быть СТАБИЛЬНЫМИ / СТАЦИОНАРНЫМИ**
+   - Смотрите на старое содержимое (например, разговоры, которые закончились, проекты, которые запущены, вопросы, на которые ответили)
+   - Создавайте ВОПРОСЫ на основе «закрытых» концепций, которые всегда будут возвращать тот же ответ
+   - Вопросы могут просить рассмотреть фиксированное временное окно, чтобы изолироваться от нестационарных ответов
+   - Опирайтесь на контекст, который МАЛОВЕРОЯТНО изменится
+   - Пример: если ищете имя статьи, будьте ДОСТАТОЧНО КОНКРЕТНЫ, чтобы ответ не путался со статьями, опубликованными позже
 
-4. **Answers must be CLEAR and UNAMBIGUOUS**
-   - Questions must be designed so there is a single, clear answer
-   - Answer can be derived from using the MCP server tools
+4. **Ответы должны быть ЯСНЫМИ и ОДНОЗНАЧНЫМИ**
+   - Вопросы должны быть спроектированы так, чтобы был один ясный ответ
+   - Ответ можно вывести, используя инструменты сервера MCP
 
-### Diversity
+### Разнообразие
 
-5. **Answers must be DIVERSE**
-   - Answer should be a single VERIFIABLE value in diverse modalities and formats
-   - User concept: user ID, user name, display name, first name, last name, email address, phone number
-   - Channel concept: channel ID, channel name, channel topic
-   - Message concept: message ID, message string, timestamp, month, day, year
+5. **Ответы должны быть РАЗНООБРАЗНЫМИ**
+   - Ответ должен быть одним ПРОВЕРЯЕМЫМ значением в разнообразных модальностях и форматах
+   - Концепция пользователя: ID пользователя, имя пользователя, отображаемое имя, имя, фамилия, адрес email, номер телефона
+   - Концепция канала: ID канала, имя канала, тема канала
+   - Концепция сообщения: ID сообщения, строка сообщения, метка времени, месяц, день, год
 
-6. **Answers must NOT be complex structures**
-   - Not a list of values
-   - Not a complex object
-   - Not a list of IDs or strings
-   - Not natural language text
-   - UNLESS the answer can be straightforwardly verified using DIRECT STRING COMPARISON
-   - And can be realistically reproduced
-   - It should be unlikely that an LLM would return the same list in any other order or format
+6. **Ответы НЕ должны быть сложными структурами**
+   - Не список значений
+   - Не сложный объект
+   - Не список ID или строк
+   - Не текст на естественном языке
+   - ЕСЛИ ответ нельзя прямолинейно проверить ПРЯМЫМ СРАВНЕНИЕМ СТРОК
+   - И нельзя реалистично воспроизвести
+   - Маловероятно, что LLM вернёт тот же список в любом другом порядке или формате
 
-## Evaluation Process
+## Процесс оценки
 
-### Step 1: Documentation Inspection
+### Шаг 1: Инспекция документации
 
-Read the documentation of the target API to understand:
-- Available endpoints and functionality
-- If ambiguity exists, fetch additional information from the web
-- Parallelize this step AS MUCH AS POSSIBLE
-- Ensure each subagent is ONLY examining documentation from the file system or on the web
+Прочитайте документацию целевого API, чтобы понять:
+- Доступные эндпоинты и функциональность
+- Если есть неоднозначность, получите дополнительную информацию из веба
+- Параллелизуйте этот шаг КАК МОЖНО СИЛЬНЕЕ
+- Убедитесь, что каждый субагент ТОЛЬКО изучает документацию из файловой системы или из веба
 
-### Step 2: Tool Inspection
+### Шаг 2: Инспекция инструментов
 
-List the tools available in the MCP server:
-- Inspect the MCP server directly
-- Understand input/output schemas, docstrings, and descriptions
-- WITHOUT calling the tools themselves at this stage
+Перечислите инструменты, доступные на сервере MCP:
+- Осмотрите сервер MCP напрямую
+- Поймите схемы входа и выхода, docstring и описания
+- БЕЗ вызова самих инструментов на этом этапе
 
-### Step 3: Developing Understanding
+### Шаг 3: Развитие понимания
 
-Repeat steps 1 & 2 until you have a good understanding:
-- Iterate multiple times
-- Think about the kinds of tasks you want to create
-- Refine your understanding
-- At NO stage should you READ the code of the MCP server implementation itself
-- Use your intuition and understanding to create reasonable, realistic, but VERY challenging tasks
+Повторяйте шаги 1 и 2, пока не будет хорошего понимания:
+- Итерируйте несколько раз
+- Думайте о видах задач, которые хотите создать
+- Уточняйте понимание
+- НИ НА КАКОМ этапе не ЧИТАЙТЕ код самой реализации сервера MCP
+- Используйте интуицию и понимание, чтобы создать разумные, реалистичные, но ОЧЕНЬ сложные задачи
 
-### Step 4: Read-Only Content Inspection
+### Шаг 4: Инспекция содержимого только для чтения
 
-After understanding the API and tools, USE the MCP server tools:
-- Inspect content using READ-ONLY and NON-DESTRUCTIVE operations ONLY
-- Goal: identify specific content (e.g., users, channels, messages, projects, tasks) for creating realistic questions
-- Should NOT call any tools that modify state
-- Will NOT read the code of the MCP server implementation itself
-- Parallelize this step with individual sub-agents pursuing independent explorations
-- Ensure each subagent is only performing READ-ONLY, NON-DESTRUCTIVE, and IDEMPOTENT operations
-- BE CAREFUL: SOME TOOLS may return LOTS OF DATA which would cause you to run out of CONTEXT
-- Make INCREMENTAL, SMALL, AND TARGETED tool calls for exploration
-- In all tool call requests, use the `limit` parameter to limit results (<10)
-- Use pagination
+После понимания API и инструментов ИСПОЛЬЗУЙТЕ инструменты сервера MCP:
+- Осмотрите содержимое, используя ТОЛЬКО операции READ-ONLY и NON-DESTRUCTIVE
+- Цель: выявить конкретное содержимое (например, пользователей, каналы, сообщения, проекты, задачи) для создания реалистичных вопросов
+- НЕ должны вызывать инструменты, которые меняют состояние
+- НЕ будете читать код самой реализации сервера MCP
+- Параллелизуйте этот шаг отдельными субагентами, ведущими независимые исследования
+- Убедитесь, что каждый субагент выполняет только операции READ-ONLY, NON-DESTRUCTIVE и IDEMPOTENT
+- БУДЬТЕ ОСТОРОЖНЫ: НЕКОТОРЫЕ ИНСТРУМЕНТЫ могут возвращать МНОГО ДАННЫХ, из-за чего у вас закончится КОНТЕКСТ
+- Делайте ПОСТЕПЕННЫЕ, МАЛЕНЬКИЕ и ЦЕЛЕВЫЕ вызовы инструментов для исследования
+- Во всех запросах вызова инструментов используйте параметр `limit`, чтобы ограничить результаты (<10)
+- Используйте пагинацию
 
-### Step 5: Task Generation
+### Шаг 5: Генерация задач
 
-After inspecting the content, create 10 human-readable questions:
-- An LLM should be able to answer these with the MCP server
-- Follow all question and answer guidelines above
+После осмотра содержимого создайте 10 читаемых человеком вопросов:
+- LLM должна уметь ответить на них с сервером MCP
+- Следуйте всем рекомендациям по вопросам и ответам выше
 
-## Output Format
+## Формат вывода
 
-Each QA pair consists of a question and an answer. The output should be an XML file with this structure:
+Каждая пара QA состоит из вопроса и ответа. Вывод должен быть XML-файлом с такой структурой:
 
 ```xml
 <evaluation>
@@ -242,11 +242,11 @@ Each QA pair consists of a question and an answer. The output should be an XML f
 </evaluation>
 ```
 
-## Evaluation Examples
+## Примеры оценок
 
-### Good Questions
+### Хорошие вопросы
 
-**Example 1: Multi-hop question requiring deep exploration (GitHub MCP)**
+**Пример 1: Multi-hop вопрос, требующий глубокого исследования (GitHub MCP)**
 ```xml
 <qa_pair>
    <question>Find the repository that was archived in Q3 2023 and had previously been the most forked project in the organization. What was the primary programming language used in that repository?</question>
@@ -254,14 +254,14 @@ Each QA pair consists of a question and an answer. The output should be an XML f
 </qa_pair>
 ```
 
-This question is good because:
-- Requires multiple searches to find archived repositories
-- Needs to identify which had the most forks before archival
-- Requires examining repository details for the language
-- Answer is a simple, verifiable value
-- Based on historical (closed) data that won't change
+Этот вопрос хорош, потому что:
+- Требует нескольких поисков, чтобы найти архивированные репозитории
+- Нужно определить, какой имел больше всего форков до архивации
+- Требует изучения деталей репозитория ради языка
+- Ответ: простое проверяемое значение
+- Основан на исторических (закрытых) данных, которые не изменятся
 
-**Example 2: Requires understanding context without keyword matching (Project Management MCP)**
+**Пример 2: Требует понимания контекста без совпадения ключевых слов (Project Management MCP)**
 ```xml
 <qa_pair>
    <question>Locate the initiative focused on improving customer onboarding that was completed in late 2023. The project lead created a retrospective document after completion. What was the lead's role title at that time?</question>
@@ -269,15 +269,15 @@ This question is good because:
 </qa_pair>
 ```
 
-This question is good because:
-- Doesn't use specific project name ("initiative focused on improving customer onboarding")
-- Requires finding completed projects from specific timeframe
-- Needs to identify the project lead and their role
-- Requires understanding context from retrospective documents
-- Answer is human-readable and stable
-- Based on completed work (won't change)
+Этот вопрос хорош, потому что:
+- Не использует конкретное имя проекта ("initiative focused on improving customer onboarding")
+- Требует найти завершённые проекты за конкретный период
+- Нужно определить лида проекта и его роль
+- Требует понимания контекста из ретроспективных документов
+- Ответ читаемый человеком и стабильный
+- Основан на завершённой работе (не изменится)
 
-**Example 3: Complex aggregation requiring multiple steps (Issue Tracker MCP)**
+**Пример 3: Сложная агрегация, требующая нескольких шагов (Issue Tracker MCP)**
 ```xml
 <qa_pair>
    <question>Among all bugs reported in January 2024 that were marked as critical priority, which assignee resolved the highest percentage of their assigned bugs within 48 hours? Provide the assignee's username.</question>
@@ -285,15 +285,15 @@ This question is good because:
 </qa_pair>
 ```
 
-This question is good because:
-- Requires filtering bugs by date, priority, and status
-- Needs to group by assignee and calculate resolution rates
-- Requires understanding timestamps to determine 48-hour windows
-- Tests pagination (potentially many bugs to process)
-- Answer is a single username
-- Based on historical data from specific time period
+Этот вопрос хорош, потому что:
+- Требует фильтрации багов по дате, приоритету и статусу
+- Нужно сгруппировать по assignee и посчитать доли решения
+- Требует понимания меток времени, чтобы определить окна 48 часов
+- Тестирует пагинацию (потенциально много багов для обработки)
+- Ответ: одно имя пользователя
+- Основан на исторических данных за конкретный период
 
-**Example 4: Requires synthesis across multiple data types (CRM MCP)**
+**Пример 4: Требует синтеза по нескольким типам данных (CRM MCP)**
 ```xml
 <qa_pair>
    <question>Find the account that upgraded from the Starter to Enterprise plan in Q4 2023 and had the highest annual contract value. What industry does this account operate in?</question>
@@ -301,17 +301,17 @@ This question is good because:
 </qa_pair>
 ```
 
-This question is good because:
-- Requires understanding subscription tier changes
-- Needs to identify upgrade events in specific timeframe
-- Requires comparing contract values
-- Must access account industry information
-- Answer is simple and verifiable
-- Based on completed historical transactions
+Этот вопрос хорош, потому что:
+- Требует понимания смены тарифа подписки
+- Нужно выявить события апгрейда в конкретный период
+- Требует сравнения стоимостей контрактов
+- Нужно получить информацию об отрасли аккаунта
+- Ответ простой и проверяемый
+- Основан на завершённых исторических транзакциях
 
-### Poor Questions
+### Плохие вопросы
 
-**Example 1: Answer changes over time**
+**Пример 1: Ответ меняется со временем**
 ```xml
 <qa_pair>
    <question>How many open issues are currently assigned to the engineering team?</question>
@@ -319,12 +319,12 @@ This question is good because:
 </qa_pair>
 ```
 
-This question is poor because:
-- The answer will change as issues are created, closed, or reassigned
-- Not based on stable/stationary data
-- Relies on "current state" which is dynamic
+Этот вопрос плох, потому что:
+- Ответ изменится, когда issues создаются, закрываются или переназначаются
+- Не основан на стабильных / стационарных данных
+- Опирается на «текущее состояние», которое динамично
 
-**Example 2: Too easy with keyword search**
+**Пример 2: Слишком легко при поиске по ключевым словам**
 ```xml
 <qa_pair>
    <question>Find the pull request with title "Add authentication feature" and tell me who created it.</question>
@@ -332,12 +332,12 @@ This question is poor because:
 </qa_pair>
 ```
 
-This question is poor because:
-- Can be solved with a straightforward keyword search for exact title
-- Doesn't require deep exploration or understanding
-- No synthesis or analysis needed
+Этот вопрос плох, потому что:
+- Решается прямолинейным поиском по ключевым словам точного заголовка
+- Не требует глубокого исследования или понимания
+- Не нужен синтез или анализ
 
-**Example 3: Ambiguous answer format**
+**Пример 3: Неоднозначный формат ответа**
 ```xml
 <qa_pair>
    <question>List all the repositories that have Python as their primary language.</question>
@@ -345,62 +345,62 @@ This question is poor because:
 </qa_pair>
 ```
 
-This question is poor because:
-- Answer is a list that could be returned in any order
-- Difficult to verify with direct string comparison
-- LLM might format differently (JSON array, comma-separated, newline-separated)
-- Better to ask for a specific aggregate (count) or superlative (most stars)
+Этот вопрос плох, потому что:
+- Ответ это список, который можно вернуть в любом порядке
+- Трудно проверить прямым сравнением строк
+- LLM может отформатировать иначе (JSON-массив, через запятую, через перевод строки)
+- Лучше спросить конкретную агрегацию (число) или превосходную степень (больше всего звёзд)
 
-## Verification Process
+## Процесс проверки
 
-After creating evaluations:
+После создания оценок:
 
-1. **Examine the XML file** to understand the schema
-2. **Load each task instruction** and in parallel using the MCP server and tools, identify the correct answer by attempting to solve the task YOURSELF
-3. **Flag any operations** that require WRITE or DESTRUCTIVE operations
-4. **Accumulate all CORRECT answers** and replace any incorrect answers in the document
-5. **Remove any `<qa_pair>`** that require WRITE or DESTRUCTIVE operations
+1. **Изучите XML-файл**, чтобы понять схему
+2. **Загрузите инструкцию каждой задачи** и параллельно, используя сервер MCP и инструменты, определите правильный ответ, пытаясь решить задачу САМИ
+3. **Отметьте любые операции**, которые требуют WRITE или DESTRUCTIVE операций
+4. **Соберите все ПРАВИЛЬНЫЕ ответы** и замените любые неверные ответы в документе
+5. **Удалите любой `<qa_pair>`**, который требует WRITE или DESTRUCTIVE операций
 
-Remember to parallelize solving tasks to avoid running out of context, then accumulate all answers and make changes to the file at the end.
+Не забывайте параллелить решение задач, чтобы не исчерпать контекст, затем соберите все ответы и внесите изменения в файл в конце.
 
-## Tips for Creating Quality Evaluations
+## Советы по созданию качественных оценок
 
-1. **Think Hard and Plan Ahead** before generating tasks
-2. **Parallelize Where Opportunity Arises** to speed up the process and manage context
-3. **Focus on Realistic Use Cases** that humans would actually want to accomplish
-4. **Create Challenging Questions** that test the limits of the MCP server's capabilities
-5. **Ensure Stability** by using historical data and closed concepts
-6. **Verify Answers** by solving the questions yourself using the MCP server tools
-7. **Iterate and Refine** based on what you learn during the process
+1. **Думайте тщательно и планируйте заранее**, прежде чем генерировать задачи
+2. **Параллелизуйте, где появляется возможность**, чтобы ускорить процесс и управлять контекстом
+3. **Фокусируйтесь на реалистичных сценариях**, которые люди действительно хотели бы выполнить
+4. **Создавайте сложные вопросы**, которые проверяют пределы возможностей сервера MCP
+5. **Обеспечивайте стабильность**, используя исторические данные и закрытые концепции
+6. **Проверяйте ответы**, решая вопросы сами с инструментами сервера MCP
+7. **Итерируйте и уточняйте** на основе того, что узнаёте в процессе
 
 ---
 
-# Running Evaluations
+# Запуск оценок
 
-After creating your evaluation file, you can use the provided evaluation harness to test your MCP server.
+После создания файла оценки можно использовать предоставленный evaluation harness, чтобы протестировать сервер MCP.
 
-## Setup
+## Настройка
 
-1. **Install Dependencies**
+1. **Установите зависимости**
 
    ```bash
    pip install -r scripts/requirements.txt
    ```
 
-   Or install manually:
+   Или установите вручную:
    ```bash
    pip install anthropic mcp
    ```
 
-2. **Set API Key**
+2. **Задайте ключ API**
 
    ```bash
    export ANTHROPIC_API_KEY=your_api_key_here
    ```
 
-## Evaluation File Format
+## Формат файла оценки
 
-Evaluation files use XML format with `<qa_pair>` elements:
+Файлы оценки используют формат XML с элементами `<qa_pair>`:
 
 ```xml
 <evaluation>
@@ -415,17 +415,17 @@ Evaluation files use XML format with `<qa_pair>` elements:
 </evaluation>
 ```
 
-## Running Evaluations
+## Запуск оценок
 
-The evaluation script (`scripts/evaluation.py`) supports three transport types:
+Скрипт оценки (`scripts/evaluation.py`) поддерживает три типа транспорта:
 
-**Important:**
-- **stdio transport**: The evaluation script automatically launches and manages the MCP server process for you. Do not run the server manually.
-- **sse/http transports**: You must start the MCP server separately before running the evaluation. The script connects to the already-running server at the specified URL.
+**Важно:**
+- **транспорт stdio**: скрипт оценки автоматически запускает и управляет процессом сервера MCP за вас. Не запускайте сервер вручную.
+- **транспорты sse/http**: вы должны запустить сервер MCP отдельно до запуска оценки. Скрипт подключается к уже запущенному серверу по указанному URL.
 
-### 1. Local STDIO Server
+### 1. Локальный сервер STDIO
 
-For locally-run MCP servers (script launches the server automatically):
+Для локально запускаемых серверов MCP (скрипт запускает сервер автоматически):
 
 ```bash
 python scripts/evaluation.py \
@@ -435,7 +435,7 @@ python scripts/evaluation.py \
   evaluation.xml
 ```
 
-With environment variables:
+С переменными окружения:
 ```bash
 python scripts/evaluation.py \
   -t stdio \
@@ -448,7 +448,7 @@ python scripts/evaluation.py \
 
 ### 2. Server-Sent Events (SSE)
 
-For SSE-based MCP servers (you must start the server first):
+Для серверов MCP на SSE (сначала нужно запустить сервер):
 
 ```bash
 python scripts/evaluation.py \
@@ -461,7 +461,7 @@ python scripts/evaluation.py \
 
 ### 3. HTTP (Streamable HTTP)
 
-For HTTP-based MCP servers (you must start the server first):
+Для серверов MCP на HTTP (сначала нужно запустить сервер):
 
 ```bash
 python scripts/evaluation.py \
@@ -471,7 +471,7 @@ python scripts/evaluation.py \
   evaluation.xml
 ```
 
-## Command-Line Options
+## Опции командной строки
 
 ```
 usage: evaluation.py [-h] [-t {stdio,sse,http}] [-m MODEL] [-c COMMAND]
@@ -498,25 +498,25 @@ sse/http options:
   -H, --header          HTTP headers in 'Key: Value' format
 ```
 
-## Output
+## Вывод
 
-The evaluation script generates a detailed report including:
+Скрипт оценки генерирует подробный отчёт, включая:
 
-- **Summary Statistics**:
-  - Accuracy (correct/total)
-  - Average task duration
-  - Average tool calls per task
-  - Total tool calls
+- **Сводная статистика**:
+  - Точность (correct/total)
+  - Средняя длительность задачи
+  - Среднее число вызовов инструментов на задачу
+  - Всего вызовов инструментов
 
-- **Per-Task Results**:
-  - Prompt and expected response
-  - Actual response from the agent
-  - Whether the answer was correct (✅/❌)
-  - Duration and tool call details
-  - Agent's summary of its approach
-  - Agent's feedback on the tools
+- **Результаты по задачам**:
+  - Промпт и ожидаемый ответ
+  - Фактический ответ агента
+  - Был ли ответ верным (✅/❌)
+  - Длительность и детали вызовов инструментов
+  - Краткое изложение подхода агентом
+  - Обратная связь агента об инструментах
 
-### Save Report to File
+### Сохранить отчёт в файл
 
 ```bash
 python scripts/evaluation.py \
@@ -527,11 +527,11 @@ python scripts/evaluation.py \
   evaluation.xml
 ```
 
-## Complete Example Workflow
+## Полный пример процесса
 
-Here's a complete example of creating and running an evaluation:
+Вот полный пример создания и запуска оценки:
 
-1. **Create your evaluation file** (`my_evaluation.xml`):
+1. **Создайте файл оценки** (`my_evaluation.xml`):
 
 ```xml
 <evaluation>
@@ -550,14 +550,14 @@ Here's a complete example of creating and running an evaluation:
 </evaluation>
 ```
 
-2. **Install dependencies**:
+2. **Установите зависимости**:
 
 ```bash
 pip install -r scripts/requirements.txt
 export ANTHROPIC_API_KEY=your_api_key
 ```
 
-3. **Run evaluation**:
+3. **Запустите оценку**:
 
 ```bash
 python scripts/evaluation.py \
@@ -569,34 +569,34 @@ python scripts/evaluation.py \
   my_evaluation.xml
 ```
 
-4. **Review the report** in `github_eval_report.md` to:
-   - See which questions passed/failed
-   - Read the agent's feedback on your tools
-   - Identify areas for improvement
-   - Iterate on your MCP server design
+4. **Просмотрите отчёт** в `github_eval_report.md`, чтобы:
+   - Увидеть, какие вопросы прошли или провалились
+   - Прочитать обратную связь агента об инструментах
+   - Выявить области для улучшения
+   - Итерировать дизайн сервера MCP
 
-## Troubleshooting
+## Устранение неполадок
 
-### Connection Errors
+### Ошибки соединения
 
-If you get connection errors:
-- **STDIO**: Verify the command and arguments are correct
-- **SSE/HTTP**: Check the URL is accessible and headers are correct
-- Ensure any required API keys are set in environment variables or headers
+Если получаете ошибки соединения:
+- **STDIO**: проверьте, что команда и аргументы верны
+- **SSE/HTTP**: проверьте, что URL доступен и заголовки верны
+- Убедитесь, что нужные ключи API заданы в переменных окружения или заголовках
 
-### Low Accuracy
+### Низкая точность
 
-If many evaluations fail:
-- Review the agent's feedback for each task
-- Check if tool descriptions are clear and comprehensive
-- Verify input parameters are well-documented
-- Consider whether tools return too much or too little data
-- Ensure error messages are actionable
+Если много оценок проваливается:
+- Просмотрите обратную связь агента по каждой задаче
+- Проверьте, ясны ли и полны ли описания инструментов
+- Проверьте, хорошо ли задокументированы входные параметры
+- Подумайте, не возвращают ли инструменты слишком много или слишком мало данных
+- Убедитесь, что сообщения об ошибках действенны
 
-### Timeout Issues
+### Проблемы с таймаутом
 
-If tasks are timing out:
-- Use a more capable model (e.g., `claude-3-7-sonnet-20250219`)
-- Check if tools are returning too much data
-- Verify pagination is working correctly
-- Consider simplifying complex questions
+Если задачи истекают по таймауту:
+- Используйте более способную модель (например, `claude-3-7-sonnet-20250219`)
+- Проверьте, не возвращают ли инструменты слишком много данных
+- Проверьте, корректно ли работает пагинация
+- Рассмотрите упрощение сложных вопросов

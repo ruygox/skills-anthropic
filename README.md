@@ -1,68 +1,73 @@
-> **Note:** This repository contains Anthropic's implementation of skills for Claude. For information about the Agent Skills standard, see [agentskills.io](http://agentskills.io).
-
-[![skills.sh](https://skills.sh/b/anthropics/skills)](https://skills.sh/anthropics/skills)
+> **Примечание:** этот репозиторий содержит реализацию skills для Claude от Anthropic. Сведения о стандарте Agent Skills публикует проект Agent Skills.
 
 # Skills
-Skills are folders of instructions, scripts, and resources that Claude loads dynamically to improve performance on specialized tasks. Skills teach Claude how to complete specific tasks in a repeatable way, whether that's creating documents with your company's brand guidelines, analyzing data using your organization's specific workflows, or automating personal tasks.
 
-For more information, check out:
-- [What are skills?](https://support.claude.com/en/articles/12512176-what-are-skills)
-- [Using skills in Claude](https://support.claude.com/en/articles/12512180-using-skills-in-claude)
-- [How to create custom skills](https://support.claude.com/en/articles/12512198-creating-custom-skills)
-- [Equipping agents for the real world with Agent Skills](https://anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills)
+Skills это папки с инструкциями, скриптами и ресурсами, которые Claude загружает динамически, чтобы лучше справляться со специализированными задачами. Skills учат Claude выполнять конкретные задачи повторяемым способом: создавать документы по гайдлайнам бренда компании, анализировать данные по внутренним процессам организации или автоматизировать личные задачи.
 
-# About This Repository
+Дополнительные материалы Anthropic:
 
-This repository contains skills that demonstrate what's possible with Claude's skills system. These skills range from creative applications (art, music, design) to technical tasks (testing web apps, MCP server generation) to enterprise workflows (communications, branding, etc.).
+- Что такое skills
+- Как пользоваться skills в Claude
+- Как создавать свои skills
+- Как оснащать агентов для реальной работы с помощью Agent Skills
 
-Each skill is self-contained in its own folder with a `SKILL.md` file containing the instructions and metadata that Claude uses. Browse through these skills to get inspiration for your own skills or to understand different patterns and approaches.
+# Об этом репозитории
 
-Many skills in this repo are open source (Apache 2.0). We've also included the document creation & editing skills that power [Claude's document capabilities](https://www.anthropic.com/news/create-files) under the hood in the [`skills/docx`](./skills/docx), [`skills/pdf`](./skills/pdf), [`skills/pptx`](./skills/pptx), and [`skills/xlsx`](./skills/xlsx) subfolders. These are also open source (Apache 2.0), and we wanted to share them with developers as a reference for more complex skills that are actively used in a production AI application.
+В репозитории лежат skills, которые показывают, что умеет система skills Claude. Среди них творческие приложения (искусство, музыка, дизайн), технические задачи (тестирование веб-приложений, генерация MCP-серверов) и корпоративные процессы (коммуникации, брендинг и так далее).
 
-## Disclaimer
+Каждый skill самодостаточен и лежит в своей папке с файлом `SKILL.md`, где находятся инструкции и метаданные для Claude. Просмотрите эти skills, чтобы взять идеи для своих skills или разобрать разные паттерны и подходы.
 
-**These skills are provided for demonstration and educational purposes only.** While some of these capabilities may be available in Claude, the implementations and behaviors you receive from Claude may differ from what is shown in these skills. These skills are meant to illustrate patterns and possibilities. Always test skills thoroughly in your own environment before relying on them for critical tasks.
+Многие skills в этом репозитории открыты (Apache 2.0). Anthropic также включила skills создания и правки документов, которые питают работу Claude с документами, в подпапках [`skills/docx`](./skills/docx), [`skills/pdf`](./skills/pdf), [`skills/pptx`](./skills/pptx) и [`skills/xlsx`](./skills/xlsx). Они тоже открыты (Apache 2.0). Anthropic опубликовала их для разработчиков как образец более сложных skills, которые реально работают в продакшен-приложении с ИИ.
 
-# Skill Sets
-- [./skills](./skills): Skill examples for Creative & Design, Development & Technical, Enterprise & Communication, and Document Skills
-- [./spec](./spec): The Agent Skills specification
-- [./template](./template): Skill template
+## Отказ от ответственности
 
-# Try in Claude Code, Claude.ai, and the API
+**Эти skills предоставляются только для демонстрации и обучения.** Часть таких возможностей может быть доступна в Claude, но реализации и поведение, которые вы получите от Claude, могут отличаться от того, что показано в этих skills. Skills нужны, чтобы показать паттерны и возможности. Всегда тщательно проверяйте skills в своей среде, прежде чем опираться на них в критичных задачах.
+
+# Наборы skills
+
+- [./skills](./skills): примеры skills для творчества и дизайна, разработки и техники, корпоративных коммуникаций и работы с документами
+- [./spec](./spec): спецификация Agent Skills
+- [./template](./template): шаблон skill
+
+# Как попробовать в Claude Code, Claude.ai и API
 
 ## Claude Code
-You can register this repository as a Claude Code Plugin marketplace by running the following command in Claude Code:
+
+Этот репозиторий можно зарегистрировать как marketplace плагинов Claude Code командой в Claude Code:
+
 ```
 /plugin marketplace add anthropics/skills
 ```
 
-Then, to install a specific set of skills:
-1. Select `Browse and install plugins`
-2. Select `anthropic-agent-skills`
-3. Select `document-skills` or `example-skills`
-4. Select `Install now`
+Затем, чтобы установить конкретный набор skills:
 
-Alternatively, directly install either Plugin via:
+1. Выберите `Browse and install plugins`
+2. Выберите `anthropic-agent-skills`
+3. Выберите `document-skills` или `example-skills`
+4. Выберите `Install now`
+
+Либо установите любой из плагинов напрямую:
+
 ```
 /plugin install document-skills@anthropic-agent-skills
 /plugin install example-skills@anthropic-agent-skills
 ```
 
-After installing the plugin, you can use the skill by just mentioning it. For instance, if you install the `document-skills` plugin from the marketplace, you can ask Claude Code to do something like: "Use the PDF skill to extract the form fields from `path/to/some-file.pdf`"
+После установки плагина skill можно вызвать простым упоминанием. Например, если установлен плагин `document-skills` из marketplace, можно попросить Claude Code сделать что-то вроде: «Используй PDF skill, чтобы извлечь поля формы из `path/to/some-file.pdf`».
 
 ## Claude.ai
 
-These example skills are all already available to paid plans in Claude.ai. 
+Эти примеры skills уже доступны на платных планах в Claude.ai.
 
-To use any skill from this repository or upload custom skills, follow the instructions in [Using skills in Claude](https://support.claude.com/en/articles/12512180-using-skills-in-claude#h_a4222fa77b).
+Чтобы пользоваться любым skill из этого репозитория или загрузить свои skills, следуйте инструкции Anthropic «Как пользоваться skills в Claude».
 
 ## Claude API
 
-You can use Anthropic's pre-built skills, and upload custom skills, via the Claude API. See the [Skills API Quickstart](https://docs.claude.com/en/api/skills-guide#creating-a-skill) for more.
+Через Claude API можно пользоваться готовыми skills Anthropic и загружать свои. Подробности есть в кратком руководстве Skills API.
 
-# Creating a Basic Skill
+# Как создать простой skill
 
-Skills are simple to create - just a folder with a `SKILL.md` file containing YAML frontmatter and instructions. You can use the **template-skill** in this repository as a starting point:
+Skills создаются просто: папка с файлом `SKILL.md`, в котором есть YAML frontmatter и инструкции. За отправную точку можно взять **template-skill** в этом репозитории:
 
 ```markdown
 ---
@@ -83,14 +88,15 @@ description: A clear description of what this skill does and when to use it
 - Guideline 2
 ```
 
-The frontmatter requires only two fields:
-- `name` - A unique identifier for your skill (lowercase, hyphens for spaces)
-- `description` - A complete description of what the skill does and when to use it
+Во frontmatter обязательны только два поля:
 
-The markdown content below contains the instructions, examples, and guidelines that Claude will follow. For more details, see [How to create custom skills](https://support.claude.com/en/articles/12512198-creating-custom-skills).
+- `name`: уникальный идентификатор skill (строчные буквы, дефисы вместо пробелов)
+- `description`: полное описание того, что skill делает и когда его использовать
 
-# Partner Skills
+Markdown ниже frontmatter содержит инструкции, примеры и правила, которым Claude будет следовать. Подробности есть в материале Anthropic «Как создавать свои skills».
 
-Skills are a great way to teach Claude how to get better at using specific pieces of software. As we see awesome example skills from partners, we may highlight some of them here:
+# Skills партнёров
 
-- **Notion** - [Notion Skills for Claude](https://www.notion.so/notiondevs/Notion-Skills-for-Claude-28da4445d27180c7af1df7d8615723d0)
+Skills хорошо учат Claude лучше пользоваться конкретным ПО. Когда у партнёров появляются сильные примеры skills, Anthropic может отметить некоторые из них здесь:
+
+- **Notion**: Notion Skills for Claude

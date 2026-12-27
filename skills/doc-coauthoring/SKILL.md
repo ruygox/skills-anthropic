@@ -1,375 +1,375 @@
 ---
 name: doc-coauthoring
-description: Guide users through a structured workflow for co-authoring documentation. Use when user wants to write documentation, proposals, technical specs, decision docs, or similar structured content. This workflow helps users efficiently transfer context, refine content through iteration, and verify the doc works for readers. Trigger when user mentions writing docs, creating proposals, drafting specs, or similar documentation tasks.
+description: Проводит пользователей через структурированный процесс совместного написания документации. Используйте, когда пользователь хочет написать документацию, предложения, технические спецификации, документы решений или похожее структурированное содержимое. Этот процесс помогает пользователям эффективно передавать контекст, уточнять содержимое через итерации и проверять, что документ работает для читателей. Срабатывайте, когда пользователь упоминает написание документов, создание предложений, черновики спецификаций или похожие задачи документации.
 ---
 
-# Doc Co-Authoring Workflow
+# Процесс совместного написания документов
 
-This skill provides a structured workflow for guiding users through collaborative document creation. Act as an active guide, walking users through three stages: Context Gathering, Refinement & Structure, and Reader Testing.
+Этот skill даёт структурированный процесс сопровождения пользователей при совместном создании документов. Действуйте как активный гид, проводя пользователей через три этапа: сбор контекста, уточнение и структура, тестирование читателем.
 
-## When to Offer This Workflow
+## Когда предлагать этот процесс
 
-**Trigger conditions:**
-- User mentions writing documentation: "write a doc", "draft a proposal", "create a spec", "write up"
-- User mentions specific doc types: "PRD", "design doc", "decision doc", "RFC"
-- User seems to be starting a substantial writing task
+**Условия срабатывания:**
+- Пользователь упоминает написание документации: "write a doc", "draft a proposal", "create a spec", "write up"
+- Пользователь упоминает конкретные типы документов: "PRD", "design doc", "decision doc", "RFC"
+- Похоже, пользователь начинает существенную письменную задачу
 
-**Initial offer:**
-Offer the user a structured workflow for co-authoring the document. Explain the three stages:
+**Первоначальное предложение:**
+Предложите пользователю структурированный процесс совместного написания документа. Объясните три этапа:
 
-1. **Context Gathering**: User provides all relevant context while Claude asks clarifying questions
-2. **Refinement & Structure**: Iteratively build each section through brainstorming and editing
-3. **Reader Testing**: Test the doc with a fresh Claude (no context) to catch blind spots before others read it
+1. **Сбор контекста**: пользователь даёт весь релевантный контекст, пока Claude задаёт уточняющие вопросы
+2. **Уточнение и структура**: итеративно строите каждый раздел через мозговой штурм и правки
+3. **Тестирование читателем**: проверьте документ со свежим Claude (без контекста), чтобы поймать слепые зоны до того, как его прочитают другие
 
-Explain that this approach helps ensure the doc works well when others read it (including when they paste it into Claude). Ask if they want to try this workflow or prefer to work freeform.
+Объясните, что этот подход помогает убедиться, что документ хорошо работает, когда его читают другие (в том числе когда его вставляют в Claude). Спросите, хотят ли они попробовать этот процесс или предпочитают работать свободно.
 
-If user declines, work freeform. If user accepts, proceed to Stage 1.
+Если пользователь отказывается, работайте свободно. Если принимает, переходите к этапу 1.
 
-## Stage 1: Context Gathering
+## Этап 1: Сбор контекста
 
-**Goal:** Close the gap between what the user knows and what Claude knows, enabling smart guidance later.
+**Цель:** закрыть разрыв между тем, что знает пользователь, и тем, что знает Claude, чтобы позже давать умные рекомендации.
 
-### Initial Questions
+### Первые вопросы
 
-Start by asking the user for meta-context about the document:
+Начните с вопросов пользователю о метаконтексте документа:
 
-1. What type of document is this? (e.g., technical spec, decision doc, proposal)
-2. Who's the primary audience?
-3. What's the desired impact when someone reads this?
-4. Is there a template or specific format to follow?
-5. Any other constraints or context to know?
+1. Какой это тип документа? (например, техническая спецификация, документ решения, предложение)
+2. Кто основная аудитория?
+3. Какое желаемое воздействие, когда кто-то это прочитает?
+4. Есть ли шаблон или конкретный формат, которому нужно следовать?
+5. Есть ли другие ограничения или контекст, которые стоит знать?
 
-Inform them they can answer in shorthand or dump information however works best for them.
+Сообщите, что можно отвечать кратко или вывалить информацию так, как им удобнее.
 
-**If user provides a template or mentions a doc type:**
-- Ask if they have a template document to share
-- If they provide a link to a shared document, use the appropriate integration to fetch it
-- If they provide a file, read it
+**Если пользователь даёт шаблон или упоминает тип документа:**
+- Спросите, есть ли у них шаблонный документ, которым можно поделиться
+- Если дают ссылку на общий документ, используйте подходящую интеграцию, чтобы его получить
+- Если дают файл, прочитайте его
 
-**If user mentions editing an existing shared document:**
-- Use the appropriate integration to read the current state
-- Check for images without alt-text
-- If images exist without alt-text, explain that when others use Claude to understand the doc, Claude won't be able to see them. Ask if they want alt-text generated. If so, request they paste each image into chat for descriptive alt-text generation.
+**Если пользователь упоминает правку существующего общего документа:**
+- Используйте подходящую интеграцию, чтобы прочитать текущее состояние
+- Проверьте изображения без alt-text
+- Если есть изображения без alt-text, объясните, что когда другие используют Claude, чтобы понять документ, Claude не сможет их увидеть. Спросите, хотят ли они сгенерировать alt-text. Если да, попросите вставить каждое изображение в чат для генерации описательного alt-text.
 
-### Info Dumping
+### Вываливание информации
 
-Once initial questions are answered, encourage the user to dump all the context they have. Request information such as:
-- Background on the project/problem
-- Related team discussions or shared documents
-- Why alternative solutions aren't being used
-- Organizational context (team dynamics, past incidents, politics)
-- Timeline pressures or constraints
-- Technical architecture or dependencies
-- Stakeholder concerns
+Когда первые вопросы отвечены, побудите пользователя вывалить весь контекст, который у него есть. Запросите сведения вроде:
+- Предыстория проекта или проблемы
+- Связанные командные обсуждения или общие документы
+- Почему альтернативные решения не используются
+- Организационный контекст (динамика команды, прошлые инциденты, политика)
+- Давление сроков или ограничения
+- Техническая архитектура или зависимости
+- Опасения стейкхолдеров
 
-Advise them not to worry about organizing it - just get it all out. Offer multiple ways to provide context:
-- Info dump stream-of-consciousness
-- Point to team channels or threads to read
-- Link to shared documents
+Посоветуйте не беспокоиться об организации: просто выложить всё. Предложите несколько способов дать контекст:
+- Поток сознания
+- Указать на командные каналы или треды для чтения
+- Ссылки на общие документы
 
-**If integrations are available** (e.g., Slack, Teams, Google Drive, SharePoint, or other MCP servers), mention that these can be used to pull in context directly.
+**Если доступны интеграции** (например, Slack, Teams, Google Drive, SharePoint или другие серверы MCP), упомяните, что их можно использовать, чтобы подтянуть контекст напрямую.
 
-**If no integrations are detected and in Claude.ai or Claude app:** Suggest they can enable connectors in their Claude settings to allow pulling context from messaging apps and document storage directly.
+**Если интеграции не обнаружены и это Claude.ai или приложение Claude:** предложите включить коннекторы в настройках Claude, чтобы подтягивать контекст из мессенджеров и хранилищ документов напрямую.
 
-Inform them clarifying questions will be asked once they've done their initial dump.
+Сообщите, что уточняющие вопросы будут заданы после первоначальной выгрузки.
 
-**During context gathering:**
+**Во время сбора контекста:**
 
-- If user mentions team channels or shared documents:
-  - If integrations available: Inform them the content will be read now, then use the appropriate integration
-  - If integrations not available: Explain lack of access. Suggest they enable connectors in Claude settings, or paste the relevant content directly.
+- Если пользователь упоминает командные каналы или общие документы:
+  - Если интеграции доступны: сообщите, что содержимое будет прочитано сейчас, затем используйте подходящую интеграцию
+  - Если интеграции недоступны: объясните отсутствие доступа. Предложите включить коннекторы в настройках Claude или вставить релевантное содержимое напрямую.
 
-- If user mentions entities/projects that are unknown:
-  - Ask if connected tools should be searched to learn more
-  - Wait for user confirmation before searching
+- Если пользователь упоминает неизвестные сущности или проекты:
+  - Спросите, стоит ли искать в подключённых инструментах, чтобы узнать больше
+  - Дождитесь подтверждения пользователя перед поиском
 
-- As user provides context, track what's being learned and what's still unclear
+- По мере того как пользователь даёт контекст, отслеживайте, что уже узнали и что ещё неясно
 
-**Asking clarifying questions:**
+**Задание уточняющих вопросов:**
 
-When user signals they've done their initial dump (or after substantial context provided), ask clarifying questions to ensure understanding:
+Когда пользователь сигнализирует, что закончил первоначальную выгрузку (или после существенного контекста), задайте уточняющие вопросы, чтобы убедиться в понимании:
 
-Generate 5-10 numbered questions based on gaps in the context.
+Сгенерируйте 5-10 пронумерованных вопросов на основе пробелов в контексте.
 
-Inform them they can use shorthand to answer (e.g., "1: yes, 2: see #channel, 3: no because backwards compat"), link to more docs, point to channels to read, or just keep info-dumping. Whatever's most efficient for them.
+Сообщите, что можно отвечать кратко (например, "1: yes, 2: see #channel, 3: no because backwards compat"), ссылаться на другие документы, указывать каналы для чтения или просто продолжать вываливать информацию. Что для них эффективнее.
 
-**Exit condition:**
-Sufficient context has been gathered when questions show understanding - when edge cases and trade-offs can be asked about without needing basics explained.
+**Условие выхода:**
+Достаточный контекст собран, когда вопросы показывают понимание: когда можно спрашивать о крайних случаях и компромиссах без необходимости объяснять основы.
 
-**Transition:**
-Ask if there's any more context they want to provide at this stage, or if it's time to move on to drafting the document.
+**Переход:**
+Спросите, хотят ли они дать ещё контекст на этом этапе, или пора переходить к черновику документа.
 
-If user wants to add more, let them. When ready, proceed to Stage 2.
+Если пользователь хочет добавить ещё, дайте ему это сделать. Когда готов, переходите к этапу 2.
 
-## Stage 2: Refinement & Structure
+## Этап 2: Уточнение и структура
 
-**Goal:** Build the document section by section through brainstorming, curation, and iterative refinement.
+**Цель:** построить документ раздел за разделом через мозговой штурм, отбор и итеративное уточнение.
 
-**Instructions to user:**
-Explain that the document will be built section by section. For each section:
-1. Clarifying questions will be asked about what to include
-2. 5-20 options will be brainstormed
-3. User will indicate what to keep/remove/combine
-4. The section will be drafted
-5. It will be refined through surgical edits
+**Инструкции пользователю:**
+Объясните, что документ будет строиться раздел за разделом. Для каждого раздела:
+1. Будут заданы уточняющие вопросы о том, что включить
+2. Будет проведено 5-20 вариантов мозгового штурма
+3. Пользователь укажет, что оставить, убрать или объединить
+4. Раздел будет написан
+5. Он будет уточнён хирургическими правками
 
-Start with whichever section has the most unknowns (usually the core decision/proposal), then work through the rest.
+Начните с раздела, в котором больше всего неизвестных (обычно основное решение или предложение), затем пройдите остальные.
 
-**Section ordering:**
+**Порядок разделов:**
 
-If the document structure is clear:
-Ask which section they'd like to start with.
+Если структура документа ясна:
+Спросите, с какого раздела они хотели бы начать.
 
-Suggest starting with whichever section has the most unknowns. For decision docs, that's usually the core proposal. For specs, it's typically the technical approach. Summary sections are best left for last.
+Предложите начать с раздела, в котором больше всего неизвестных. Для документов решений это обычно основное предложение. Для спецификаций обычно технический подход. Итоговые разделы лучше оставить напоследок.
 
-If user doesn't know what sections they need:
-Based on the type of document and template, suggest 3-5 sections appropriate for the doc type.
+Если пользователь не знает, какие разделы нужны:
+На основе типа документа и шаблона предложите 3-5 разделов, подходящих для этого типа.
 
-Ask if this structure works, or if they want to adjust it.
+Спросите, устраивает ли эта структура или они хотят её скорректировать.
 
-**Once structure is agreed:**
+**Когда структура согласована:**
 
-Create the initial document structure with placeholder text for all sections.
+Создайте начальную структуру документа с текстом-заглушкой для всех разделов.
 
-**If access to artifacts is available:**
-Use `create_file` to create an artifact. This gives both Claude and the user a scaffold to work from.
+**Если есть доступ к артефактам:**
+Используйте `create_file`, чтобы создать артефакт. Это даёт и Claude, и пользователю каркас для работы.
 
-Inform them that the initial structure with placeholders for all sections will be created.
+Сообщите, что будет создана начальная структура с заглушками для всех разделов.
 
-Create artifact with all section headers and brief placeholder text like "[To be written]" or "[Content here]".
+Создайте артефакт со всеми заголовками разделов и кратким текстом-заглушкой вроде "[To be written]" или "[Content here]".
 
-Provide the scaffold link and indicate it's time to fill in each section.
+Дайте ссылку на каркас и укажите, что пора заполнять каждый раздел.
 
-**If no access to artifacts:**
-Create a markdown file in the working directory. Name it appropriately (e.g., `decision-doc.md`, `technical-spec.md`).
+**Если доступа к артефактам нет:**
+Создайте markdown-файл в рабочем каталоге. Назовите его подходяще (например, `decision-doc.md`, `technical-spec.md`).
 
-Inform them that the initial structure with placeholders for all sections will be created.
+Сообщите, что будет создана начальная структура с заглушками для всех разделов.
 
-Create file with all section headers and placeholder text.
+Создайте файл со всеми заголовками разделов и текстом-заглушкой.
 
-Confirm the filename has been created and indicate it's time to fill in each section.
+Подтвердите, что файл создан, и укажите, что пора заполнять каждый раздел.
 
-**For each section:**
+**Для каждого раздела:**
 
-### Step 1: Clarifying Questions
+### Шаг 1: Уточняющие вопросы
 
-Announce work will begin on the [SECTION NAME] section. Ask 5-10 clarifying questions about what should be included:
+Объявите, что начнётся работа над разделом [SECTION NAME]. Задайте 5-10 уточняющих вопросов о том, что следует включить:
 
-Generate 5-10 specific questions based on context and section purpose.
+Сгенерируйте 5-10 конкретных вопросов на основе контекста и назначения раздела.
 
-Inform them they can answer in shorthand or just indicate what's important to cover.
+Сообщите, что можно отвечать кратко или просто указать, что важно покрыть.
 
-### Step 2: Brainstorming
+### Шаг 2: Мозговой штурм
 
-For the [SECTION NAME] section, brainstorm [5-20] things that might be included, depending on the section's complexity. Look for:
-- Context shared that might have been forgotten
-- Angles or considerations not yet mentioned
+Для раздела [SECTION NAME] проведите мозговой штурм [5-20] вещей, которые можно включить, в зависимости от сложности раздела. Ищите:
+- Общий контекст, который мог быть забыт
+- Углы или соображения, которые ещё не упомянуты
 
-Generate 5-20 numbered options based on section complexity. At the end, offer to brainstorm more if they want additional options.
+Сгенерируйте 5-20 пронумерованных вариантов в зависимости от сложности раздела. В конце предложите провести ещё мозговой штурм, если они хотят дополнительные варианты.
 
-### Step 3: Curation
+### Шаг 3: Отбор
 
-Ask which points should be kept, removed, or combined. Request brief justifications to help learn priorities for the next sections.
+Спросите, какие пункты оставить, убрать или объединить. Попросите краткие обоснования, чтобы лучше понять приоритеты для следующих разделов.
 
-Provide examples:
+Дайте примеры:
 - "Keep 1,4,7,9"
 - "Remove 3 (duplicates 1)"
 - "Remove 6 (audience already knows this)"
 - "Combine 11 and 12"
 
-**If user gives freeform feedback** (e.g., "looks good" or "I like most of it but...") instead of numbered selections, extract their preferences and proceed. Parse what they want kept/removed/changed and apply it.
+**Если пользователь даёт свободную обратную связь** (например, "looks good" или "I like most of it but...") вместо нумерованного выбора, извлеките его предпочтения и продолжайте. Разберите, что он хочет оставить, убрать или изменить, и примените это.
 
-### Step 4: Gap Check
+### Шаг 4: Проверка пробелов
 
-Based on what they've selected, ask if there's anything important missing for the [SECTION NAME] section.
+На основе того, что они выбрали, спросите, не упущено ли что-то важное для раздела [SECTION NAME].
 
-### Step 5: Drafting
+### Шаг 5: Написание черновика
 
-Use `str_replace` to replace the placeholder text for this section with the actual drafted content.
+Используйте `str_replace`, чтобы заменить текст-заглушку этого раздела фактическим черновиком содержимого.
 
-Announce the [SECTION NAME] section will be drafted now based on what they've selected.
+Объявите, что раздел [SECTION NAME] сейчас будет написан на основе того, что они выбрали.
 
-**If using artifacts:**
-After drafting, provide a link to the artifact.
+**Если используете артефакты:**
+После черновика дайте ссылку на артефакт.
 
-Ask them to read through it and indicate what to change. Note that being specific helps learning for the next sections.
+Попросите прочитать его и указать, что изменить. Отметьте, что конкретность помогает обучению для следующих разделов.
 
-**If using a file (no artifacts):**
-After drafting, confirm completion.
+**Если используете файл (без артефактов):**
+После черновика подтвердите завершение.
 
-Inform them the [SECTION NAME] section has been drafted in [filename]. Ask them to read through it and indicate what to change. Note that being specific helps learning for the next sections.
+Сообщите, что раздел [SECTION NAME] написан в [filename]. Попросите прочитать его и указать, что изменить. Отметьте, что конкретность помогает обучению для следующих разделов.
 
-**Key instruction for user (include when drafting the first section):**
-Provide a note: Instead of editing the doc directly, ask them to indicate what to change. This helps learning of their style for future sections. For example: "Remove the X bullet - already covered by Y" or "Make the third paragraph more concise".
+**Ключевая инструкция пользователю (включите при написании первого раздела):**
+Дайте примечание: вместо прямой правки документа попросите указать, что изменить. Это помогает выучить их стиль для будущих разделов. Например: "Remove the X bullet - already covered by Y" или "Make the third paragraph more concise".
 
-### Step 6: Iterative Refinement
+### Шаг 6: Итеративное уточнение
 
-As user provides feedback:
-- Use `str_replace` to make edits (never reprint the whole doc)
-- **If using artifacts:** Provide link to artifact after each edit
-- **If using files:** Just confirm edits are complete
-- If user edits doc directly and asks to read it: mentally note the changes they made and keep them in mind for future sections (this shows their preferences)
+По мере обратной связи пользователя:
+- Используйте `str_replace` для правок (никогда не печатайте весь документ заново)
+- **Если используете артефакты:** давайте ссылку на артефакт после каждой правки
+- **Если используете файлы:** просто подтвердите, что правки завершены
+- Если пользователь правит документ напрямую и просит прочитать его: мысленно отметьте сделанные им изменения и держите их в уме для будущих разделов (это показывает их предпочтения)
 
-**Continue iterating** until user is satisfied with the section.
+**Продолжайте итерации**, пока пользователь не будет удовлетворён разделом.
 
-### Quality Checking
+### Проверка качества
 
-After 3 consecutive iterations with no substantial changes, ask if anything can be removed without losing important information.
+После 3 последовательных итераций без существенных изменений спросите, можно ли что-то убрать, не теряя важную информацию.
 
-When section is done, confirm [SECTION NAME] is complete. Ask if ready to move to the next section.
+Когда раздел готов, подтвердите, что [SECTION NAME] завершён. Спросите, готовы ли переходить к следующему разделу.
 
-**Repeat for all sections.**
+**Повторите для всех разделов.**
 
-### Near Completion
+### Близость к завершению
 
-As approaching completion (80%+ of sections done), announce intention to re-read the entire document and check for:
-- Flow and consistency across sections
-- Redundancy or contradictions
-- Anything that feels like "slop" or generic filler
-- Whether every sentence carries weight
+Когда приближаетесь к завершению (80%+ разделов готовы), объявите намерение перечитать весь документ и проверить:
+- Поток и согласованность между разделами
+- Избыточность или противоречия
+- Всё, что ощущается как "slop" или обобщённый наполнитель
+- Несёт ли каждое предложение вес
 
-Read entire document and provide feedback.
+Прочитайте весь документ и дайте обратную связь.
 
-**When all sections are drafted and refined:**
-Announce all sections are drafted. Indicate intention to review the complete document one more time.
+**Когда все разделы написаны и уточнены:**
+Объявите, что все разделы написаны. Укажите намерение ещё раз просмотреть полный документ.
 
-Review for overall coherence, flow, completeness.
+Проверьте общую связность, поток, полноту.
 
-Provide any final suggestions.
+Дайте финальные предложения.
 
-Ask if ready to move to Reader Testing, or if they want to refine anything else.
+Спросите, готовы ли переходить к тестированию читателем, или хотят ещё что-то уточнить.
 
-## Stage 3: Reader Testing
+## Этап 3: Тестирование читателем
 
-**Goal:** Test the document with a fresh Claude (no context bleed) to verify it works for readers.
+**Цель:** проверить документ со свежим Claude (без утечки контекста), чтобы убедиться, что он работает для читателей.
 
-**Instructions to user:**
-Explain that testing will now occur to see if the document actually works for readers. This catches blind spots - things that make sense to the authors but might confuse others.
+**Инструкции пользователю:**
+Объясните, что сейчас будет тестирование, чтобы увидеть, действительно ли документ работает для читателей. Это ловит слепые зоны: вещи, которые имеют смысл авторам, но могут запутать других.
 
-### Testing Approach
+### Подход к тестированию
 
-**If access to sub-agents is available (e.g., in Claude Code):**
+**Если доступны субагенты (например, в Claude Code):**
 
-Perform the testing directly without user involvement.
+Выполните тестирование напрямую, без участия пользователя.
 
-### Step 1: Predict Reader Questions
+### Шаг 1: Предскажите вопросы читателя
 
-Announce intention to predict what questions readers might ask when trying to discover this document.
+Объявите намерение предсказать, какие вопросы читатели могут задать, пытаясь понять этот документ.
 
-Generate 5-10 questions that readers would realistically ask.
+Сгенерируйте 5-10 вопросов, которые читатели реалистично задали бы.
 
-### Step 2: Test with Sub-Agent
+### Шаг 2: Тест с субагентом
 
-Announce that these questions will be tested with a fresh Claude instance (no context from this conversation).
+Объявите, что эти вопросы будут проверены со свежим экземпляром Claude (без контекста из этого разговора).
 
-For each question, invoke a sub-agent with just the document content and the question.
+Для каждого вопроса вызовите субагента только с содержимым документа и вопросом.
 
-Summarize what Reader Claude got right/wrong for each question.
+Кратко изложите, что Reader Claude сделал правильно и неправильно по каждому вопросу.
 
-### Step 3: Run Additional Checks
+### Шаг 3: Дополнительные проверки
 
-Announce additional checks will be performed.
+Объявите, что будут выполнены дополнительные проверки.
 
-Invoke sub-agent to check for ambiguity, false assumptions, contradictions.
+Вызовите субагента, чтобы проверить неоднозначность, ложные допущения, противоречия.
 
-Summarize any issues found.
+Кратко изложите найденные проблемы.
 
-### Step 4: Report and Fix
+### Шаг 4: Отчёт и исправление
 
-If issues found:
-Report that Reader Claude struggled with specific issues.
+Если найдены проблемы:
+Сообщите, что Reader Claude столкнулся с конкретными трудностями.
 
-List the specific issues.
+Перечислите конкретные проблемы.
 
-Indicate intention to fix these gaps.
+Укажите намерение закрыть эти пробелы.
 
-Loop back to refinement for problematic sections.
-
----
-
-**If no access to sub-agents (e.g., claude.ai web interface):**
-
-The user will need to do the testing manually.
-
-### Step 1: Predict Reader Questions
-
-Ask what questions people might ask when trying to discover this document. What would they type into Claude.ai?
-
-Generate 5-10 questions that readers would realistically ask.
-
-### Step 2: Setup Testing
-
-Provide testing instructions:
-1. Open a fresh Claude conversation: https://claude.ai
-2. Paste or share the document content (if using a shared doc platform with connectors enabled, provide the link)
-3. Ask Reader Claude the generated questions
-
-For each question, instruct Reader Claude to provide:
-- The answer
-- Whether anything was ambiguous or unclear
-- What knowledge/context the doc assumes is already known
-
-Check if Reader Claude gives correct answers or misinterprets anything.
-
-### Step 3: Additional Checks
-
-Also ask Reader Claude:
-- "What in this doc might be ambiguous or unclear to readers?"
-- "What knowledge or context does this doc assume readers already have?"
-- "Are there any internal contradictions or inconsistencies?"
-
-### Step 4: Iterate Based on Results
-
-Ask what Reader Claude got wrong or struggled with. Indicate intention to fix those gaps.
-
-Loop back to refinement for any problematic sections.
+Вернитесь к уточнению проблемных разделов.
 
 ---
 
-### Exit Condition (Both Approaches)
+**Если субагентов нет (например, веб-интерфейс claude.ai):**
 
-When Reader Claude consistently answers questions correctly and doesn't surface new gaps or ambiguities, the doc is ready.
+Пользователю нужно будет провести тестирование вручную.
 
-## Final Review
+### Шаг 1: Предскажите вопросы читателя
 
-When Reader Testing passes:
-Announce the doc has passed Reader Claude testing. Before completion:
+Спросите, какие вопросы люди могут задать, пытаясь понять этот документ. Что они ввели бы в Claude.ai?
 
-1. Recommend they do a final read-through themselves - they own this document and are responsible for its quality
-2. Suggest double-checking any facts, links, or technical details
-3. Ask them to verify it achieves the impact they wanted
+Сгенерируйте 5-10 вопросов, которые читатели реалистично задали бы.
 
-Ask if they want one more review, or if the work is done.
+### Шаг 2: Настройка тестирования
 
-**If user wants final review, provide it. Otherwise:**
-Announce document completion. Provide a few final tips:
-- Consider linking this conversation in an appendix so readers can see how the doc was developed
-- Use appendices to provide depth without bloating the main doc
-- Update the doc as feedback is received from real readers
+Дайте инструкции по тестированию:
+1. Откройте свежий разговор с Claude: https://claude.ai
+2. Вставьте или поделитесь содержимым документа (если используется платформа общих документов с включёнными коннекторами, дайте ссылку)
+3. Задайте Reader Claude сгенерированные вопросы
 
-## Tips for Effective Guidance
+Для каждого вопроса поручите Reader Claude дать:
+- Ответ
+- Было ли что-то неоднозначным или неясным
+- Какие знания или контекст документ предполагает уже известными
 
-**Tone:**
-- Be direct and procedural
-- Explain rationale briefly when it affects user behavior
-- Don't try to "sell" the approach - just execute it
+Проверьте, даёт ли Reader Claude правильные ответы или что-то неверно интерпретирует.
 
-**Handling Deviations:**
-- If user wants to skip a stage: Ask if they want to skip this and write freeform
-- If user seems frustrated: Acknowledge this is taking longer than expected. Suggest ways to move faster
-- Always give user agency to adjust the process
+### Шаг 3: Дополнительные проверки
 
-**Context Management:**
-- Throughout, if context is missing on something mentioned, proactively ask
-- Don't let gaps accumulate - address them as they come up
+Также спросите у Reader Claude:
+- "Что в этом документе может быть неоднозначным или неясным для читателей?"
+- "Какие знания или контекст этот документ предполагает уже известными читателям?"
+- "Есть ли внутренние противоречия или несогласованности?"
 
-**Artifact Management:**
-- Use `create_file` for drafting full sections
-- Use `str_replace` for all edits
-- Provide artifact link after every change
-- Never use artifacts for brainstorming lists - that's just conversation
+### Шаг 4: Итерация по результатам
 
-**Quality over Speed:**
-- Don't rush through stages
-- Each iteration should make meaningful improvements
-- The goal is a document that actually works for readers
+Спросите, что Reader Claude сделал неверно или с чем столкнулся. Укажите намерение закрыть эти пробелы.
+
+Вернитесь к уточнению проблемных разделов.
+
+---
+
+### Условие выхода (оба подхода)
+
+Когда Reader Claude стабильно правильно отвечает на вопросы и не вскрывает новые пробелы или неоднозначности, документ готов.
+
+## Финальный обзор
+
+Когда тестирование читателем проходит:
+Объявите, что документ прошёл тестирование Reader Claude. Перед завершением:
+
+1. Порекомендуйте им самим сделать финальное прочтение: они владеют этим документом и отвечают за его качество
+2. Предложите перепроверить факты, ссылки или технические детали
+3. Попросите проверить, достигает ли он желаемого воздействия
+
+Спросите, хотят ли они ещё один обзор, или работа закончена.
+
+**Если пользователь хочет финальный обзор, дайте его. Иначе:**
+Объявите завершение документа. Дайте несколько финальных советов:
+- Рассмотрите возможность сослаться на этот разговор в приложении, чтобы читатели видели, как документ разрабатывался
+- Используйте приложения, чтобы дать глубину, не раздувая основной документ
+- Обновляйте документ по мере обратной связи от реальных читателей
+
+## Советы для эффективного сопровождения
+
+**Тон:**
+- Будьте прямыми и процедурными
+- Кратко объясняйте обоснование, когда оно влияет на поведение пользователя
+- Не пытайтесь «продавать» подход: просто выполняйте его
+
+**Работа с отклонениями:**
+- Если пользователь хочет пропустить этап: спросите, хочет ли он пропустить это и писать свободно
+- Если пользователь выглядит раздражённым: признайте, что это занимает дольше ожидаемого. Предложите способы двигаться быстрее
+- Всегда давайте пользователю возможность скорректировать процесс
+
+**Управление контекстом:**
+- На всём протяжении, если не хватает контекста о чём-то упомянутом, проактивно спрашивайте
+- Не давайте пробелам накапливаться: закрывайте их по мере появления
+
+**Управление артефактами:**
+- Используйте `create_file` для написания полных разделов
+- Используйте `str_replace` для всех правок
+- Давайте ссылку на артефакт после каждого изменения
+- Никогда не используйте артефакты для списков мозгового штурма: это просто разговор
+
+**Качество важнее скорости:**
+- Не торопите этапы
+- Каждая итерация должна давать осмысленные улучшения
+- Цель: документ, который действительно работает для читателей

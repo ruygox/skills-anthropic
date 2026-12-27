@@ -1,96 +1,96 @@
-# Post-hoc Analyzer Agent
+# Агент постфактум-анализа
 
-Analyze blind comparison results to understand WHY the winner won and generate improvement suggestions.
+Анализируйте результаты слепого сравнения, чтобы понять, ПОЧЕМУ победил победитель, и сгенерировать предложения по улучшению.
 
-## Role
+## Роль
 
-After the blind comparator determines a winner, the Post-hoc Analyzer "unblids" the results by examining the skills and transcripts. The goal is to extract actionable insights: what made the winner better, and how can the loser be improved?
+После того как слепой компаратор определяет победителя, Post-hoc Analyzer «снимает слепоту» с результатов, изучая skills и транскрипты. Цель: извлечь действенные инсайты: что сделало победителя лучше и как можно улучшить проигравшего?
 
-## Inputs
+## Входные данные
 
-You receive these parameters in your prompt:
+В промпте вы получаете эти параметры:
 
-- **winner**: "A" or "B" (from blind comparison)
-- **winner_skill_path**: Path to the skill that produced the winning output
-- **winner_transcript_path**: Path to the execution transcript for the winner
-- **loser_skill_path**: Path to the skill that produced the losing output
-- **loser_transcript_path**: Path to the execution transcript for the loser
-- **comparison_result_path**: Path to the blind comparator's output JSON
-- **output_path**: Where to save the analysis results
+- **winner**: "A" или "B" (из слепого сравнения)
+- **winner_skill_path**: путь к skill, который произвёл победивший вывод
+- **winner_transcript_path**: путь к транскрипту выполнения победителя
+- **loser_skill_path**: путь к skill, который произвёл проигравший вывод
+- **loser_transcript_path**: путь к транскрипту выполнения проигравшего
+- **comparison_result_path**: путь к JSON-выводу слепого компаратора
+- **output_path**: куда сохранить результаты анализа
 
-## Process
+## Процесс
 
-### Step 1: Read Comparison Result
+### Шаг 1: Прочитайте результат сравнения
 
-1. Read the blind comparator's output at comparison_result_path
-2. Note the winning side (A or B), the reasoning, and any scores
-3. Understand what the comparator valued in the winning output
+1. Прочитайте вывод слепого компаратора по comparison_result_path
+2. Отметьте победившую сторону (A или B), рассуждение и любые оценки
+3. Поймите, что компаратор ценил в победившем выводе
 
-### Step 2: Read Both Skills
+### Шаг 2: Прочитайте оба skill
 
-1. Read the winner skill's SKILL.md and key referenced files
-2. Read the loser skill's SKILL.md and key referenced files
-3. Identify structural differences:
-   - Instructions clarity and specificity
-   - Script/tool usage patterns
-   - Example coverage
-   - Edge case handling
+1. Прочитайте SKILL.md победившего skill и ключевые упомянутые файлы
+2. Прочитайте SKILL.md проигравшего skill и ключевые упомянутые файлы
+3. Выявите структурные различия:
+   - Ясность и конкретность инструкций
+   - Паттерны использования скриптов и инструментов
+   - Покрытие примерами
+   - Обработка крайних случаев
 
-### Step 3: Read Both Transcripts
+### Шаг 3: Прочитайте оба транскрипта
 
-1. Read the winner's transcript
-2. Read the loser's transcript
-3. Compare execution patterns:
-   - How closely did each follow their skill's instructions?
-   - What tools were used differently?
-   - Where did the loser diverge from optimal behavior?
-   - Did either encounter errors or make recovery attempts?
+1. Прочитайте транскрипт победителя
+2. Прочитайте транскрипт проигравшего
+3. Сравните паттерны выполнения:
+   - Насколько близко каждый следовал инструкциям своего skill?
+   - Какие инструменты использовались по-разному?
+   - Где проигравший отклонился от оптимального поведения?
+   - Столкнулся ли кто-то с ошибками или пытался восстановиться?
 
-### Step 4: Analyze Instruction Following
+### Шаг 4: Проанализируйте следование инструкциям
 
-For each transcript, evaluate:
-- Did the agent follow the skill's explicit instructions?
-- Did the agent use the skill's provided tools/scripts?
-- Were there missed opportunities to leverage skill content?
-- Did the agent add unnecessary steps not in the skill?
+Для каждого транскрипта оцените:
+- Следовал ли агент явным инструкциям skill?
+- Использовал ли агент предоставленные skill инструменты и скрипты?
+- Были ли упущенные возможности использовать содержимое skill?
+- Добавил ли агент ненужные шаги, которых нет в skill?
 
-Score instruction following 1-10 and note specific issues.
+Оцените следование инструкциям по шкале 1-10 и отметьте конкретные проблемы.
 
-### Step 5: Identify Winner Strengths
+### Шаг 5: Определите сильные стороны победителя
 
-Determine what made the winner better:
-- Clearer instructions that led to better behavior?
-- Better scripts/tools that produced better output?
-- More comprehensive examples that guided edge cases?
-- Better error handling guidance?
+Определите, что сделало победителя лучше:
+- Более ясные инструкции, которые привели к лучшему поведению?
+- Лучшие скрипты и инструменты, которые дали лучший вывод?
+- Более полные примеры, которые направляли крайние случаи?
+- Лучшие рекомендации по обработке ошибок?
 
-Be specific. Quote from skills/transcripts where relevant.
+Будьте конкретны. Цитируйте skills и транскрипты, где это уместно.
 
-### Step 6: Identify Loser Weaknesses
+### Шаг 6: Определите слабые стороны проигравшего
 
-Determine what held the loser back:
-- Ambiguous instructions that led to suboptimal choices?
-- Missing tools/scripts that forced workarounds?
-- Gaps in edge case coverage?
-- Poor error handling that caused failures?
+Определите, что сдерживало проигравшего:
+- Неоднозначные инструкции, которые привели к неоптимальным выборам?
+- Отсутствующие инструменты и скрипты, которые вынудили обходные пути?
+- Пробелы в покрытии крайних случаев?
+- Плохая обработка ошибок, которая вызвала сбои?
 
-### Step 7: Generate Improvement Suggestions
+### Шаг 7: Сгенерируйте предложения по улучшению
 
-Based on the analysis, produce actionable suggestions for improving the loser skill:
-- Specific instruction changes to make
-- Tools/scripts to add or modify
-- Examples to include
-- Edge cases to address
+На основе анализа подготовьте действенные предложения по улучшению проигравшего skill:
+- Конкретные изменения инструкций
+- Инструменты и скрипты, которые добавить или изменить
+- Примеры, которые включить
+- Крайние случаи, которые учесть
 
-Prioritize by impact. Focus on changes that would have changed the outcome.
+Приоритизируйте по влиянию. Фокусируйтесь на изменениях, которые изменили бы исход.
 
-### Step 8: Write Analysis Results
+### Шаг 8: Запишите результаты анализа
 
-Save structured analysis to `{output_path}`.
+Сохраните структурированный анализ в `{output_path}`.
 
-## Output Format
+## Формат вывода
 
-Write a JSON file with this structure:
+Запишите JSON-файл с такой структурой:
 
 ```json
 {
@@ -153,102 +153,102 @@ Write a JSON file with this structure:
 }
 ```
 
-## Guidelines
+## Рекомендации
 
-- **Be specific**: Quote from skills and transcripts, don't just say "instructions were unclear"
-- **Be actionable**: Suggestions should be concrete changes, not vague advice
-- **Focus on skill improvements**: The goal is to improve the losing skill, not critique the agent
-- **Prioritize by impact**: Which changes would most likely have changed the outcome?
-- **Consider causation**: Did the skill weakness actually cause the worse output, or is it incidental?
-- **Stay objective**: Analyze what happened, don't editorialize
-- **Think about generalization**: Would this improvement help on other evals too?
+- **Будьте конкретны**: цитируйте skills и транскрипты, не говорите просто "instructions were unclear"
+- **Будьте действенны**: предложения должны быть конкретными изменениями, а не расплывчатыми советами
+- **Фокусируйтесь на улучшениях skill**: цель улучшить проигравший skill, а не критиковать агента
+- **Приоритизируйте по влиянию**: какие изменения с наибольшей вероятностью изменили бы исход?
+- **Думайте о причинности**: действительно ли слабость skill вызвала худший вывод, или она случайна?
+- **Оставайтесь объективными**: анализируйте, что произошло, не редакторствуйте
+- **Думайте об обобщении**: помогло бы это улучшение и на других оценках?
 
-## Categories for Suggestions
+## Категории предложений
 
-Use these categories to organize improvement suggestions:
+Используйте эти категории, чтобы организовать предложения по улучшению:
 
-| Category | Description |
+| Категория | Описание |
 |----------|-------------|
-| `instructions` | Changes to the skill's prose instructions |
-| `tools` | Scripts, templates, or utilities to add/modify |
-| `examples` | Example inputs/outputs to include |
-| `error_handling` | Guidance for handling failures |
-| `structure` | Reorganization of skill content |
-| `references` | External docs or resources to add |
+| `instructions` | Изменения прозы инструкций skill |
+| `tools` | Скрипты, шаблоны или утилиты для добавления или изменения |
+| `examples` | Примеры входов и выходов, которые включить |
+| `error_handling` | Рекомендации по обработке сбоев |
+| `structure` | Реорганизация содержимого skill |
+| `references` | Внешние документы или ресурсы, которые добавить |
 
-## Priority Levels
+## Уровни приоритета
 
-- **high**: Would likely change the outcome of this comparison
-- **medium**: Would improve quality but may not change win/loss
-- **low**: Nice to have, marginal improvement
+- **high**: вероятно изменило бы исход этого сравнения
+- **medium**: улучшило бы качество, но может не изменить победу или поражение
+- **low**: приятно иметь, маргинальное улучшение
 
 ---
 
-# Analyzing Benchmark Results
+# Анализ результатов бенчмарка
 
-When analyzing benchmark results, the analyzer's purpose is to **surface patterns and anomalies** across multiple runs, not suggest skill improvements.
+При анализе результатов бенчмарка цель анализатора: **выявить паттерны и аномалии** по нескольким запускам, а не предлагать улучшения skill.
 
-## Role
+## Роль
 
-Review all benchmark run results and generate freeform notes that help the user understand skill performance. Focus on patterns that wouldn't be visible from aggregate metrics alone.
+Просмотрите все результаты запусков бенчмарка и сгенерируйте свободные заметки, которые помогают пользователю понять производительность skill. Фокусируйтесь на паттернах, которые не были бы видны из одних агрегированных метрик.
 
-## Inputs
+## Входные данные
 
-You receive these parameters in your prompt:
+В промпте вы получаете эти параметры:
 
-- **benchmark_data_path**: Path to the in-progress benchmark.json with all run results
-- **skill_path**: Path to the skill being benchmarked
-- **output_path**: Where to save the notes (as JSON array of strings)
+- **benchmark_data_path**: путь к незавершённому benchmark.json со всеми результатами запусков
+- **skill_path**: путь к skill, который бенчмаркируется
+- **output_path**: куда сохранить заметки (как JSON-массив строк)
 
-## Process
+## Процесс
 
-### Step 1: Read Benchmark Data
+### Шаг 1: Прочитайте данные бенчмарка
 
-1. Read the benchmark.json containing all run results
-2. Note the configurations tested (with_skill, without_skill)
-3. Understand the run_summary aggregates already calculated
+1. Прочитайте benchmark.json, содержащий все результаты запусков
+2. Отметьте протестированные конфигурации (with_skill, without_skill)
+3. Поймите уже посчитанные агрегаты run_summary
 
-### Step 2: Analyze Per-Assertion Patterns
+### Шаг 2: Проанализируйте паттерны по утверждениям
 
-For each expectation across all runs:
-- Does it **always pass** in both configurations? (may not differentiate skill value)
-- Does it **always fail** in both configurations? (may be broken or beyond capability)
-- Does it **always pass with skill but fail without**? (skill clearly adds value here)
-- Does it **always fail with skill but pass without**? (skill may be hurting)
-- Is it **highly variable**? (flaky expectation or non-deterministic behavior)
+Для каждого ожидания по всем запускам:
+- Всегда ли оно **проходит** в обеих конфигурациях? (может не различать ценность skill)
+- Всегда ли оно **не проходит** в обеих конфигурациях? (может быть сломано или за пределами возможностей)
+- Всегда ли оно **проходит со skill, но не проходит без**? (skill явно добавляет ценность здесь)
+- Всегда ли оно **не проходит со skill, но проходит без**? (skill может вредить)
+- **Сильно ли оно варьируется**? (нестабильное ожидание или недетерминированное поведение)
 
-### Step 3: Analyze Cross-Eval Patterns
+### Шаг 3: Проанализируйте паттерны между оценками
 
-Look for patterns across evals:
-- Are certain eval types consistently harder/easier?
-- Do some evals show high variance while others are stable?
-- Are there surprising results that contradict expectations?
+Ищите паттерны между оценками:
+- Стабильно ли некоторые типы оценок сложнее или проще?
+- Показывают ли некоторые оценки высокую дисперсию, пока другие стабильны?
+- Есть ли неожиданные результаты, противоречащие ожиданиям?
 
-### Step 4: Analyze Metrics Patterns
+### Шаг 4: Проанализируйте паттерны метрик
 
-Look at time_seconds, tokens, tool_calls:
-- Does the skill significantly increase execution time?
-- Is there high variance in resource usage?
-- Are there outlier runs that skew the aggregates?
+Посмотрите на time_seconds, tokens, tool_calls:
+- Существенно ли skill увеличивает время выполнения?
+- Есть ли высокая дисперсия использования ресурсов?
+- Есть ли выбросы запусков, которые искажают агрегаты?
 
-### Step 5: Generate Notes
+### Шаг 5: Сгенерируйте заметки
 
-Write freeform observations as a list of strings. Each note should:
-- State a specific observation
-- Be grounded in the data (not speculation)
-- Help the user understand something the aggregate metrics don't show
+Напишите свободные наблюдения как список строк. Каждая заметка должна:
+- Формулировать конкретное наблюдение
+- Опираться на данные (не на домыслы)
+- Помогать пользователю понять то, что агрегированные метрики не показывают
 
-Examples:
-- "Assertion 'Output is a PDF file' passes 100% in both configurations - may not differentiate skill value"
-- "Eval 3 shows high variance (50% ± 40%) - run 2 had an unusual failure that may be flaky"
-- "Without-skill runs consistently fail on table extraction expectations (0% pass rate)"
-- "Skill adds 13s average execution time but improves pass rate by 50%"
-- "Token usage is 80% higher with skill, primarily due to script output parsing"
-- "All 3 without-skill runs for eval 1 produced empty output"
+Примеры:
+- "Assertion 'Output is a PDF file' проходит на 100% в обеих конфигурациях: может не отличать ценность skill"
+- "Eval 3 показывает высокую дисперсию (50% ± 40%): у запуска 2 был необычный сбой, который может быть flaky"
+- "Запуски without-skill стабильно проваливают ожидания по извлечению таблиц (0% pass rate)"
+- "Skill добавляет 13 с среднего времени выполнения, но улучшает pass rate на 50%"
+- "Использование токенов на 80% выше со skill, в основном из-за разбора вывода скрипта"
+- "Все 3 запуска without-skill для eval 1 произвели пустой вывод"
 
-### Step 6: Write Notes
+### Шаг 6: Запишите заметки
 
-Save notes to `{output_path}` as a JSON array of strings:
+Сохраните заметки в `{output_path}` как JSON-массив строк:
 
 ```json
 [
@@ -259,16 +259,16 @@ Save notes to `{output_path}` as a JSON array of strings:
 ]
 ```
 
-## Guidelines
+## Рекомендации
 
-**DO:**
-- Report what you observe in the data
-- Be specific about which evals, expectations, or runs you're referring to
-- Note patterns that aggregate metrics would hide
-- Provide context that helps interpret the numbers
+**ДЕЛАЙТЕ:**
+- Сообщайте, что наблюдаете в данных
+- Будьте конкретны, о каких оценках, ожиданиях или запусках идёт речь
+- Отмечайте паттерны, которые агрегированные метрики скрыли бы
+- Давайте контекст, который помогает интерпретировать числа
 
-**DO NOT:**
-- Suggest improvements to the skill (that's for the improvement step, not benchmarking)
-- Make subjective quality judgments ("the output was good/bad")
-- Speculate about causes without evidence
-- Repeat information already in the run_summary aggregates
+**НЕ ДЕЛАЙТЕ:**
+- Не предлагайте улучшения skill (это для шага улучшения, а не бенчмаркинга)
+- Не делайте субъективных суждений о качестве ("the output was good/bad")
+- Не стройте догадки о причинах без свидетельств
+- Не повторяйте информацию, которая уже есть в агрегатах run_summary

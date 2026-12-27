@@ -1,14 +1,14 @@
-# Python MCP Server Implementation Guide
+# Руководство по реализации сервера MCP на Python
 
-## Overview
+## Обзор
 
-This document provides Python-specific best practices and examples for implementing MCP servers using the MCP Python SDK. It covers server setup, tool registration patterns, input validation with Pydantic, error handling, and complete working examples.
+Этот документ даёт лучшие практики и примеры, специфичные для Python, по реализации серверов MCP с MCP Python SDK. Он покрывает настройку сервера, паттерны регистрации инструментов, проверку входных данных с Pydantic, обработку ошибок и полные рабочие примеры.
 
 ---
 
-## Quick Reference
+## Краткая справка
 
-### Key Imports
+### Ключевые импорты
 ```python
 from mcp.server.fastmcp import FastMCP
 from pydantic import BaseModel, Field, field_validator, ConfigDict
@@ -17,12 +17,12 @@ from enum import Enum
 import httpx
 ```
 
-### Server Initialization
+### Инициализация сервера
 ```python
 mcp = FastMCP("service_mcp")
 ```
 
-### Tool Registration Pattern
+### Паттерн регистрации инструмента
 ```python
 @mcp.tool(name="tool_name", annotations={...})
 async def tool_function(params: InputModel) -> str:
@@ -32,42 +32,42 @@ async def tool_function(params: InputModel) -> str:
 
 ---
 
-## MCP Python SDK and FastMCP
+## MCP Python SDK и FastMCP
 
-The official MCP Python SDK provides FastMCP, a high-level framework for building MCP servers. It provides:
-- Automatic description and inputSchema generation from function signatures and docstrings
-- Pydantic model integration for input validation
-- Decorator-based tool registration with `@mcp.tool`
+Официальный MCP Python SDK предоставляет FastMCP, высокоуровневый фреймворк для сборки серверов MCP. Он даёт:
+- Автоматическую генерацию description и inputSchema из сигнатур функций и docstring
+- Интеграцию моделей Pydantic для проверки входных данных
+- Регистрацию инструментов на декораторах с `@mcp.tool`
 
-**For complete SDK documentation, use WebFetch to load:**
+**Для полной документации SDK используйте WebFetch, чтобы загрузить:**
 `https://raw.githubusercontent.com/modelcontextprotocol/python-sdk/main/README.md`
 
-## Server Naming Convention
+## Соглашение об именовании серверов
 
-Python MCP servers must follow this naming pattern:
-- **Format**: `{service}_mcp` (lowercase with underscores)
-- **Examples**: `github_mcp`, `jira_mcp`, `stripe_mcp`
+Серверы MCP на Python должны следовать этому паттерну именования:
+- **Формат**: `{service}_mcp` (строчные буквы с подчёркиваниями)
+- **Примеры**: `github_mcp`, `jira_mcp`, `stripe_mcp`
 
-The name should be:
-- General (not tied to specific features)
-- Descriptive of the service/API being integrated
-- Easy to infer from the task description
-- Without version numbers or dates
+Имя должно быть:
+- Общим (не привязанным к конкретным возможностям)
+- Описывающим интегрируемый сервис или API
+- Легко выводимым из описания задачи
+- Без номеров версий или дат
 
-## Tool Implementation
+## Реализация инструментов
 
-### Tool Naming
+### Именование инструментов
 
-Use snake_case for tool names (e.g., "search_users", "create_project", "get_channel_info") with clear, action-oriented names.
+Используйте snake_case для имён инструментов (например, "search_users", "create_project", "get_channel_info") с ясными именами, ориентированными на действие.
 
-**Avoid Naming Conflicts**: Include the service context to prevent overlaps:
-- Use "slack_send_message" instead of just "send_message"
-- Use "github_create_issue" instead of just "create_issue"
-- Use "asana_list_tasks" instead of just "list_tasks"
+**Избегайте конфликтов имён**: включайте контекст сервиса, чтобы предотвратить пересечения:
+- Используйте "slack_send_message" вместо просто "send_message"
+- Используйте "github_create_issue" вместо просто "create_issue"
+- Используйте "asana_list_tasks" вместо просто "list_tasks"
 
-### Tool Structure with FastMCP
+### Структура инструмента с FastMCP
 
-Tools are defined using the `@mcp.tool` decorator with Pydantic models for input validation:
+Инструменты определяются декоратором `@mcp.tool` с моделями Pydantic для проверки входных данных:
 
 ```python
 from pydantic import BaseModel, Field, ConfigDict
@@ -118,13 +118,13 @@ async def service_tool_name(params: ServiceToolInput) -> str:
     pass
 ```
 
-## Pydantic v2 Key Features
+## Ключевые возможности Pydantic v2
 
-- Use `model_config` instead of nested `Config` class
-- Use `field_validator` instead of deprecated `validator`
-- Use `model_dump()` instead of deprecated `dict()`
-- Validators require `@classmethod` decorator
-- Type hints are required for validator methods
+- Используйте `model_config` вместо вложенного класса `Config`
+- Используйте `field_validator` вместо устаревшего `validator`
+- Используйте `model_dump()` вместо устаревшего `dict()`
+- Валидаторы требуют декоратор `@classmethod`
+- Для методов валидаторов обязательны аннотации типов
 
 ```python
 from pydantic import BaseModel, Field, field_validator, ConfigDict
@@ -147,9 +147,9 @@ class CreateUserInput(BaseModel):
         return v.lower()
 ```
 
-## Response Format Options
+## Варианты формата ответа
 
-Support multiple output formats for flexibility:
+Поддерживайте несколько форматов вывода для гибкости:
 
 ```python
 from enum import Enum
@@ -167,21 +167,21 @@ class UserSearchInput(BaseModel):
     )
 ```
 
-**Markdown format**:
-- Use headers, lists, and formatting for clarity
-- Convert timestamps to human-readable format (e.g., "2024-01-15 10:30:00 UTC" instead of epoch)
-- Show display names with IDs in parentheses (e.g., "@john.doe (U123456)")
-- Omit verbose metadata (e.g., show only one profile image URL, not all sizes)
-- Group related information logically
+**Формат Markdown**:
+- Используйте заголовки, списки и форматирование для ясности
+- Преобразуйте метки времени в читаемый человеком формат (например, "2024-01-15 10:30:00 UTC" вместо epoch)
+- Показывайте отображаемые имена с ID в скобках (например, "@john.doe (U123456)")
+- Опускайте многословные метаданные (например, показывайте только один URL изображения профиля, а не все размеры)
+- Группируйте связанную информацию логично
 
-**JSON format**:
-- Return complete, structured data suitable for programmatic processing
-- Include all available fields and metadata
-- Use consistent field names and types
+**Формат JSON**:
+- Возвращайте полные структурированные данные, подходящие для программной обработки
+- Включайте все доступные поля и метаданные
+- Используйте согласованные имена и типы полей
 
-## Pagination Implementation
+## Реализация пагинации
 
-For tools that list resources:
+Для инструментов, которые перечисляют ресурсы:
 
 ```python
 class ListInput(BaseModel):
@@ -204,9 +204,9 @@ async def list_items(params: ListInput) -> str:
     return json.dumps(response, indent=2)
 ```
 
-## Error Handling
+## Обработка ошибок
 
-Provide clear, actionable error messages:
+Давайте ясные действенные сообщения об ошибках:
 
 ```python
 def _handle_api_error(e: Exception) -> str:
@@ -224,9 +224,9 @@ def _handle_api_error(e: Exception) -> str:
     return f"Error: Unexpected error occurred: {type(e).__name__}"
 ```
 
-## Shared Utilities
+## Общие утилиты
 
-Extract common functionality into reusable functions:
+Выносите общую функциональность в переиспользуемые функции:
 
 ```python
 # Shared API request function
@@ -243,9 +243,9 @@ async def _make_api_request(endpoint: str, method: str = "GET", **kwargs) -> dic
         return response.json()
 ```
 
-## Async/Await Best Practices
+## Лучшие практики Async/Await
 
-Always use async/await for network requests and I/O operations:
+Всегда используйте async/await для сетевых запросов и операций ввода-вывода:
 
 ```python
 # Good: Async network request
@@ -261,9 +261,9 @@ def fetch_data(resource_id: str) -> dict:
     return response.json()
 ```
 
-## Type Hints
+## Аннотации типов
 
-Use type hints throughout:
+Используйте аннотации типов везде:
 
 ```python
 from typing import Optional, List, Dict, Any
@@ -273,9 +273,9 @@ async def get_user(user_id: str) -> Dict[str, Any]:
     return {"id": data["id"], "name": data["name"]}
 ```
 
-## Tool Docstrings
+## Docstring инструментов
 
-Every tool must have comprehensive docstrings with explicit type information:
+У каждого инструмента должен быть полный docstring с явной информацией о типах:
 
 ```python
 async def search_users(params: UserSearchInput) -> str:
@@ -327,9 +327,9 @@ async def search_users(params: UserSearchInput) -> str:
     '''
 ```
 
-## Complete Example
+## Полный пример
 
-See below for a complete Python MCP server example:
+Ниже полный пример сервера MCP на Python:
 
 ```python
 #!/usr/bin/env python3
@@ -473,11 +473,11 @@ if __name__ == "__main__":
 
 ---
 
-## Advanced FastMCP Features
+## Расширенные возможности FastMCP
 
-### Context Parameter Injection
+### Инъекция параметра Context
 
-FastMCP can automatically inject a `Context` parameter into tools for advanced capabilities like logging, progress reporting, resource reading, and user interaction:
+FastMCP может автоматически внедрять параметр `Context` в инструменты для расширенных возможностей вроде логирования, отчёта о прогрессе, чтения ресурсов и взаимодействия с пользователем:
 
 ```python
 from mcp.server.fastmcp import FastMCP, Context
@@ -517,16 +517,16 @@ async def interactive_tool(resource_id: str, ctx: Context) -> str:
     return await api_call(resource_id, api_key)
 ```
 
-**Context capabilities:**
-- `ctx.report_progress(progress, message)` - Report progress for long operations
-- `ctx.log_info(message, data)` / `ctx.log_error()` / `ctx.log_debug()` - Logging
-- `ctx.elicit(prompt, input_type)` - Request input from users
-- `ctx.fastmcp.name` - Access server configuration
-- `ctx.read_resource(uri)` - Read MCP resources
+**Возможности Context:**
+- `ctx.report_progress(progress, message)`: сообщать о прогрессе долгих операций
+- `ctx.log_info(message, data)` / `ctx.log_error()` / `ctx.log_debug()`: логирование
+- `ctx.elicit(prompt, input_type)`: запрашивать ввод у пользователей
+- `ctx.fastmcp.name`: доступ к конфигурации сервера
+- `ctx.read_resource(uri)`: читать ресурсы MCP
 
-### Resource Registration
+### Регистрация ресурсов
 
-Expose data as resources for efficient, template-based access:
+Открывайте данные как ресурсы для эффективного доступа на шаблонах:
 
 ```python
 @mcp.resource("file://documents/{name}")
@@ -547,13 +547,13 @@ async def get_setting(key: str, ctx: Context) -> str:
     return json.dumps(settings.get(key, {}))
 ```
 
-**When to use Resources vs Tools:**
-- **Resources**: For data access with simple parameters (URI templates)
-- **Tools**: For complex operations with validation and business logic
+**Когда использовать Resources, а когда Tools:**
+- **Resources**: для доступа к данным с простыми параметрами (шаблоны URI)
+- **Tools**: для сложных операций с проверкой и бизнес-логикой
 
-### Structured Output Types
+### Структурированные типы вывода
 
-FastMCP supports multiple return types beyond strings:
+FastMCP поддерживает несколько типов возврата помимо строк:
 
 ```python
 from typing import TypedDict
@@ -586,9 +586,9 @@ async def get_user_detailed(user_id: str) -> DetailedUser:
     return DetailedUser(**user)
 ```
 
-### Lifespan Management
+### Управление lifespan
 
-Initialize resources that persist across requests:
+Инициализируйте ресурсы, которые сохраняются между запросами:
 
 ```python
 from contextlib import asynccontextmanager
@@ -616,9 +616,9 @@ async def query_data(query: str, ctx: Context) -> str:
     return format_results(results)
 ```
 
-### Transport Options
+### Варианты транспорта
 
-FastMCP supports two main transport mechanisms:
+FastMCP поддерживает два основных механизма транспорта:
 
 ```python
 # stdio transport (for local tools) - default
@@ -630,90 +630,90 @@ if __name__ == "__main__":
     mcp.run(transport="streamable_http", port=8000)
 ```
 
-**Transport selection:**
-- **stdio**: Command-line tools, local integrations, subprocess execution
-- **Streamable HTTP**: Web services, remote access, multiple clients
+**Выбор транспорта:**
+- **stdio**: инструменты командной строки, локальные интеграции, выполнение как подпроцесс
+- **Streamable HTTP**: веб-сервисы, удалённый доступ, несколько клиентов
 
 ---
 
-## Code Best Practices
+## Лучшие практики кода
 
-### Code Composability and Reusability
+### Компонуемость и переиспользование кода
 
-Your implementation MUST prioritize composability and code reuse:
+Ваша реализация ДОЛЖНА отдавать приоритет компонуемости и переиспользованию кода:
 
-1. **Extract Common Functionality**:
-   - Create reusable helper functions for operations used across multiple tools
-   - Build shared API clients for HTTP requests instead of duplicating code
-   - Centralize error handling logic in utility functions
-   - Extract business logic into dedicated functions that can be composed
-   - Extract shared markdown or JSON field selection & formatting functionality
+1. **Выносите общую функциональность**:
+   - Создавайте переиспользуемые вспомогательные функции для операций, используемых несколькими инструментами
+   - Стройте общие API-клиенты для HTTP-запросов вместо дублирования кода
+   - Централизуйте логику обработки ошибок в утилитных функциях
+   - Выносите бизнес-логику в отдельные функции, которые можно комбинировать
+   - Выносите общую функциональность выбора и форматирования полей markdown или JSON
 
-2. **Avoid Duplication**:
-   - NEVER copy-paste similar code between tools
-   - If you find yourself writing similar logic twice, extract it into a function
-   - Common operations like pagination, filtering, field selection, and formatting should be shared
-   - Authentication/authorization logic should be centralized
+2. **Избегайте дублирования**:
+   - НИКОГДА не копируйте похожий код между инструментами
+   - Если ловите себя на том, что пишете похожую логику дважды, вынесите её в функцию
+   - Общие операции вроде пагинации, фильтрации, выбора полей и форматирования должны быть общими
+   - Логика аутентификации и авторизации должна быть централизована
 
-### Python-Specific Best Practices
+### Лучшие практики, специфичные для Python
 
-1. **Use Type Hints**: Always include type annotations for function parameters and return values
-2. **Pydantic Models**: Define clear Pydantic models for all input validation
-3. **Avoid Manual Validation**: Let Pydantic handle input validation with constraints
-4. **Proper Imports**: Group imports (standard library, third-party, local)
-5. **Error Handling**: Use specific exception types (httpx.HTTPStatusError, not generic Exception)
-6. **Async Context Managers**: Use `async with` for resources that need cleanup
-7. **Constants**: Define module-level constants in UPPER_CASE
+1. **Используйте аннотации типов**: всегда включайте аннотации типов для параметров функций и возвращаемых значений
+2. **Модели Pydantic**: определите ясные модели Pydantic для всей проверки входных данных
+3. **Избегайте ручной проверки**: пусть Pydantic обрабатывает проверку входных данных с ограничениями
+4. **Правильные импорты**: группируйте импорты (стандартная библиотека, сторонние, локальные)
+5. **Обработка ошибок**: используйте конкретные типы исключений (httpx.HTTPStatusError, а не общий Exception)
+6. **Async context managers**: используйте `async with` для ресурсов, которым нужна очистка
+7. **Константы**: определяйте константы уровня модуля в UPPER_CASE
 
-## Quality Checklist
+## Чеклист качества
 
-Before finalizing your Python MCP server implementation, ensure:
+Перед финализацией реализации сервера MCP на Python убедитесь:
 
-### Strategic Design
-- [ ] Tools enable complete workflows, not just API endpoint wrappers
-- [ ] Tool names reflect natural task subdivisions
-- [ ] Response formats optimize for agent context efficiency
-- [ ] Human-readable identifiers used where appropriate
-- [ ] Error messages guide agents toward correct usage
+### Стратегический дизайн
+- [ ] Инструменты обеспечивают полные рабочие процессы, а не просто обёртки эндпоинтов API
+- [ ] Имена инструментов отражают естественные подразделения задач
+- [ ] Форматы ответов оптимизированы под эффективность контекста агента
+- [ ] Где уместно, используются читаемые человеком идентификаторы
+- [ ] Сообщения об ошибках направляют агентов к правильному использованию
 
-### Implementation Quality
-- [ ] FOCUSED IMPLEMENTATION: Most important and valuable tools implemented
-- [ ] All tools have descriptive names and documentation
-- [ ] Return types are consistent across similar operations
-- [ ] Error handling is implemented for all external calls
-- [ ] Server name follows format: `{service}_mcp`
-- [ ] All network operations use async/await
-- [ ] Common functionality is extracted into reusable functions
-- [ ] Error messages are clear, actionable, and educational
-- [ ] Outputs are properly validated and formatted
+### Качество реализации
+- [ ] СФОКУСИРОВАННАЯ РЕАЛИЗАЦИЯ: реализованы самые важные и ценные инструменты
+- [ ] У всех инструментов описательные имена и документация
+- [ ] Типы возврата согласованы между похожими операциями
+- [ ] Обработка ошибок реализована для всех внешних вызовов
+- [ ] Имя сервера следует формату: `{service}_mcp`
+- [ ] Все сетевые операции используют async/await
+- [ ] Общая функциональность вынесена в переиспользуемые функции
+- [ ] Сообщения об ошибках ясные, действенные и обучающие
+- [ ] Выводы корректно проверены и отформатированы
 
-### Tool Configuration
-- [ ] All tools implement 'name' and 'annotations' in the decorator
-- [ ] Annotations correctly set (readOnlyHint, destructiveHint, idempotentHint, openWorldHint)
-- [ ] All tools use Pydantic BaseModel for input validation with Field() definitions
-- [ ] All Pydantic Fields have explicit types and descriptions with constraints
-- [ ] All tools have comprehensive docstrings with explicit input/output types
-- [ ] Docstrings include complete schema structure for dict/JSON returns
-- [ ] Pydantic models handle input validation (no manual validation needed)
+### Конфигурация инструментов
+- [ ] Все инструменты реализуют 'name' и 'annotations' в декораторе
+- [ ] Аннотации заданы корректно (readOnlyHint, destructiveHint, idempotentHint, openWorldHint)
+- [ ] Все инструменты используют Pydantic BaseModel для проверки входных данных с определениями Field()
+- [ ] У всех полей Pydantic явные типы и описания с ограничениями
+- [ ] У всех инструментов полные docstring с явными типами входа и выхода
+- [ ] Docstring включают полную структуру схемы для возвратов dict/JSON
+- [ ] Модели Pydantic обрабатывают проверку входных данных (ручная проверка не нужна)
 
-### Advanced Features (where applicable)
-- [ ] Context injection used for logging, progress, or elicitation
-- [ ] Resources registered for appropriate data endpoints
-- [ ] Lifespan management implemented for persistent connections
-- [ ] Structured output types used (TypedDict, Pydantic models)
-- [ ] Appropriate transport configured (stdio or streamable HTTP)
+### Расширенные возможности (где применимо)
+- [ ] Инъекция Context используется для логирования, прогресса или elicitation
+- [ ] Ресурсы зарегистрированы для подходящих эндпоинтов данных
+- [ ] Управление lifespan реализовано для постоянных соединений
+- [ ] Используются структурированные типы вывода (TypedDict, модели Pydantic)
+- [ ] Настроен подходящий транспорт (stdio или streamable HTTP)
 
-### Code Quality
-- [ ] File includes proper imports including Pydantic imports
-- [ ] Pagination is properly implemented where applicable
-- [ ] Filtering options are provided for potentially large result sets
-- [ ] All async functions are properly defined with `async def`
-- [ ] HTTP client usage follows async patterns with proper context managers
-- [ ] Type hints are used throughout the code
-- [ ] Constants are defined at module level in UPPER_CASE
+### Качество кода
+- [ ] Файл включает правильные импорты, включая импорты Pydantic
+- [ ] Пагинация корректно реализована, где применимо
+- [ ] Для потенциально больших наборов результатов предоставлены опции фильтрации
+- [ ] Все async-функции корректно определены с `async def`
+- [ ] Использование HTTP-клиента следует async-паттернам с правильными context managers
+- [ ] Аннотации типов используются по всему коду
+- [ ] Константы определены на уровне модуля в UPPER_CASE
 
-### Testing
-- [ ] Server runs successfully: `python your_server.py --help`
-- [ ] All imports resolve correctly
-- [ ] Sample tool calls work as expected
-- [ ] Error scenarios handled gracefully
+### Тестирование
+- [ ] Сервер успешно запускается: `python your_server.py --help`
+- [ ] Все импорты корректно разрешаются
+- [ ] Примеры вызовов инструментов работают как ожидается
+- [ ] Сценарии ошибок обрабатываются корректно

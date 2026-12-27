@@ -1,19 +1,19 @@
 ---
 name: webapp-testing
-description: Toolkit for interacting with and testing local web applications using Playwright. Supports verifying frontend functionality, debugging UI behavior, capturing browser screenshots, and viewing browser logs.
+description: Набор инструментов для взаимодействия с локальными веб-приложениями и их тестирования с помощью Playwright. Поддерживает проверку фронтенд-функциональности, отладку поведения UI, съёмку скриншотов браузера и просмотр логов браузера.
 license: Complete terms in LICENSE.txt
 ---
 
-# Web Application Testing
+# Тестирование веб-приложений
 
-To test local web applications, write native Python Playwright scripts.
+Чтобы тестировать локальные веб-приложения, пишите нативные Python-скрипты Playwright.
 
-**Helper Scripts Available**:
-- `scripts/with_server.py` - Manages server lifecycle (supports multiple servers)
+**Доступные вспомогательные скрипты**:
+- `scripts/with_server.py` - управляет жизненным циклом сервера (поддерживает несколько серверов)
 
-**Always run scripts with `--help` first** to see usage. DO NOT read the source until you try running the script first and find that a customized solution is abslutely necessary. These scripts can be very large and thus pollute your context window. They exist to be called directly as black-box scripts rather than ingested into your context window.
+**Всегда сначала запускайте скрипты с `--help`**, чтобы увидеть использование. НЕ читайте исходный код, пока не попробуете запустить скрипт и не обнаружите, что индивидуальное решение действительно необходимо. Эти скрипты могут быть очень большими и тем самым засорять окно контекста. Они существуют, чтобы вызывать их напрямую как чёрные ящики, а не загружать в окно контекста.
 
-## Decision Tree: Choosing Your Approach
+## Дерево решений: выбор подхода
 
 ```
 User task → Is it static HTML?
@@ -32,16 +32,16 @@ User task → Is it static HTML?
             4. Execute actions with discovered selectors
 ```
 
-## Example: Using with_server.py
+## Пример: использование with_server.py
 
-To start a server, run `--help` first, then use the helper:
+Чтобы запустить сервер, сначала выполните `--help`, затем используйте хелпер:
 
-**Single server:**
+**Один сервер:**
 ```bash
 python scripts/with_server.py --server "npm run dev" --port 5173 -- python your_automation.py
 ```
 
-**Multiple servers (e.g., backend + frontend):**
+**Несколько серверов (например, backend + frontend):**
 ```bash
 python scripts/with_server.py \
   --server "cd backend && python server.py" --port 3000 \
@@ -49,7 +49,7 @@ python scripts/with_server.py \
   -- python your_automation.py
 ```
 
-To create an automation script, include only Playwright logic (servers are managed automatically):
+Чтобы создать скрипт автоматизации, включайте только логику Playwright (серверами управляет хелпер автоматически):
 ```python
 from playwright.sync_api import sync_playwright
 
@@ -62,35 +62,35 @@ with sync_playwright() as p:
     browser.close()
 ```
 
-## Reconnaissance-Then-Action Pattern
+## Паттерн «сначала разведка, потом действие»
 
-1. **Inspect rendered DOM**:
+1. **Просмотрите отрисованный DOM**:
    ```python
    page.screenshot(path='/tmp/inspect.png', full_page=True)
    content = page.content()
    page.locator('button').all()
    ```
 
-2. **Identify selectors** from inspection results
+2. **Определите селекторы** по результатам осмотра
 
-3. **Execute actions** using discovered selectors
+3. **Выполните действия**, используя найденные селекторы
 
-## Common Pitfall
+## Частая ошибка
 
-❌ **Don't** inspect the DOM before waiting for `networkidle` on dynamic apps
-✅ **Do** wait for `page.wait_for_load_state('networkidle')` before inspection
+❌ **Не** осматривайте DOM до ожидания `networkidle` в динамических приложениях
+✅ **Нужно** дождаться `page.wait_for_load_state('networkidle')` перед осмотром
 
-## Best Practices
+## Лучшие практики
 
-- **Use bundled scripts as black boxes** - To accomplish a task, consider whether one of the scripts available in `scripts/` can help. These scripts handle common, complex workflows reliably without cluttering the context window. Use `--help` to see usage, then invoke directly. 
-- Use `sync_playwright()` for synchronous scripts
-- Always close the browser when done
-- Use descriptive selectors: `text=`, `role=`, CSS selectors, or IDs
-- Add appropriate waits: `page.wait_for_selector()` or `page.wait_for_timeout()`
+- **Используйте встроенные скрипты как чёрные ящики**. Чтобы выполнить задачу, подумайте, может ли помочь один из скриптов в `scripts/`. Эти скрипты надёжно закрывают типичные сложные процессы, не засоряя окно контекста. Используйте `--help`, чтобы увидеть использование, затем вызывайте напрямую. 
+- Используйте `sync_playwright()` для синхронных скриптов
+- Всегда закрывайте браузер по завершении
+- Используйте описательные селекторы: `text=`, `role=`, CSS-селекторы или ID
+- Добавляйте подходящие ожидания: `page.wait_for_selector()` или `page.wait_for_timeout()`
 
-## Reference Files
+## Справочные файлы
 
-- **examples/** - Examples showing common patterns:
-  - `element_discovery.py` - Discovering buttons, links, and inputs on a page
-  - `static_html_automation.py` - Using file:// URLs for local HTML
-  - `console_logging.py` - Capturing console logs during automation
+- **examples/** - примеры типичных паттернов:
+  - `element_discovery.py` - поиск кнопок, ссылок и полей ввода на странице
+  - `static_html_automation.py` - использование URL file:// для локального HTML
+  - `console_logging.py` - захват логов консоли во время автоматизации

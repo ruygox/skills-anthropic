@@ -1,3 +1,3 @@
-# Agent Skills Spec
+# Спецификация Agent Skills
 
-The spec is now located at <https://agentskills.io/specification>
+Спецификация теперь находится по адресу <https://agentskills.io/specification>

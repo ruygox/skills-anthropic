@@ -1,14 +1,14 @@
 # Claude API - PHP
 
-> **Note:** The PHP SDK is the official Anthropic SDK for PHP. A beta tool runner is available via `$client->beta->messages->toolRunner()`. Structured output helpers are supported via `StructuredOutputModel` classes. Agent SDK is not available. Bedrock, Vertex AI, and Foundry clients are supported. Through at least 1.22.0, `MantleClient` and `Foundry\Client` have no `->beta` and don't take `StructuredOutputModel` classes, so use the manual tool loop and a raw schema with them.
+> **Примечание:** PHP SDK это официальный SDK Anthropic для PHP. Beta tool runner доступен через `$client->beta->messages->toolRunner()`. Помощники structured output поддерживаются через классы `StructuredOutputModel`. Agent SDK недоступен. Клиенты Bedrock, Vertex AI и Foundry поддерживаются. Как минимум до 1.22.0 у `MantleClient` и `Foundry\Client` нет `->beta`, и они не принимают классы `StructuredOutputModel`, поэтому с ними используйте ручной tool loop и сырую схему.
 
-## Installation
+## Установка
 
 ```bash
 composer require "anthropic-ai/sdk" "guzzlehttp/guzzle"
 ```
 
-## Client Initialization
+## Инициализация клиента
 
 ```php
 use Anthropic\Client;
@@ -17,7 +17,7 @@ use Anthropic\Client;
 $client = new Client();
 ```
 
-Timeouts, retries, raw responses and headers, list paging: `php/claude-api/client-options.md`.
+Таймауты, повторы, сырые ответы и заголовки, постраничный список: `php/claude-api/client-options.md`.
 
 ### Amazon Bedrock
 
@@ -28,9 +28,9 @@ use Anthropic\Bedrock\MantleClient;
 $client = new MantleClient(awsRegion: 'us-east-1');
 ```
 
-Model IDs on Bedrock take an `anthropic.` prefix - e.g. `model: 'anthropic.claude-opus-5-5'`. Claude Opus 5.6, Claude Sonnet 5.6, Claude Fable 5.2 and Claude Mythos 5.2 aren't on this client (SKILL.md -> Amazon Bedrock).
+ID моделей на Bedrock получают префикс `anthropic.`, например `model: 'anthropic.claude-opus-5-5'`. Claude Opus 5.6, Claude Sonnet 5.6, Claude Fable 5.2 и Claude Mythos 5.2 на этом клиенте нет (SKILL.md -> Amazon Bedrock).
 
-For a model older than Claude 4.7, pin `anthropic-ai/sdk` to 0.x (`composer require "anthropic-ai/sdk:^0.61"`): 1.0.0 and later send API version `2026-10-21`, which Bedrock accepts only for Claude 4.7 and later (SKILL.md -> Amazon Bedrock).
+Для модели старше Claude 4.7 закрепите `anthropic-ai/sdk` на 0.x (`composer require "anthropic-ai/sdk:^0.61"`): 1.0.0 и новее отправляют версию API `2026-10-21`, которую Bedrock принимает только для Claude 4.7 и новее (SKILL.md -> Amazon Bedrock).
 
 ### Google Vertex AI
 
@@ -58,7 +58,7 @@ $client = Foundry\Client::fromEnvironment(
 
 ---
 
-## Basic Message Request
+## Базовый запрос Message
 
 ```php
 $message = $client->messages->create(
@@ -80,7 +80,7 @@ foreach ($message->content as $block) {
 }
 ```
 
-If you only want the first text block:
+Если нужен только первый текстовый блок:
 
 ```php
 foreach ($message->content as $block) {
@@ -95,7 +95,7 @@ foreach ($message->content as $block) {
 
 ## Extended Thinking
 
-**Adaptive thinking is the recommended mode for Claude 4.6+ models.** Claude decides dynamically when and how much to think.
+**Adaptive thinking это рекомендуемый режим для моделей Claude 4.6+.** Claude динамически решает, когда и сколько думать.
 
 ```php
 use Anthropic\Messages\ThinkingBlock;
@@ -121,18 +121,18 @@ foreach ($message->content as $block) {
 }
 ```
 
-> **Fable / Mythos 5/5.1/5.2, Opus 4.6+, and Sonnet 4.6+:** Use adaptive thinking (above). `['type' => 'enabled', 'budgetTokens' => N]` is removed on Fable / Mythos 5/5.1/5.2, Opus 4.7+, and Sonnet 5+ (400 if sent); deprecated on Opus 4.6 and Sonnet 4.6.
-> **Claude Opus 5.6, Claude Sonnet 5.6, Claude Opus 5.5:** thinking is always on - omit `thinking:` (or send `['type' => 'adaptive']`, which is equivalent); `['type' => 'disabled']` returns a 400 at every effort, as does a thinking budget. Control depth with the `outputConfig:` effort instead - the default is `medium` on these, where Claude Opus 5 defaults to `high`.
-> **Claude Opus 5:** thinking is on by default - omitting `thinking:` runs adaptive (`['type' => 'adaptive']` is equivalent), unlike Opus 4.8/4.7 where omitting it meant no thinking. `['type' => 'disabled']` is accepted only at effort `high` or lower; pairing it with `xhigh`/`max` returns a 400.
-> **Older models:** Use `thinking: ['type' => 'enabled', 'budgetTokens' => N]` (budget must be < `maxTokens`, min 1024).
+> **Fable / Mythos 5/5.1/5.2, Opus 4.6+ и Sonnet 4.6+:** используйте adaptive thinking (выше). `['type' => 'enabled', 'budgetTokens' => N]` убран на Fable / Mythos 5/5.1/5.2, Opus 4.7+ и Sonnet 5+ (400, если отправлен); устарел на Opus 4.6 и Sonnet 4.6.
+> **Claude Opus 5.6, Claude Sonnet 5.6, Claude Opus 5.5:** thinking всегда включён: опустите `thinking:` (или отправьте `['type' => 'adaptive']`, что эквивалентно); `['type' => 'disabled']` возвращает 400 на любом effort, как и thinking budget. Управляйте глубиной через effort в `outputConfig:`: на этих моделях значение по умолчанию `medium`, тогда как Claude Opus 5 по умолчанию использует `high`.
+> **Claude Opus 5:** thinking включён по умолчанию: если опустить `thinking:`, запускается adaptive (`['type' => 'adaptive']` эквивалентен), в отличие от Opus 4.8/4.7, где опускание означало отсутствие thinking. `['type' => 'disabled']` принимается только при effort `high` или ниже; сочетание с `xhigh`/`max` возвращает 400.
+> **Более старые модели:** используйте `thinking: ['type' => 'enabled', 'budgetTokens' => N]` (бюджет должен быть < `maxTokens`, минимум 1024).
 
-`$block->type === 'thinking'` also works for the check; `instanceof` narrows for PHPStan.
+Для проверки также работает `$block->type === 'thinking'`; `instanceof` сужает тип для PHPStan.
 
 ---
 
 ## Prompt Caching
 
-`system:` takes an array of text blocks; set `cacheControl` on the last block. Array-shape syntax (camelCase keys) is idiomatic. For placement patterns and the silent-invalidator audit checklist, see `shared/prompt-caching.md`.
+`system:` принимает массив текстовых блоков; задайте `cacheControl` на последнем блоке. Синтаксис формы массива (ключи camelCase) идиоматичен. Паттерны размещения и чеклист аудита тихих инвалидаторов: см. `shared/prompt-caching.md`.
 
 ```php
 $message = $client->messages->create(
@@ -145,15 +145,15 @@ $message = $client->messages->create(
 );
 ```
 
-For 1-hour TTL: `'cacheControl' => ['type' => 'ephemeral', 'ttl' => '1h']`. There's also a top-level `cacheControl:` on `messages->create(...)` that auto-places on the last cacheable block.
+Для TTL 1 час: `'cacheControl' => ['type' => 'ephemeral', 'ttl' => '1h']`. Также есть верхнеуровневый `cacheControl:` на `messages->create(...)`, который автоматически ставится на последний кэшируемый блок.
 
-Verify hits via `$message->usage->cacheCreationInputTokens` / `$message->usage->cacheReadInputTokens`.
+Проверяйте попадания через `$message->usage->cacheCreationInputTokens` / `$message->usage->cacheReadInputTokens`.
 
 ---
 
 ## Stop Details
 
-When `stopReason` is `'refusal'`, the response includes structured `stopDetails`:
+Когда `stopReason` равен `'refusal'`, ответ включает структурированный `stopDetails`:
 
 ```php
 if ($message->stopReason === 'refusal' && $message->stopDetails !== null) {
@@ -162,13 +162,13 @@ if ($message->stopReason === 'refusal' && $message->stopDetails !== null) {
 }
 ```
 
-**Refusal fallbacks (Claude Fable 5.2) - opt in by default.** Fallbacks are opt-in: without them a refused request simply stops. New `claude-fable-5-2` code should include the server-side `fallbacks` parameter (beta header `server-side-fallback-2026-07-01`, fallback model `claude-opus-4-8`, on the beta messages call) by default. Pass `fallbacks: [['model' => 'claude-opus-4-8']], betas: ['server-side-fallback-2026-07-01']` to `$client->beta->messages->create()`. For providers without server-side support, the SDK retries `->beta->messages` calls for you: give the client `requestOptions: ['middleware' => [new RefusalFallbackMiddleware([['model' => 'claude-opus-4-8']])]]`, using that provider's model ID, and pass one `new BetaFallbackState()` per conversation as `requestOptions: ['fallbackState' => $state]` (both in `Anthropic\Lib\Middleware`; on `MantleClient` and `Foundry\Client`, write the retry yourself). Full semantics in `shared/model-migration.md` -> Migrating to Claude Fable 5.1 -> `refusal` stop reason.
+**Refusal fallbacks (Claude Fable 5.2): по умолчанию включайте явно.** Fallbacks являются opt-in: без них отказанный запрос просто останавливается. Новый код `claude-fable-5-2` должен по умолчанию включать серверный параметр `fallbacks` (beta-заголовок `server-side-fallback-2026-07-01`, fallback-модель `claude-opus-4-8`, на вызове beta messages). Передайте `fallbacks: [['model' => 'claude-opus-4-8']], betas: ['server-side-fallback-2026-07-01']` в `$client->beta->messages->create()`. Для провайдеров без серверной поддержки SDK сам повторяет вызовы `->beta->messages`: дайте клиенту `requestOptions: ['middleware' => [new RefusalFallbackMiddleware([['model' => 'claude-opus-4-8']])]]`, используя ID модели этого провайдера, и передайте один `new BetaFallbackState()` на диалог как `requestOptions: ['fallbackState' => $state]` (оба в `Anthropic\Lib\Middleware`; на `MantleClient` и `Foundry\Client` напишите повтор сами). Полная семантика в `shared/model-migration.md` -> Migrating to Claude Fable 5.1 -> `refusal` stop reason.
 
 ---
 
-## Error Type
+## Тип ошибки
 
-`APIStatusException` exposes a `->type` property for programmatic error classification:
+`APIStatusException` предоставляет свойство `->type` для программной классификации ошибок:
 
 ```php
 try {

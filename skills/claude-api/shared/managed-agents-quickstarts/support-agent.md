@@ -1,13 +1,13 @@
 ---
 title: Support agent
-description: Answers customer questions from your docs and knowledge base, and escalates when needed.
+description: Отвечает на вопросы клиентов по вашей документации и базе знаний и при необходимости эскалирует.
 console_key: support-agent
 order: 4
 ---
 
 # Support agent
 
-Answers customer questions from your docs and knowledge base, and escalates when needed.
+Отвечает на вопросы клиентов по вашей документации и базе знаний и при необходимости эскалирует.
 
 ## agent.md
 

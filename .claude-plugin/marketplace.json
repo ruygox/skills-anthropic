@@ -5,13 +5,13 @@
     "email": "klazuka@anthropic.com"
   },
   "metadata": {
-    "description": "Anthropic example skills",
+    "description": "Примеры skills от Anthropic",
     "version": "1.0.0"
   },
   "plugins": [
     {
       "name": "document-skills",
-      "description": "Collection of document processing suite including Excel, Word, PowerPoint, and PDF capabilities",
+      "description": "Набор для обработки документов: Excel, Word, PowerPoint и PDF",
       "source": "./",
       "strict": false,
       "skills": [
@@ -23,7 +23,7 @@
     },
     {
       "name": "example-skills",
-      "description": "Collection of example skills demonstrating various capabilities including skill creation, MCP building, visual design, algorithmic art, internal communications, web testing, artifact building, Slack GIFs, and theme styling",
+      "description": "Примеры skills: создание skills, сборка MCP, визуальный дизайн, алгоритмическое искусство, внутренние коммуникации, тестирование веба, сборка артефактов, Slack GIF и темы оформления",
       "source": "./",
       "strict": false,
       "skills": [
@@ -44,7 +44,7 @@
     ,
     {
       "name": "claude-api",
-      "description": "Claude API and SDK documentation skill for building LLM-powered applications",
+      "description": "Skill с документацией Claude API и SDK для сборки приложений на LLM",
       "source": "./",
       "strict": false,
       "skills": [
@@ -53,7 +53,7 @@
     },
     {
       "name": "academy-guide",
-      "description": "Recommends relevant Claude Academy courses, tutorials, and use cases when users ask how to use Claude",
+      "description": "Рекомендует подходящие курсы, туториалы и сценарии Claude Academy, когда пользователь спрашивает, как пользоваться Claude",
       "source": "./",
       "strict": false,
       "skills": [
@@ -62,7 +62,7 @@
     },
     {
       "name": "discernment-nudge",
-      "description": "Appends two or three short follow-up questions after a substantive answer to help users check key facts, probe the reasoning, and notice missing context",
+      "description": "После содержательного ответа добавляет два-три коротких уточняющих вопроса, чтобы пользователь проверил ключевые факты, разобрал рассуждение и заметил недостающий контекст",
       "source": "./",
       "strict": false,
       "skills": [

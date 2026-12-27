@@ -1,10 +1,10 @@
 # Managed Agents - Java
 
-> **Bindings not shown here:** This README covers the most common managed-agents flows for Java. If you need a class, method, namespace, field, or behavior that isn't shown, fetch the Java SDK repo **or the relevant docs page** from `shared/live-sources.md` rather than guess. Do not extrapolate from cURL shapes or another language's SDK.
+> **Биндинги, которых нет здесь:** этот README покрывает самые частые потоки managed-agents для Java. Если нужен класс, метод, пространство имён, поле или поведение, которого здесь нет, загрузите репозиторий Java SDK **или нужную страницу документации** из `shared/live-sources.md`, а не угадывайте. Не экстраполируйте из форм cURL или SDK другого языка.
 
-> **Agents are persistent - create once, reference by ID.** Store the agent ID returned by `client.beta().agents().create` and pass it to every subsequent `client.beta().sessions().create`; do not call `agents().create` in the request path. **Recommended:** define agents and environments as version-controlled files synced with `ant apply` - see `shared/anthropic-cli.md` (its live-docs URL is in `shared/live-sources.md`). The CLI owns the control plane (create/update); your code owns the data plane (sessions with the stored ID). The examples below show in-code creation for when you must provision programmatically; in production the create call belongs in setup, not in the request path.
+> **Агенты постоянные: создайте один раз, ссылайтесь по ID.** Сохраните ID агента, который вернул `client.beta().agents().create`, и передавайте его в каждый последующий `client.beta().sessions().create`; не вызывайте `agents().create` на пути запроса. **Рекомендуется:** определяйте агентов и окружения как файлы под контролем версий, синхронизируемые через `ant apply`: см. `shared/anthropic-cli.md` (URL живой документации в `shared/live-sources.md`). CLI владеет control plane (create/update); ваш код владеет data plane (сессии с сохранённым ID). Примеры ниже показывают создание в коде на случай, когда нужно программно провижинить; в продакшене вызов create принадлежит setup, а не пути запроса.
 
-## Installation
+## Установка
 
 ```xml
 <dependency>
@@ -14,7 +14,7 @@
 </dependency>
 ```
 
-## Client Initialization
+## Инициализация клиента
 
 ```java
 import com.anthropic.client.okhttp.AnthropicOkHttpClient;
@@ -27,7 +27,7 @@ var client = AnthropicOkHttpClient.fromEnv();
 
 ---
 
-## Create an Environment
+## Создать Environment
 
 ```java
 import com.anthropic.models.beta.environments.BetaCloudConfigParams;
@@ -48,13 +48,13 @@ System.out.println("Environment ID: " + environment.id()); // env_...
 
 ---
 
-## Create an Agent (required first step)
+## Создать Agent (обязательный первый шаг)
 
-> Warning: **A session needs an agent that already exists.** Model, system, and tools are set on the agent object; a session can override them for that session only, with the `agent_with_overrides` form of `agent` (`shared/managed-agents-core.md` § Override agent configuration for a session). Always start with `client.beta().agents().create()` - the session takes `.agent(agent.id())` or the typed `BetaManagedAgentsAgentParams.builder()...build()`.
+> Предупреждение: **сессии нужен уже существующий агент.** Model, system и tools задаются на объекте агента; сессия может переопределить их только для этой сессии формой `agent_with_overrides` у `agent` (`shared/managed-agents-core.md` § Override agent configuration for a session). Всегда начинайте с `client.beta().agents().create()`: сессия принимает `.agent(agent.id())` или типизированный `BetaManagedAgentsAgentParams.builder()...build()`.
 
-### Minimal
+### Минимальный
 
-The examples on this page turn both web tools off. Set `enabled` to true on `web_fetch` / `web_search` only when the job as described needs the web (a general-purpose or open-ended job stays off; tell the user how to switch it on) - see `shared/managed-agents-tools.md` § Agent Toolset. They also set the `auto` permission policy (Java SDK 2.63.0+), under which a call can pause for your approval - the event loop under Stream Events answers it. When nobody is watching the run, answer `deny`; never answer `allow` to every paused call.
+Примеры на этой странице выключают оба web-инструмента. Задайте `enabled` в true на `web_fetch` / `web_search` только когда задача в том виде, как описана, нуждается в вебе (универсальная или открытая задача остаётся выключенной; скажите пользователю, как включить): см. `shared/managed-agents-tools.md` § Agent Toolset. Они также задают политику разрешений `auto` (Java SDK 2.63.0+), при которой вызов может приостановиться для вашего одобрения: на это отвечает цикл событий в разделе Stream Events. Когда никто не смотрит за запуском, отвечайте `deny`; никогда не отвечайте `allow` на каждый приостановленный вызов.
 
 ```java
 import com.anthropic.models.beta.agents.AgentCreateParams;
@@ -96,9 +96,9 @@ System.out.println("Session ID: " + session.id());
 System.out.println("Trace: https://platform.claude.com/workspaces/default/agents/sessions/" + session.id()); // swap 'default' for your workspace ID if the API key is not in the Default workspace
 ```
 
-### Updating an Agent
+### Обновление Agent
 
-An update that changes the agent creates a new version; the agent object is immutable per version.
+Обновление, которое меняет агента, создаёт новую версию; объект агента неизменяем в пределах версии.
 
 ```java
 import com.anthropic.models.beta.agents.AgentUpdateParams;
@@ -121,7 +121,7 @@ System.out.println("Archived at: " + archived.archivedAt().orElseThrow());
 
 ---
 
-## Send a User Message
+## Отправить User Message
 
 ```java
 import com.anthropic.models.beta.sessions.events.BetaManagedAgentsUserMessageEventParams;
@@ -134,7 +134,7 @@ client.beta().sessions().events().send(session.id(), EventSendParams.builder()
     .build());
 ```
 
-> Tip: **Stream-first:** Open the stream *before* sending the message. The stream only delivers events that occur after it opens. See [Steering Patterns](../../shared/managed-agents-events.md#steering-patterns).
+> Совет: **Stream-first:** открывайте поток *до* отправки сообщения. Поток доставляет только события, которые происходят после его открытия. См. [Steering Patterns](../../shared/managed-agents-events.md#steering-patterns).
 
 ---
 
@@ -190,9 +190,9 @@ try (var stream = client.beta().sessions().events().streamStreaming(session.id()
 }
 ```
 
-### Reconnecting and Tailing
+### Переподключение и tailing
 
-When reconnecting mid-session, list past events first to dedupe, then tail live events. Answer paused calls as in the loop above, including an `ask` in the history that has no confirmation and no result. The cross-variant `id` field is read from the raw `_json()` value:
+При переподключении посередине сессии сначала перечислите прошлые события, чтобы дедуплицировать, затем читайте живые события. Отвечайте на приостановленные вызовы как в цикле выше, включая `ask` в истории без подтверждения и без результата. Поле `id`, общее для вариантов, читается из сырого значения `_json()`:
 
 ```java
 import com.anthropic.core.JsonValue;
@@ -224,9 +224,9 @@ try (var stream = client.beta().sessions().events().streamStreaming(session.id()
 
 ---
 
-## Provide Custom Tool Result
+## Передать результат пользовательского инструмента
 
-Check the event's `evaluated_permission` first: confirm an `ask` before running the tool, and never run or answer a `deny` (`shared/managed-agents-tools.md` -> Custom Tools).
+Сначала проверьте `evaluated_permission` события: подтвердите `ask` до запуска инструмента и никогда не запускайте и не отвечайте на `deny` (`shared/managed-agents-tools.md` -> Custom Tools).
 
 ```java
 import com.anthropic.models.beta.sessions.events.BetaManagedAgentsUserCustomToolResultEventParams;
@@ -242,7 +242,7 @@ client.beta().sessions().events().send(session.id(), EventSendParams.builder()
 
 ---
 
-## Poll Events
+## Опрашивать Events
 
 ```java
 for (var event : client.beta().sessions().events().list(session.id()).autoPager()) {
@@ -252,7 +252,7 @@ for (var event : client.beta().sessions().events().list(session.id()).autoPager(
 
 ---
 
-## Upload a File
+## Загрузить файл
 
 ```java
 import com.anthropic.models.beta.files.FileUploadParams;
@@ -278,7 +278,7 @@ var session = client.beta().sessions().create(SessionCreateParams.builder()
     .build());
 ```
 
-### Add and Manage Resources on an Existing Session
+### Добавить и управлять ресурсами на существующей сессии
 
 ```java
 import com.anthropic.models.beta.sessions.resources.ResourceAddParams;
@@ -312,7 +312,7 @@ client.beta().sessions().resources().delete(resource.id(), ResourceDeleteParams.
 
 ---
 
-## List and Download Session Files
+## Список и скачивание файлов сессии
 
 ```java
 import com.anthropic.models.beta.files.FileListParams;
@@ -335,11 +335,11 @@ for (var entry : page.autoPager()) {
 }
 ```
 
-Output files can take a few seconds to be listed after the session goes idle (`shared/managed-agents-environments.md` -> Session outputs).
+Выходные файлы могут появиться в списке через несколько секунд после того, как сессия перешла в idle (`shared/managed-agents-environments.md` -> Session outputs).
 
 ---
 
-## Session Management
+## Управление сессией
 
 ```java
 // List environments
@@ -360,9 +360,9 @@ client.beta().sessions().delete(session.id());
 
 ---
 
-## Verify a Webhook
+## Проверка Webhook
 
-`unwrap` checks the signature and timestamp and parses the event, or throws `AnthropicWebhookException`. A client built with `fromEnv()` reads the secret from `ANTHROPIC_WEBHOOK_SIGNING_KEY`. Event types and retries are in `shared/managed-agents-webhooks.md`.
+`unwrap` проверяет подпись и timestamp и разбирает событие, либо бросает `AnthropicWebhookException`. Клиент, собранный через `fromEnv()`, читает секрет из `ANTHROPIC_WEBHOOK_SIGNING_KEY`. Типы событий и повторы: в `shared/managed-agents-webhooks.md`.
 
 ```java
 import com.anthropic.core.UnwrapWebhookParams;
@@ -376,7 +376,7 @@ var webhookEvent = client.beta().webhooks().unwrap(UnwrapWebhookParams.builder()
 
 ---
 
-## MCP Server Integration
+## Интеграция MCP Server
 
 ```java
 import com.anthropic.models.beta.agents.BetaManagedAgentsMcpToolsetParams;
@@ -414,7 +414,7 @@ var session = client.beta().sessions().create(SessionCreateParams.builder()
     .build());
 ```
 
-See `shared/managed-agents-tools.md` §Vaults for creating vaults and adding credentials.
+Создание vault и добавление учётных данных: см. `shared/managed-agents-tools.md` §Vaults.
 
 ---
 
@@ -477,9 +477,9 @@ client.beta().vaults().archive(vault.id());
 
 ---
 
-## GitHub Repository Integration
+## Интеграция репозитория GitHub
 
-Mount a GitHub repository as a session resource (a vault holds the GitHub MCP credential):
+Смонтируйте репозиторий GitHub как ресурс сессии (vault держит учётные данные GitHub MCP):
 
 ```java
 import com.anthropic.models.beta.sessions.BetaManagedAgentsGitHubRepositoryResourceParams;
@@ -497,7 +497,7 @@ var session = client.beta().sessions().create(SessionCreateParams.builder()
     .build());
 ```
 
-Multiple repositories on the same session:
+Несколько репозиториев на одной сессии:
 
 ```java
 import java.util.List;
@@ -515,7 +515,7 @@ var resources = List.of(
         .build()));
 ```
 
-Rotating a repository's authorization token:
+Ротация токена авторизации репозитория:
 
 ```java
 import com.anthropic.models.beta.sessions.resources.ResourceUpdateParams;

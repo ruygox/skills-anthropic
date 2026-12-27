@@ -1,13 +1,13 @@
 ---
 title: Sprint retro facilitator
-description: Pulls a closed sprint from Linear, synthesizes themes, and writes the retro doc before the meeting.
+description: Забирает закрытый спринт из Linear, выделяет темы и пишет документ ретро до встречи.
 console_key: sprint-retro-facilitator
 order: 7
 ---
 
 # Sprint retro facilitator
 
-Pulls a closed sprint from Linear, synthesizes themes, and writes the retro doc before the meeting.
+Забирает закрытый спринт из Linear, выделяет темы и пишет документ ретро до встречи.
 
 ## agent.md
 

@@ -2,7 +2,7 @@
 
 ## Streaming
 
-> **Requires SDK v0.5.0+.** v0.4.0 and earlier used a single `$params` array; calling with named parameters throws `Unknown named parameter $model`. Upgrade: `composer require "anthropic-ai/sdk"`
+> **Нужен SDK v0.5.0+.** v0.4.0 и более ранние использовали один массив `$params`; вызов с именованными параметрами бросает `Unknown named parameter $model`. Обновление: `composer require "anthropic-ai/sdk"`
 
 ```php
 use Anthropic\Messages\RawContentBlockDeltaEvent;
@@ -23,9 +23,9 @@ foreach ($stream as $event) {
 }
 ```
 
-### The final message
+### Итоговое сообщение
 
-`MessageAccumulator` builds the complete message, with parsed tool input, the stop reason and usage, so don't join deltas yourself:
+`MessageAccumulator` собирает полное сообщение с разобранным входом инструмента, stop reason и usage, поэтому не склеивайте дельты сами:
 
 ```php
 use Anthropic\Lib\Streaming\MessageAccumulator;
@@ -49,9 +49,8 @@ $message = $accumulator->message();
 echo $message->usage->outputTokens, "\n";
 ```
 
-Tool input that isn't valid JSON comes back empty, so validate it before running the tool. To show it as it arrives, read `$event->delta->partialJSON` (`JSON` in capitals) on an `InputJSONDelta`. On `->beta->messages`, the event and delta classes are the `Beta`-prefixed ones in `Anthropic\Beta\Messages`.
+Вход инструмента, который не является валидным JSON, возвращается пустым, поэтому проверяйте его до запуска инструмента. Чтобы показывать его по мере поступления, читайте `$event->delta->partialJSON` (`JSON` заглавными) на `InputJSONDelta`. На `->beta->messages` классы событий и дельт это версии с префиксом `Beta` в `Anthropic\Beta\Messages`.
 
-`parsedOutput()` is `null` on an accumulated message. For a `StructuredOutputModel`, call `Person::fromArray(json_decode($block->text, true))` on the text block.
+`parsedOutput()` равен `null` на накопленном сообщении. Для `StructuredOutputModel` вызовите `Person::fromArray(json_decode($block->text, true))` на текстовом блоке.
 
 ---
-

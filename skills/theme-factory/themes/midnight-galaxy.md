@@ -1,19 +1,19 @@
 # Midnight Galaxy
 
-A dramatic and cosmic theme with deep purples and mystical tones for impactful presentations.
+Драматичная космическая тема с глубокими пурпурными и мистическими тонами для эффектных презентаций.
 
-## Color Palette
+## Цветовая палитра
 
-- **Deep Purple**: `#2b1e3e` - Rich dark base
-- **Cosmic Blue**: `#4a4e8f` - Mystical mid-tone
-- **Lavender**: `#a490c2` - Soft accent color
-- **Silver**: `#e6e6fa` - Light highlights and text
+- **Deep Purple**: `#2b1e3e` - насыщенная тёмная основа
+- **Cosmic Blue**: `#4a4e8f` - мистический средний тон
+- **Lavender**: `#a490c2` - мягкий акцентный цвет
+- **Silver**: `#e6e6fa` - светлые выделения и текст
 
-## Typography
+## Типографика
 
-- **Headers**: FreeSans Bold
-- **Body Text**: FreeSans
+- **Заголовки**: FreeSans Bold
+- **Основной текст**: FreeSans
 
-## Best Used For
+## Лучше всего подходит для
 
-Entertainment industry, gaming presentations, nightlife venues, luxury brands, creative agencies.
+Индустрии развлечений, игровых презентаций, ночных заведений, люксовых брендов, креативных агентств.

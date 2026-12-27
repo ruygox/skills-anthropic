@@ -1,13 +1,13 @@
 ---
 title: Contract tracker
-description: Extracts clauses, sets deadline reminders, and tracks obligations in Asana when given a Box file ID or link.
+description: Извлекает пункты, ставит напоминания о сроках и отслеживает обязательства в Asana, если передан идентификатор файла или ссылка в Box.
 console_key: contract-clause-extraction
 order: 6
 ---
 
 # Contract tracker
 
-Extracts clauses, sets deadline reminders, and tracks obligations in Asana when given a Box file ID or link.
+Извлекает пункты, ставит напоминания о сроках и отслеживает обязательства в Asana, если передан идентификатор файла или ссылка в Box.
 
 ## agent.md
 

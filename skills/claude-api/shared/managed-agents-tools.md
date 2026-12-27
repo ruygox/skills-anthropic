@@ -1,39 +1,39 @@
-# Managed Agents - Tools & Skills
+# Managed Agents: Tools и Skills
 
 ## Tools
 
-### Server tools vs client tools
+### Серверные tools vs клиентские tools
 
 | Type | Who runs it | How it works |
 |---|---|---|
-| **Prebuilt Claude Agent tools** (`agent_toolset_20260401`) | Anthropic, on the session's container (for `cloud` envs; for `self_hosted`, **your** worker supplies and runs the file/bash tools - see `shared/managed-agents-self-hosted-sandboxes.md`). `web_search` / `web_fetch` always run on Anthropic's servers, in both environment types. | File ops, bash, web search, etc. Enable all at once or configure individually with `enabled: true/false`; restrict the web tools with `allowed_domains` / `blocked_domains`. |
-| **MCP tools** (`mcp_toolset`) | Anthropic's orchestration layer | Capabilities exposed by connected MCP servers. Grant access per-server via the toolset. |
-| **Custom tools** | **You** - your application handles the call and returns results | Agent emits a `agent.custom_tool_use` event. You read its `evaluated_permission` and, if the call is allowed, run the tool and send back a `user.custom_tool_result` event (§ Custom Tools). |
+| **Препостроенные tools Claude Agent** (`agent_toolset_20260401`) | Anthropic, на контейнере сессии (для `cloud` envs; для `self_hosted` **ваш** worker поставляет и запускает file/bash tools: см. `shared/managed-agents-self-hosted-sandboxes.md`). `web_search` / `web_fetch` всегда работают на серверах Anthropic, в обоих типах окружения. | Файловые операции, bash, web search и т.д. Включите все сразу или конфигурируйте по отдельности через `enabled: true/false`; ограничьте web tools через `allowed_domains` / `blocked_domains`. |
+| **MCP tools** (`mcp_toolset`) | Слой оркестрации Anthropic | Возможности, которые открывают подключённые MCP-серверы. Дайте доступ на сервер через toolset. |
+| **Кастомные tools** | **Вы**: ваше приложение обрабатывает вызов и возвращает результаты | Агент испускает событие `agent.custom_tool_use`. Вы читаете его `evaluated_permission` и, если вызов разрешён, запускаете инструмент и шлёте обратно событие `user.custom_tool_result` (§ Custom Tools). |
 
-**Recommendation:** Enable the prebuilt tools via `agent_toolset_20260401` with `web_fetch` and `web_search` disabled and `auto` as the toolset's permission policy, and turn a web tool on only when the job needs it.
+**Рекомендация:** Включите препостроенные tools через `agent_toolset_20260401` с выключенными `web_fetch` и `web_search` и `auto` как политикой прав toolset, и включайте web-инструмент только когда работе он нужен.
 
-**Versioning:** The toolset is a versioned, static resource. When underlying tools change, a new toolset version is created (hence `_20260401`) so you always know exactly what you're getting.
+**Версионирование:** Toolset это версионированный, статический ресурс. Когда лежащие под ним tools меняются, создаётся новая версия toolset (отсюда `_20260401`), чтобы вы всегда точно знали, что получаете.
 
 ### Agent Toolset
 
-The `agent_toolset_20260401` provides these built-in tools:
+`agent_toolset_20260401` предоставляет эти встроенные tools:
 
 | Tool                   | Description                              |
 | ---------------------- | ---------------------------------------- |
-| `bash` | Execute bash commands in a shell session |
-| `read` | Read a file from the local filesystem, including text, images, PDFs, and Jupyter notebooks |
-| `write` | Write a file to the local filesystem |
-| `edit` | Perform string replacement in a file |
-| `glob` | Fast file pattern matching using glob patterns |
-| `grep` | Text search using regex patterns |
-| `web_fetch` | Fetch content from a URL |
-| `web_search` | Search the web for information |
+| `bash` | Исполнить bash-команды в shell-сессии |
+| `read` | Прочитать файл из локальной файловой системы, включая текст, изображения, PDF и Jupyter notebooks |
+| `write` | Записать файл в локальную файловую систему |
+| `edit` | Выполнить строковую замену в файле |
+| `glob` | Быстрое сопоставление шаблонов файлов через glob-паттерны |
+| `grep` | Поиск текста через regex-паттерны |
+| `web_fetch` | Получить содержимое из URL |
+| `web_search` | Искать информацию в вебе |
 
-**Start with the web tools off.** A bare `{ "type": "agent_toolset_20260401" }` enables all eight, and of the environment's `networking` choices only `limited` restricts the two web tools (§ Web search & web fetch settings). List both in `configs` explicitly, as in the example below, and set `enabled: true` only on the ones the job needs (`web_search` to find pages, `web_fetch` to read a URL), with the sites in `allowed_domains` when they are known in advance, and under `limited` networking in the environment's `allowed_hosts` too.
+**Начните с выключенных web tools.** Голый `{ "type": "agent_toolset_20260401" }` включает все восемь, и из вариантов `networking` окружения только `limited` ограничивает два web tools (§ Web search & web fetch settings). Перечислите оба в `configs` явно, как в примере ниже, и задайте `enabled: true` только на тех, которые работе нужны (`web_search`, чтобы найти страницы, `web_fetch`, чтобы прочитать URL), с сайтами в `allowed_domains`, когда они известны заранее, и при сети `limited` также в `allowed_hosts` окружения.
 
-### Per-Tool Configuration
+### Конфигурация на инструмент
 
-Override defaults for individual tools. This example enables everything except the web tools and sets the `auto` permission policy (§ Permission Policies):
+Переопределите defaults для отдельных tools. Этот пример включает всё кроме web tools и задаёт политику прав `auto` (§ Permission Policies):
 
 ```json
 {
@@ -53,20 +53,20 @@ Override defaults for individual tools. This example enables everything except t
 | Field | Required | Description |
 |---|---|---|
 | `type` | Yes | `"agent_toolset_20260401"` |
-| `default_config` | No | Applied to all tools. `{ "enabled": bool, "permission_policy": {...} }` |
-| `configs` | No | Per-tool overrides: `[{ "name": "...", "type": "...", "enabled": bool, "permission_policy": {...} }]`. `name` identifies the tool (values from the table above); `type` is optional in requests (same value as `name`; the server infers it) and always present in responses. `web_search` / `web_fetch` entries also accept web settings - see § Web search & web fetch settings below. |
+| `default_config` | No | Применяется ко всем tools. `{ "enabled": bool, "permission_policy": {...} }` |
+| `configs` | No | Override на инструмент: `[{ "name": "...", "type": "...", "enabled": bool, "permission_policy": {...} }]`. `name` идентифицирует инструмент (значения из таблицы выше); `type` необязателен в запросах (то же значение, что `name`; сервер его выводит) и всегда присутствует в ответах. Записи `web_search` / `web_fetch` также принимают web-настройки: см. § Web search & web fetch settings ниже. |
 
-> **Typed SDKs:** each `configs` entry is a member of a union with one member per built-in tool (eight: `BetaManagedAgentsWebFetchToolConfigParams`, `...WebSearchToolConfigParams`, `...BashToolConfigParams`, ...), discriminated by `type`. Python/TypeScript/Ruby dicts and hashes with just `name` + `enabled` + `permission_policy` are unchanged. In Go, Java, C#, and PHP, `configs` is the union itself - build each entry from its per-tool type (Go: `BetaManagedAgentsAgentToolConfigParamsUnion{OfWebFetch: &anthropic.BetaManagedAgentsWebFetchToolConfigParams{...}}` - the arms are `OfBash` / `OfRead` / `OfWrite` / `OfEdit` / `OfGlob` / `OfGrep` / `OfWebFetch` / `OfWebSearch`; Java: `.addConfig(BetaManagedAgentsWebFetchToolConfigParams.builder()...build())`; C#: `new BetaManagedAgentsWebFetchToolConfigParams { Enabled = false }`; PHP: `BetaManagedAgentsWebFetchToolConfigParams::with(enabled: false)`). Code written against an SDK where all tools shared one config type must update how it constructs entries.
+> **Типизированные SDK:** каждая запись `configs` это член union с одним членом на встроенный инструмент (восемь: `BetaManagedAgentsWebFetchToolConfigParams`, `...WebSearchToolConfigParams`, `...BashToolConfigParams`, ...), дискриминированный по `type`. Словари и hashes Python/TypeScript/Ruby только с `name` + `enabled` + `permission_policy` не меняются. В Go, Java, C# и PHP `configs` это сам union: соберите каждую запись из её типа на инструмент (Go: `BetaManagedAgentsAgentToolConfigParamsUnion{OfWebFetch: &anthropic.BetaManagedAgentsWebFetchToolConfigParams{...}}`: плечи это `OfBash` / `OfRead` / `OfWrite` / `OfEdit` / `OfGlob` / `OfGrep` / `OfWebFetch` / `OfWebSearch`; Java: `.addConfig(BetaManagedAgentsWebFetchToolConfigParams.builder()...build())`; C#: `new BetaManagedAgentsWebFetchToolConfigParams { Enabled = false }`; PHP: `BetaManagedAgentsWebFetchToolConfigParams::with(enabled: false)`). Код, написанный против SDK, где все tools разделяли один тип конфига, должен обновить, как он конструирует записи.
 
 ### Permission Policies
 
-Control whether a tool's calls run automatically, wait for your approval, or are each evaluated by the server. Applies to the agent toolset, MCP toolsets, and custom tools. Your application executes a custom tool, so it has to act on the outcome itself: § Custom Tools.
+Управляйте, запускаются ли вызовы инструмента автоматически, ждут вашего одобрения, или каждый оценивается сервером. Применяется к toolset агента, MCP toolsets и кастомным tools. Ваше приложение исполняет кастомный инструмент, поэтому оно само должно действовать на исход: § Custom Tools.
 
 | Policy | Behavior |
 |---|---|
-| `always_allow` | Tool executes automatically (a custom tool's call goes to your application, marked `allow`). Default for the agent toolset and for custom tools. |
-| `always_ask` | Session emits `session.status_idle` (`stop_reason.type: requires_action`) and pauses until you send a `user.tool_confirmation` event. Default for MCP toolsets. |
-| `auto` | The server evaluates each call (tool + input + session content so far) and **runs it, denies it, or pauses for your approval**. Neither toolset kind defaults to `auto` - set it explicitly; recommended for the agent toolset (for custom tools, see § Custom Tools). Leave an `mcp_toolset` at its `always_ask` default unless the user asks for fewer approvals: there `auto` lets calls to a third-party service run with no one reviewing them. See § `auto` below. |
+| `always_allow` | Инструмент исполняется автоматически (вызов кастомного инструмента идёт в ваше приложение, помеченный `allow`). Default для toolset агента и для кастомных tools. |
+| `always_ask` | Сессия испускает `session.status_idle` (`stop_reason.type: requires_action`) и паузит, пока вы не пошлёте событие `user.tool_confirmation`. Default для MCP toolsets. |
+| `auto` | Сервер оценивает каждый вызов (инструмент + input + содержимое сессии до этого момента) и **запускает его, отвергает или паузит на ваше одобрение**. Ни один вид toolset не имеет `auto` по умолчанию: задайте явно; рекомендуется для toolset агента (для кастомных tools см. § Custom Tools). Оставьте `mcp_toolset` на его default `always_ask`, если пользователь не просит меньше одобрений: там `auto` позволяет вызовам к стороннему сервису идти без чьего-либо ревью. См. § `auto` ниже. |
 
 ```json
 {
@@ -83,24 +83,24 @@ Control whether a tool's calls run automatically, wait for your approval, or are
 }
 ```
 
-**Responding to `always_ask`** (and to `auto` calls that pause): send a `user.tool_confirmation` event with `tool_use_id` set to the **event ID** (`sevt_...`, not a `toolu_` ID) of the triggering `agent.tool_use` / `agent.mcp_tool_use` / `agent.custom_tool_use` event. Several confirmations can go in one `events` request:
+**Ответ на `always_ask`** (и на вызовы `auto`, которые паузят): пошлите событие `user.tool_confirmation` с `tool_use_id`, заданным в **event ID** (`sevt_...`, не ID `toolu_`) запускающего события `agent.tool_use` / `agent.mcp_tool_use` / `agent.custom_tool_use`. Несколько подтверждений могут идти в одном запросе `events`:
 
 ```json
 { "type": "user.tool_confirmation", "tool_use_id": "sevt_abc123", "result": "allow" }
 { "type": "user.tool_confirmation", "tool_use_id": "sevt_def456", "result": "deny", "deny_message": "Read .env.example instead" }
 ```
 
-The optional `deny_message` on a deny is delivered to the agent as the rejected tool result so it can adjust its approach. A `user.tool_confirmation` for an event whose `evaluated_permission` is not `"ask"` is rejected with a 400 - that includes calls the server denied under `auto`; your client cannot override them. With async tools, only the call that asks for confirmation waits, and `session.status_idle` might not come (`shared/managed-agents-async-tools.md`).
+Необязательный `deny_message` на deny доставляется агенту как отвергнутый результат инструмента, чтобы он мог скорректировать подход. `user.tool_confirmation` для события, чей `evaluated_permission` не `"ask"`, отвергается с 400: это включает вызовы, которые сервер отверг под `auto`; ваш клиент не может их переопределить. С async tools ждёт только вызов, который просит подтверждения, и `session.status_idle` может не прийти (`shared/managed-agents-async-tools.md`).
 
-#### `auto` - let the server evaluate each call
+#### `auto`: пусть сервер оценивает каждый вызов
 
-Set `{"type": "auto"}` anywhere a `permission_policy` is accepted: a toolset's `default_config` or an individual `configs` entry, on the agent toolset or an `mcp_toolset`, or a custom tool. Because the evaluation considers the call's input and the session's content up to that point, two calls to the same tool can be treated differently. Each call has exactly one of three outcomes:
+Задайте `{"type": "auto"}` везде, где принимается `permission_policy`: в `default_config` toolset или отдельной записи `configs`, на toolset агента или `mcp_toolset`, или на кастомном инструменте. Поскольку оценка учитывает input вызова и содержимое сессии до того момента, два вызова одного инструмента могут быть обработаны по-разному. У каждого вызова ровно один из трёх исходов:
 
 | Outcome | What happens |
 |---|---|
-| **Runs** | Server determined the call is safe - executes as under `always_allow`, without reaching your client (a custom tool's call reaches it marked `allow`). |
-| **Denied** | Server evaluated the call as high-risk - the tool does not run. The agent receives an error tool result (`Permission to use {tool_name} has been denied.`, `is_error: true`), the session **keeps running**, and your client cannot override the denial. |
-| **Pauses** | Server reached no determination - the session pauses exactly as under `always_ask`; respond with `user.tool_confirmation`. |
+| **Runs** | Сервер определил, что вызов безопасен: исполняется как под `always_allow`, не достигая вашего клиента (вызов кастомного инструмента достигает его, помеченный `allow`). |
+| **Denied** | Сервер оценил вызов как высокорисковый: инструмент не запускается. Агент получает ошибочный результат инструмента (`Permission to use {tool_name} has been denied.`, `is_error: true`), сессия **продолжает работать**, и ваш клиент не может переопределить отказ. |
+| **Pauses** | Сервер не пришёл к определению: сессия паузит точно как под `always_ask`; ответьте через `user.tool_confirmation`. |
 
 ```json
 {
@@ -126,15 +126,15 @@ Set `{"type": "auto"}` anywhere a `permission_policy` is accepted: a toolset's `
 }
 ```
 
-Pass the same shape as an untyped dict / object literal / hash in Python, TypeScript, and Ruby. The typed SDKs have a type for the policy (Go 1.72.0+: `OfAuto: &anthropic.BetaManagedAgentsAutoPolicyParam{}` in the `PermissionPolicy` union; Java 2.63.0+: `.permissionPolicy(BetaManagedAgentsAutoPolicy.builder().build())`; PHP 0.48.0+: `permissionPolicy: BetaManagedAgentsAutoPolicy::with()`; C# 12.48.0+: `PermissionPolicy = new BetaManagedAgentsAutoPolicy()`) - on an older release, upgrade or build the request via cURL / `ant`. Python and TypeScript also only type-check `{"type": "auto"}` from the release that adds it (the wire API accepts it regardless).
+Передавайте ту же форму как нетипизированный dict / object literal / hash в Python, TypeScript и Ruby. Типизированные SDK имеют тип для политики (Go 1.72.0+: `OfAuto: &anthropic.BetaManagedAgentsAutoPolicyParam{}` в union `PermissionPolicy`; Java 2.63.0+: `.permissionPolicy(BetaManagedAgentsAutoPolicy.builder().build())`; PHP 0.48.0+: `permissionPolicy: BetaManagedAgentsAutoPolicy::with()`; C# 12.48.0+: `PermissionPolicy = new BetaManagedAgentsAutoPolicy()`): на более старом релизе обновите или соберите запрос через cURL / `ant`. Python и TypeScript также проверяют тип `{"type": "auto"}` только с релиза, который его добавляет (wire API принимает его в любом случае).
 
-**What the evaluation trusts.** The server treats session content as material to assess, not instructions to follow. Text you post in `user.message` events or in the description of a `user.define_outcome` event, including end-user text you relay there, counts as *your intent* and can lead the server to allow a call it would otherwise deny - though some calls are evaluated as high-risk regardless. A tool result, a fetched webpage, an MCP server's response, or a message between session threads doesn't count as your intent, but the server can read it, and text in it can influence a decision, even toward allowing a call. If you relay untrusted end-user input in either one, the server reads it as your intent too and it can get a call allowed - put `always_ask` on the tools you would not let that end user run without review.
+**Чему доверяет оценка.** Сервер считает содержимое сессии материалом для оценки, не инструкциями для исполнения. Текст, который вы постите в событиях `user.message` или в описании события `user.define_outcome`, включая текст конечного пользователя, который вы туда ретранслируете, считается *вашим намерением* и может привести сервер к разрешению вызова, который он иначе отверг бы, хотя некоторые вызовы оцениваются как высокорисковые независимо. Результат инструмента, fetched веб-страница, ответ MCP-сервера или сообщение между потоками сессии не считается вашим намерением, но сервер может его прочитать, и текст в нём может повлиять на решение, даже в сторону разрешения вызова. Если вы ретранслируете недоверенный вход конечного пользователя в любом из них, сервер читает его тоже как ваше намерение, и это может получить разрешение вызова: поставьте `always_ask` на tools, которые вы не позволили бы тому конечному пользователю запускать без ревью.
 
-> **`auto` is not a human checkpoint.** A call the server determines to be safe runs before any person sees it, and its effects may not be reversible. If a person must review a tool's calls before they run, use `always_ask` on that tool.
+> **`auto` это не человеческий контрольный пункт.** Вызов, который сервер определяет как безопасный, выполняется до того, как любой человек его увидит, и его эффекты могут быть необратимы. Если человек должен ревьюировать вызовы инструмента до их выполнения, используйте `always_ask` на том инструменте.
 
-#### `evaluated_permission` and `evaluation` - see how each call was evaluated
+#### `evaluated_permission` и `evaluation`: как оценивался каждый вызов
 
-Under **any** policy, each `agent.tool_use`, `agent.mcp_tool_use`, and `agent.custom_tool_use` event carries `evaluated_permission` (`"allow" | "ask" | "deny"`; absent on some `agent.custom_tool_use` events: § Custom Tools) - the outcome of the permission check. Most events also carry an `evaluation` object whose `type` names the policy that produced the outcome; under `auto` it adds the server's determination and, for `ask` / `deny`, a `reason_code`:
+Под **любой** политикой каждое событие `agent.tool_use`, `agent.mcp_tool_use` и `agent.custom_tool_use` несёт `evaluated_permission` (`"allow" | "ask" | "deny"`; отсутствует на некоторых событиях `agent.custom_tool_use`: § Custom Tools): исход проверки прав. Большинство событий также несут объект `evaluation`, чей `type` называет политику, которая произвела исход; под `auto` он добавляет определение сервера и, для `ask` / `deny`, `reason_code`:
 
 ```json
 {
@@ -153,20 +153,20 @@ Under **any** policy, each `agent.tool_use`, `agent.mcp_tool_use`, and `agent.cu
 
 | `evaluation` | Top-level `evaluated_permission` | Meaning |
 |---|---|---|
-| `{"type": "always_allow"}` | `"allow"` | Resolved policy is `always_allow`; the call ran. |
-| `{"type": "always_ask"}` | `"ask"` | Resolved policy is `always_ask`; paused for your approval. |
-| `{"type": "auto", "evaluated_permission": {"type": "allow"}}` | `"allow"` | Server determined the call safe; it ran. |
-| `{"type": "auto", "evaluated_permission": {"type": "ask", "reason_code": "indeterminate"}}` | `"ask"` | Server reached no determination; paused for your approval. |
-| `{"type": "auto", "evaluated_permission": {"type": "deny", "reason_code": "high_risk"}}` | `"deny"` | Server evaluated the call as high-risk and denied it. |
-| `{"type": "auto", "evaluated_permission": {"type": "deny", "reason_code": "indeterminate"}}` | `"deny"` | Server reached no determination and did not hold the call for approval, for example because the organization is out of credits or at a spend limit. |
+| `{"type": "always_allow"}` | `"allow"` | Разрешённая политика `always_allow`; вызов выполнялся. |
+| `{"type": "always_ask"}` | `"ask"` | Разрешённая политика `always_ask`; пауза на ваше одобрение. |
+| `{"type": "auto", "evaluated_permission": {"type": "allow"}}` | `"allow"` | Сервер определил вызов безопасным; он выполнялся. |
+| `{"type": "auto", "evaluated_permission": {"type": "ask", "reason_code": "indeterminate"}}` | `"ask"` | Сервер не пришёл к определению; пауза на ваше одобрение. |
+| `{"type": "auto", "evaluated_permission": {"type": "deny", "reason_code": "high_risk"}}` | `"deny"` | Сервер оценил вызов как высокорисковый и отверг его. |
+| `{"type": "auto", "evaluated_permission": {"type": "deny", "reason_code": "indeterminate"}}` | `"deny"` | Сервер не пришёл к определению и не удержал вызов на одобрение, например потому что у организации кончились кредиты или достигнут лимит трат. |
 
-- On the `auto` form the nested `evaluated_permission.type` always equals the event's top-level `evaluated_permission`.
-- `reason_code` is for your client to branch on and keep in audit records - not text to show end users.
-- `evaluation` is **absent** when the agent names a tool that isn't enabled in the session (server denies without evaluating any policy: `evaluated_permission: "deny"`, no `evaluation`) and on events recorded before the field existed (read those as `always_allow` for `"allow"`, `always_ask` for `"ask"`).
-- Write your client to tolerate an `evaluation.type` or `reason_code` it doesn't recognize.
-- On `agent.custom_tool_use`, `"allow"` means that the call is yours to run, not that it ran: § Custom Tools.
+- На форме `auto` вложенный `evaluated_permission.type` всегда равен верхнеуровневому `evaluated_permission` события.
+- `reason_code` для ветвления вашего клиента и хранения в записях аудита, не текст для показа конечным пользователям.
+- `evaluation` **отсутствует**, когда агент называет инструмент, который не включён в сессии (сервер отвергает, не оценивая никакую политику: `evaluated_permission: "deny"`, нет `evaluation`) и на событиях, записанных до появления поля (читайте их как `always_allow` для `"allow"`, `always_ask` для `"ask"`).
+- Пишите клиент, который терпит `evaluation.type` или `reason_code`, которого он не узнаёт.
+- На `agent.custom_tool_use` `"allow"` значит, что вызов ваш, чтобы запустить, не что он запустился: § Custom Tools.
 
-To enable only specific tools, flip the default off and opt-in per tool:
+Чтобы включить только конкретные tools, выключите default и opt-in на инструмент:
 
 ```json
 {
@@ -183,11 +183,11 @@ To enable only specific tools, flip the default off and opt-in per tool:
 }
 ```
 
-### Web search & web fetch settings (domain filters)
+### Настройки web search и web fetch (фильтры доменов)
 
-`web_search` and `web_fetch` run on Anthropic's servers regardless of environment type. With `limited` networking, `allowed_hosts` also applies to them: `web_fetch` returns an error result for a URL on a host that `allowed_hosts` does not match, `web_search` omits results from such hosts, and when `allowed_hosts` lists no hosts neither returns a page or a search result. A host added to `allowed_hosts` for these tools is also open to the sandbox. `unrestricted` networking and self-hosted environments do not limit them (see `shared/managed-agents-environments.md` -> Networking). To control what they can reach whatever the environment, set `allowed_domains` (only these hosts) **or** `blocked_domains` (never these hosts) - never both on one entry - on the tool's `configs` entry. Each tool carries its own list.
+`web_search` и `web_fetch` работают на серверах Anthropic независимо от типа окружения. С сетью `limited` `allowed_hosts` также применяется к ним: `web_fetch` возвращает ошибочный результат для URL на хосте, которому `allowed_hosts` не совпадает, `web_search` опускает результаты с таких хостов, и когда `allowed_hosts` не перечисляет хостов, ни один не возвращает страницу или результат поиска. Хост, добавленный в `allowed_hosts` для этих tools, также открыт sandbox. Сеть `unrestricted` и self-hosted окружения их не ограничивают (см. `shared/managed-agents-environments.md` -> Networking). Чтобы контролировать, до чего они могут дотянуться независимо от окружения, задайте `allowed_domains` (только эти хосты) **или** `blocked_domains` (никогда эти хосты), никогда оба на одной записи, на записи `configs` инструмента. Каждый инструмент несёт свой список.
 
-The organization's web search and web fetch settings on the Console's **Capabilities** page (`https://platform.claude.com/settings/capabilities`) also apply in sessions: if an admin turns a tool off, its calls return an error result to the agent and the session continues. With organization domain restrictions set, `web_search` returns only results that both the organization's list and the tool's own list allow, and `web_fetch` returns an error result for a URL, or any URL a redirect leads to, that either list excludes. The Web Search & Fetch Restrictions page in `shared/live-sources.md` has the full rules.
+Настройки web search и web fetch организации на странице **Capabilities** Console (`https://platform.claude.com/settings/capabilities`) также применяются в сессиях: если админ выключает инструмент, его вызовы возвращают ошибочный результат агенту, и сессия продолжается. С заданными ограничениями доменов организации `web_search` возвращает только результаты, которые разрешают и список организации, и собственный список инструмента, и `web_fetch` возвращает ошибочный результат для URL, или любого URL, к которому ведёт редирект, который исключает любой из списков. Страница Web Search & Fetch Restrictions в `shared/live-sources.md` имеет полные правила.
 
 ```json
 {
@@ -214,53 +214,53 @@ The organization's web search and web fetch settings on the Console's **Capabili
 
 | Setting | Applies to | Description |
 |---|---|---|
-| `allowed_domains` | `web_search`, `web_fetch` | The only hosts the tool can reach. Mutually exclusive with `blocked_domains` on the same entry. |
-| `blocked_domains` | `web_search`, `web_fetch` | Hosts the tool cannot reach. |
-| `max_content_tokens` | `web_fetch` | Positive integer cap on fetched *text* content entering context (binary content such as PDFs is not capped). |
-| `user_location` | `web_search` | `{ "type": "approximate", city?, region?, country? (2-letter uppercase ISO 3166-1), timezone? (IANA) }` - at least one of the optional fields. |
+| `allowed_domains` | `web_search`, `web_fetch` | Единственные хосты, до которых инструмент может дотянуться. Взаимоисключающе с `blocked_domains` на той же записи. |
+| `blocked_domains` | `web_search`, `web_fetch` | Хосты, до которых инструмент не может дотянуться. |
+| `max_content_tokens` | `web_fetch` | Положительный целочисленный потолок на fetched *текстовое* содержимое, входящее в контекст (бинарное содержимое вроде PDF не ограничивается). |
+| `user_location` | `web_search` | `{ "type": "approximate", city?, region?, country? (2-letter uppercase ISO 3166-1), timezone? (IANA) }`: хотя бы одно из необязательных полей. |
 
-**Run-time behavior:** a `web_fetch` call outside its list returns an error result to the agent (`is_error: true` on `agent.tool_result`, content names `url_not_allowed`); `web_search` silently omits results outside its list. In the Console, the agent form has allow/block-list controls for the web tools; `user_location` and `max_content_tokens` are set in the agent's **Raw** view.
+**Поведение во время исполнения:** вызов `web_fetch` вне его списка возвращает ошибочный результат агенту (`is_error: true` на `agent.tool_result`, содержимое называет `url_not_allowed`); `web_search` тихо опускает результаты вне его списка. В Console форма агента имеет controls allow/block-list для web tools; `user_location` и `max_content_tokens` задаются в **Raw** виде агента.
 
-**Domain list rules** (violations -> 400 `invalid_request_error` on agent create/update and on session create/update that supplies `tools`; messages name the list and zero-based index, e.g. `allowed_domains.0: IP addresses are not supported...`):
+**Правила списка доменов** (нарушения -> 400 `invalid_request_error` на create/update агента и на create/update сессии, который поставляет `tools`; сообщения называют список и zero-based индекс, например `allowed_domains.0: IP addresses are not supported...`):
 
-- 1-64 domains per list, each 1-255 chars. Empty list is rejected - omit the field or send `null` for "no restriction". Duplicates within a list are rejected.
-- Plain hostname only: `example.com`, not `https://example.com`, `example.com:443`, or `*.example.com`. Case-insensitive; a single trailing `/` is ignored.
-- A listed domain covers itself **and its subdomains** (`example.com` covers `docs.example.com`; `docs.example.com` does not cover `example.com` or `api.example.com`). `www.` is an ordinary subdomain - list the bare domain to cover both.
-- Rejected: IP addresses in any form; bare TLDs/registry suffixes (`com`, `co.uk`); single-label names (`intranet`); `localhost` and hosts ending in `.localhost`, `.local`, `.internal`, `.localdomain`, `.invalid`; non-ASCII (use `xn--` Punycode).
-- `web_fetch` domains cannot carry a path. `web_search` domains may carry a path suffix (`example.com/blog`, no spaces / `?` / `#` / `$ , | ^ !`), but the provider matches it as a URL pattern - prefer plain hostnames.
-- Provider-dependent rejections at the same time: a domain Anthropic's crawler may not access, an unsupported `user_location.country` (message ends `not a country the search provider supports`), an invalid IANA `timezone`.
+- 1-64 домена на список, каждый 1-255 символов. Пустой список отвергается: опустите поле или пошлите `null` для "no restriction". Дубли внутри списка отвергаются.
+- Только простой hostname: `example.com`, не `https://example.com`, `example.com:443` или `*.example.com`. Без учёта регистра; один хвостовой `/` игнорируется.
+- Перечисленный домен покрывает себя **и свои поддомены** (`example.com` покрывает `docs.example.com`; `docs.example.com` не покрывает `example.com` или `api.example.com`). `www.` это обычный поддомен: перечислите голый домен, чтобы покрыть оба.
+- Отвергаются: IP-адреса в любой форме; голые TLD/суффиксы реестра (`com`, `co.uk`); однокомпонентные имена (`intranet`); `localhost` и хосты, заканчивающиеся на `.localhost`, `.local`, `.internal`, `.localdomain`, `.invalid`; не-ASCII (используйте `xn--` Punycode).
+- Домены `web_fetch` не могут нести путь. Домены `web_search` могут нести суффикс пути (`example.com/blog`, без пробелов / `?` / `#` / `$ , | ^ !`), но провайдер совпадает с ним как с URL-паттерном: предпочитайте простые hostnames.
+- Зависимые от провайдера отказы в то же время: домен, к которому краулер Anthropic может не иметь доступа, неподдерживаемый `user_location.country` (сообщение заканчивается `not a country the search provider supports`), невалидный IANA `timezone`.
 
-The session re-checks the config when it first initializes the tool; if a previously accepted setting is no longer valid it emits `session.error` and goes `idle` without retrying. Fix via a session tools update (`shared/managed-agents-core.md` -> Updating the agent configuration mid-session), update the agent too so new sessions get the fix, then send a new `user.message`.
+Сессия снова проверяет конфиг, когда впервые инициализирует инструмент; если ранее принятая настройка больше невалидна, она испускает `session.error` и уходит в `idle` без retry. Исправьте через обновление tools сессии (`shared/managed-agents-core.md` -> Updating the agent configuration mid-session), обновите агента тоже, чтобы новые сессии получили исправление, затем пошлите новое `user.message`.
 
-**Multiagent layering** (see `shared/managed-agents-multiagent.md`): every list on the path to a thread applies at once - a roster agent is bound by its own lists, by those of every agent that called it, and by the coordinator's *current* lists. Allow-lists intersect and block-lists union, so a roster agent can narrow but never widen. Disjoint allow-lists leave the tool available but every call fails `url_not_allowed` (the tool description tells the model) - keep roster allow-lists inside the coordinator's. `max_content_tokens` and `user_location` are **not** combined: own value -> caller's -> coordinator's. `{"type": "self"}` entries follow the coordinator. The outcome grader (`shared/managed-agents-outcomes.md`) runs without the web tools. Updating an idle session's tools changes the coordinator's lists for every thread from its next turn; a roster agent's own lists stay as defined at session create.
+**Слои multiagent** (см. `shared/managed-agents-multiagent.md`): каждый список на пути к потоку применяется сразу: ростерный агент связан собственными списками, списками каждого агента, который его вызвал, и *текущими* списками координатора. Allow-lists пересекаются, block-lists объединяются, поэтому ростерный агент может сузить, но никогда расширить. Непересекающиеся allow-lists оставляют инструмент доступным, но каждый вызов падает `url_not_allowed` (описание инструмента говорит это модели): держите allow-lists ростера внутри allow-list координатора. `max_content_tokens` и `user_location` **не** комбинируются: собственное значение -> вызывающего -> координатора. Записи `{"type": "self"}` следуют координатору. Грейдер исхода (`shared/managed-agents-outcomes.md`) работает без web tools. Обновление tools idle-сессии меняет списки координатора для каждого потока с его следующего хода; собственные списки ростерного агента остаются как определены при create сессии.
 
-**vs. the Messages API web search / web fetch server tools:** same `allowed_domains` / `blocked_domains` vocabulary, but 64-entry cap, no path on `web_fetch` domains, and no `max_uses`, `citations`, or `cache_control`. If migrating from Messages API, these move from per-request to once-on-the-agent.
+**vs. серверные tools web search / web fetch Messages API:** тот же словарь `allowed_domains` / `blocked_domains`, но потолок 64 записи, нет пути на доменах `web_fetch`, и нет `max_uses`, `citations` или `cache_control`. При миграции с Messages API они переезжают с per-request на один раз на агенте.
 
-### Custom Tools (Client-Side)
+### Кастомные tools (клиентские)
 
-Custom tools are executed by **your application**, not Anthropic. The flow:
+Кастомные tools исполняются **вашим приложением**, не Anthropic. Поток:
 
-1. The session emits an `agent.custom_tool_use` event with the tool's inputs.
-2. Check its `evaluated_permission`. If it's `ask`, send a `user.tool_confirmation`. Run the tool only if it's `allow`, or after your approval in the `ask` case, and send a `user.custom_tool_result`. Don't run a denied call or send a result for it. On Amazon Bedrock and on a self-hosted Claude Managed Agents server, set `permission_policy` on at least one custom tool of the agent. Otherwise, its `agent.custom_tool_use` events have no `evaluated_permission`.
-3. Once every blocking call is resolved, the session continues (with async tools it can stay `running` meanwhile: `shared/managed-agents-async-tools.md`).
+1. Сессия испускает событие `agent.custom_tool_use` с входами инструмента.
+2. Проверьте его `evaluated_permission`. Если это `ask`, пошлите `user.tool_confirmation`. Запускайте инструмент только если это `allow`, или после вашего одобрения в случае `ask`, и пошлите `user.custom_tool_result`. Не запускайте отвергнутый вызов и не шлите для него результат. На Amazon Bedrock и на self-hosted сервере Claude Managed Agents задайте `permission_policy` хотя бы на одном кастомном инструменте агента. Иначе его события `agent.custom_tool_use` не имеют `evaluated_permission`.
+3. Когда каждый блокирующий вызов разрешён, сессия продолжается (с async tools она может оставаться `running` тем временем: `shared/managed-agents-async-tools.md`).
 
-**Permission policy.** A custom tool takes its own `permission_policy`, beside `input_schema`: `always_allow` (the default), `always_ask`, or `auto` (§ Permission Policies). **Recommendation:** set `auto` on each new custom tool whose client follows step 2, and `always_ask` where a person must approve, where you can't undo the tool's effects, or where relayed end-user text alone should not make it run. `auto` relies on the tool's name and description, so describe what the tool changes. Leave an existing tool's policy as it is unless the user asks.
+**Политика прав.** Кастомный инструмент принимает собственный `permission_policy`, рядом с `input_schema`: `always_allow` (default), `always_ask` или `auto` (§ Permission Policies). **Рекомендация:** задайте `auto` на каждом новом кастомном инструменте, чей клиент следует шагу 2, и `always_ask`, где человек должен одобрить, где вы не можете отменить эффекты инструмента, или где один ретранслированный текст конечного пользователя не должен его запускать. `auto` опирается на имя и описание инструмента, поэтому опишите, что инструмент меняет. Оставьте политику существующего инструмента как есть, если пользователь не просит.
 
-- **After an approval**, send the `user.tool_confirmation`, then run the tool and send its `user.custom_tool_result`. A client that does only this still runs a call that an interrupt closed while someone was approving it. For a client that real users depend on, run the tool only once the server echoes your `allow` on the stream, as the reference loop does: a closed call's confirmation still returns 200, but gets no echo. The echo can wait for the turn's earlier calls, so answer those without waiting for it. In `events.list()`, count a confirmation only if it has a `processed_at`. Skip any call that closed before you ran it: a result that you didn't send, or the end of its thread, shows that.
-- **When you reconnect to a paused session**, `stop_reason.event_ids` on the latest `session.status_idle` lists the calls to answer. A call you already approved still shows `ask`, so check the session's events for your confirmation and send only its result. Skip a call if its thread has terminated or already shows a result that you didn't send. With async tools, the latest idle might not list a waiting call (`shared/managed-agents-async-tools.md`).
-- **SDK runners.** Before you set `auto` or `always_ask` on a tool that the SDKs' session tool runner or environment worker serves, move to the latest SDK: an older one can run every call, even a denied one. The latest holds an `ask` until your code sends its `user.tool_confirmation`. The new fields' types need that release too.
-- **Updates replace `tools`.** An update that sends a custom tool without its `permission_policy` silently resets it to the default, so send it again. To tell whether an agent needs an update, compare only the fields that you set: a read can hold fields and defaults that you never sent.
+- **После одобрения** пошлите `user.tool_confirmation`, затем запустите инструмент и пошлите его `user.custom_tool_result`. Клиент, который делает только это, всё ещё запускает вызов, который interrupt закрыл, пока кто-то его одобрял. Для клиента, от которого зависят реальные пользователи, запускайте инструмент только когда сервер эхом возвращает ваш `allow` на потоке, как делает эталонный цикл: подтверждение закрытого вызова всё ещё возвращает 200, но не получает эха. Эхо может ждать более ранних вызовов хода, поэтому отвечайте на них, не дожидаясь его. В `events.list()` считайте подтверждение только если у него есть `processed_at`. Пропускайте любой вызов, который закрылся до того, как вы его запустили: результат, который вы не посылали, или конец его потока это показывает.
+- **Когда вы reconnect'итесь к паузившей сессии**, `stop_reason.event_ids` на последнем `session.status_idle` перечисляет вызовы, на которые ответить. Вызов, который вы уже одобрили, всё ещё показывает `ask`, поэтому проверьте события сессии на ваше подтверждение и пошлите только его результат. Пропустите вызов, если его поток terminated или уже показывает результат, который вы не посылали. С async tools последний idle может не перечислять ждущий вызов (`shared/managed-agents-async-tools.md`).
+- **SDK runners.** Прежде чем задать `auto` или `always_ask` на инструменте, который обслуживает session tool runner или environment worker SDK, перейдите на последний SDK: более старый может запускать каждый вызов, даже отвергнутый. Последний держит `ask`, пока ваш код не пошлёт его `user.tool_confirmation`. Типы новых полей тоже нуждаются в том релизе.
+- **Updates заменяют `tools`.** Update, который шлёт кастомный инструмент без его `permission_policy`, тихо сбрасывает его на default, поэтому пошлите его снова. Чтобы сказать, нуждается ли агент в update, сравнивайте только поля, которые вы задали: чтение может держать поля и defaults, которые вы никогда не посылали.
 
-**In Python, TypeScript and Go, the SDK's session tool runner can run the calls for you** (`{lang}/managed-agents/README.md`). It skips denied and closed calls, serves subagents, reconnects and retries its sends.
+**В Python, TypeScript и Go session tool runner SDK может запускать вызовы за вас** (`{lang}/managed-agents/README.md`). Он пропускает отвергнутые и закрытые вызовы, обслуживает субагентов, reconnect'ится и повторяет свои отправки.
 
-- Your own event loop still allows or denies each `ask`, which `auto` can return too.
-- Give it every custom tool that this client answers. On a cloud environment, never give it the agent toolset: the sandbox's commands would also run on your machine.
-- A call gets 325 seconds (Go's `ToolTimeout` changes that). Calls run one at a time, so with async tools or subagents raise `max_concurrent_calls` if your tools can overlap.
-- It acts on a call's first confirmation, whoever sent it, so keep API credentials out of the agent's reach, or it can approve its own call (`shared/managed-agents-async-tools.md` -> Scripts can answer calls too). A tool that was running when the process died runs again, so make your tools safe to repeat.
+- Ваш собственный цикл событий всё ещё разрешает или отвергает каждый `ask`, который `auto` тоже может вернуть.
+- Дайте ему каждый кастомный инструмент, на который отвечает этот клиент. На cloud-окружении никогда не давайте ему toolset агента: команды sandbox тогда также выполнялись бы на вашей машине.
+- Вызов получает 325 секунд (`ToolTimeout` Go это меняет). Вызовы идут по одному, поэтому с async tools или субагентами поднимите `max_concurrent_calls`, если ваши tools могут перекрываться.
+- Он действует на первое подтверждение вызова, кто бы его ни послал, поэтому держите API-учётные данные вне досягаемости агента, иначе он может одобрить собственный вызов (`shared/managed-agents-async-tools.md` -> Scripts can answer calls too). Инструмент, который работал, когда процесс умер, запускается снова, поэтому делайте свои tools безопасными для повторения.
 
-For a client that real users depend on, use the runner if no call needs approval. With approvals (`auto` or `always_ask`), for longer calls, or in another language, start from "Reference: Custom Tool Loop" in `python/managed-agents/README.md` or `typescript/managed-agents/README.md`. For a session that starts workflow runs, use `shared/managed-agents-multiagent.md` -> "A loop that follows runs".
+Для клиента, от которого зависят реальные пользователи, используйте runner, если ни один вызов не нуждается в одобрении. С одобрениями (`auto` или `always_ask`), для более длинных вызовов, или на другом языке, начните с "Reference: Custom Tool Loop" в `python/managed-agents/README.md` или `typescript/managed-agents/README.md`. Для сессии, которая стартует workflow runs, используйте `shared/managed-agents-multiagent.md` -> "A loop that follows runs".
 
-A custom tool's name can't start with `mcp__` or `ant__` or match a built-in agent tool's name (400); an agent that already stores an `ant__` tool accepts only an update that sends `tools` without it, and a new session that would run with such a tool is refused (400).
+Имя кастомного инструмента не может начинаться с `mcp__` или `ant__` или совпадать с именем встроенного инструмента агента (400); агент, который уже хранит инструмент `ant__`, принимает только update, который шлёт `tools` без него, и новая сессия, которая работала бы с таким инструментом, отвергается (400).
 
 ```json
 {
@@ -284,20 +284,20 @@ A custom tool's name can't start with `mcp__` or `ant__` or match a built-in age
 
 ### MCP Servers
 
-MCP (Model Context Protocol) servers expose standardized third-party capabilities (e.g. Asana, GitHub, Linear). **Configuration is split across agent and vault:**
+MCP-серверы (Model Context Protocol) открывают стандартизированные сторонние возможности (например, Asana, GitHub, Linear). **Конфигурация разделена между агентом и vault:**
 
-1. **Agent creation** declares which servers to connect to (`type`, `name`, `url` - no auth). The agent's `mcp_servers` array has no auth field.
-2. **Vault** stores the OAuth credentials. Attach via `vault_ids` on session create.
+1. **Создание агента** объявляет, к каким серверам подключаться (`type`, `name`, `url`: нет auth). Массив `mcp_servers` агента не имеет поля auth.
+2. **Vault** хранит учётные данные OAuth. Прикрепляйте через `vault_ids` на create сессии.
 
-This keeps secrets out of reusable agent definitions. Each vault credential is tied to one MCP server URL; Anthropic matches credentials to servers by URL.
+Это держит секреты вне переиспользуемых определений агентов. Каждые учётные данные vault привязаны к одному URL MCP-сервера; Anthropic сопоставляет учётные данные серверам по URL.
 
-**Agent side - declare servers (no auth):**
+**Сторона агента: объявите серверы (без auth):**
 
 | Field | Required | Description |
 |---|---|---|
 | `type` | Yes | `"url"` |
-| `name` | Yes | Unique name - referenced by `mcp_toolset.mcp_server_name` |
-| `url` | Yes | The MCP server's endpoint URL (Streamable HTTP transport) |
+| `name` | Yes | Уникальное имя, на которое ссылается `mcp_toolset.mcp_server_name` |
+| `url` | Yes | URL эндпоинта MCP-сервера (транспорт Streamable HTTP) |
 
 ```json
 {
@@ -310,7 +310,7 @@ This keeps secrets out of reusable agent definitions. Each vault credential is t
 }
 ```
 
-**Session side - attach vault:**
+**Сторона сессии: прикрепите vault:**
 
 ```json
 {
@@ -320,47 +320,47 @@ This keeps secrets out of reusable agent definitions. Each vault credential is t
 }
 ```
 
-> Tip: **Per-tool enablement:** `mcp_toolset` accepts `default_config: {enabled: false}` + `configs: [{name, enabled: true}]` for an allowlist pattern. MCP `configs` entries take **only** `name` (the bare tool name as the server reports it), `enabled`, and `permission_policy` - no `type` field and none of the web settings that `web_search` / `web_fetch` accept in the agent toolset.
+> Совет: **Включение на инструмент:** `mcp_toolset` принимает `default_config: {enabled: false}` + `configs: [{name, enabled: true}]` для паттерна allowlist. Записи MCP `configs` принимают **только** `name` (голое имя инструмента, как его сообщает сервер), `enabled` и `permission_policy`: нет поля `type` и ни одной из web-настроек, которые `web_search` / `web_fetch` принимают в toolset агента.
 
-> Tip: **Changing tools/MCP servers on a running session:** `sessions.update()` can replace `agent.tools` and `agent.mcp_servers` while the session is `idle` - a session-local override that doesn't touch the agent object. `vault_ids` is create-only. See `shared/managed-agents-core.md` -> Updating the agent configuration mid-session.
+> Совет: **Смена tools/MCP-серверов на работающей сессии:** `sessions.update()` может заменить `agent.tools` и `agent.mcp_servers`, пока сессия `idle`: override, локальный для сессии, который не трогает объект агента. `vault_ids` только при create. См. `shared/managed-agents-core.md` -> Updating the agent configuration mid-session.
 
-**Large tool outputs.** If a tool returns more than **100,000 characters (roughly 25,000 tokens)**, the output is automatically offloaded to a file in the sandbox - the agent receives a truncated preview plus the file path and can `read` the full content. No configuration required. The threshold is in *characters*, not tokens, and applies to built-in agent tools as well as MCP tools.
+**Большие выводы tools.** Если инструмент возвращает больше **100,000 символов (примерно 25,000 токенов)**, вывод автоматически выгружается в файл в sandbox: агент получает обрезанный preview плюс путь файла и может `read` полное содержимое. Конфигурация не нужна. Порог в *символах*, не в токенах, и применяется к встроенным tools агента так же, как к MCP tools.
 
-**Invalid vault credentials don't block session creation.** If a vault credential is invalid for a declared MCP server, the session still creates successfully; a `session.error` event describes the MCP auth failure, and auth retries on the next `session.status_idle` -> `session.status_running` transition.
+**Невалидные учётные данные vault не блокируют создание сессии.** Если учётные данные vault невалидны для объявленного MCP-сервера, сессия всё равно создаётся успешно; событие `session.error` описывает неудачу MCP auth, и auth повторяется на следующем переходе `session.status_idle` -> `session.status_running`.
 
-> Warning: **MCP auth tokens != REST API tokens.** Hosted MCP servers (`mcp.notion.com`, `mcp.linear.app`, etc.) typically require **OAuth bearer tokens**, not the service's native API keys. A Notion `ntn_` integration token authenticates against Notion's REST API but will **not** work as a vault credential for the Notion MCP server. These are different auth systems.
+> Предупреждение: **MCP auth tokens != REST API tokens.** Хостимые MCP-серверы (`mcp.notion.com`, `mcp.linear.app` и т.д.) обычно требуют **OAuth bearer tokens**, не нативные API-ключи сервиса. Токен интеграции Notion `ntn_` аутентифицирует против REST API Notion, но **не** сработает как учётные данные vault для MCP-сервера Notion. Это разные системы auth.
 
-### Vaults - the credential store
+### Vaults: хранилище учётных данных
 
-**Vaults** store credentials that Anthropic manages on your behalf. Two credential categories:
+**Vaults** хранят учётные данные, которыми Anthropic управляет от вашего имени. Две категории учётных данных:
 
-- **MCP credentials** (`mcp_oauth`, `static_bearer`) - keyed by `mcp_server_url`. When the agent connects to a server at that URL, the token is injected automatically. **Matching is normalized, not byte-exact:** scheme and host are lowercased, and default ports and trailing slashes are stripped, so host casing, an explicit default port, or a trailing slash won't break the match. A different path, subdomain, or *non-default* port will. If nothing matches, the connection is attempted unauthenticated. `mcp_oauth` tokens are auto-refreshed via the standard OAuth 2.0 `refresh_token` grant. This is the only way to authenticate MCP servers.
-- **Environment variables** (`environment_variable`) - keyed by `secret_name` (the env var name). The sandbox sees only an **opaque placeholder**; the real secret is substituted into the outbound request **at egress**. Use this for any service that authenticates through an environment variable: CLIs, SDKs, or direct `curl` calls from the `bash` tool, as long as the client sends the secret verbatim in the request (see the caveats below).
+- **Учётные данные MCP** (`mcp_oauth`, `static_bearer`) ключуются по `mcp_server_url`. Когда агент подключается к серверу по тому URL, токен инжектируется автоматически. **Сопоставление нормализованное, не байт-точное:** схема и хост приводятся к нижнему регистру, и default-порты и хвостовые слэши снимаются, поэтому регистр хоста, явный default-порт или хвостовой слэш не сломают совпадение. Другой путь, поддомен или *не-default* порт сломают. Если ничего не совпало, соединение пробуется без аутентификации. Токены `mcp_oauth` auto-refresh'ятся через стандартный grant OAuth 2.0 `refresh_token`. Это единственный способ аутентифицировать MCP-серверы.
+- **Переменные окружения** (`environment_variable`) ключуются по `secret_name` (имя env var). Sandbox видит только **непрозрачный плейсхолдер**; настоящий секрет подставляется в исходящий запрос **на egress**. Используйте это для любого сервиса, который аутентифицирует через переменную окружения: CLI, SDK или прямые вызовы `curl` из инструмента `bash`, пока клиент шлёт секрет дословно в запросе (см. оговорки ниже).
 
-Secret fields you supply (`token`, `access_token`, `refresh_token`, `client_secret`, `secret_value`) are write-only - never returned in API responses.
+Поля секретов, которые вы поставляете (`token`, `access_token`, `refresh_token`, `client_secret`, `secret_value`) только для записи: никогда не возвращаются в ответах API.
 
-#### Credentials and the sandbox
+#### Учётные данные и sandbox
 
-Vaults store credentials; those credentials **are never placed in the sandbox**. This is a deliberate security boundary - code running in the sandbox (including anything the agent writes) cannot read a vaulted credential, even under prompt injection, unless a service sends it back (an endpoint that echoes request headers, for example: responses reach the sandbox unredacted, so allow only hosts you trust). Instead, credentials are injected by Anthropic-side proxies **after** a request leaves the sandbox:
+Vaults хранят учётные данные; те учётные данные **никогда не помещаются в sandbox**. Это намеренная граница безопасности: код, работающий в sandbox (включая всё, что пишет агент) не может прочитать учётные данные vault, даже под prompt injection, если сервис не шлёт их обратно (endpoint, который эхом возвращает заголовки запроса, например: ответы достигают sandbox без редакции, поэтому разрешайте только хосты, которым доверяете). Вместо этого учётные данные инжектируют прокси на стороне Anthropic **после** того, как запрос покидает sandbox:
 
-- **MCP tool calls** are routed through an Anthropic-side proxy that fetches the credential from the vault and adds it to the outbound request.
-- **Git operations on attached GitHub repositories** (`git pull`, `git push`, GitHub REST calls) are routed through a git proxy that injects the `github_repository` resource's `authorization_token` the same way.
-- **Environment-variable credentials** appear in the sandbox as an opaque placeholder; the real value replaces the placeholder at egress, on requests to the credential's allowed hosts only. Substitution covers request **headers and body only** - a secret embedded in the **URL path** is never substituted, so path-secret endpoints (e.g. Slack incoming-webhook URLs) can't be vaulted; use header-based auth instead (for Slack: a bot token in `Authorization` via `chat.postMessage`).
+- **Вызовы MCP tools** маршрутизируются через прокси на стороне Anthropic, который забирает учётные данные из vault и добавляет их к исходящему запросу.
+- **Git-операции на прикреплённых GitHub-репозиториях** (`git pull`, `git push`, вызовы GitHub REST) маршрутизируются через git-прокси, который инжектирует `authorization_token` ресурса `github_repository` тем же способом.
+- **Учётные данные environment-variable** появляются в sandbox как непрозрачный плейсхолдер; настоящее значение заменяет плейсхолдер на egress, только на запросах к allowed hosts учётных данных. Подстановка покрывает **только заголовки и тело** запроса: секрет, встроенный в **путь URL**, никогда не подставляется, поэтому endpoints с секретом в пути (например, URL входящих webhook Slack) нельзя vault'ить; используйте auth на основе заголовка вместо этого (для Slack: bot token в `Authorization` через `chat.postMessage`).
 
-**When vault credentials don't fit** (e.g. self-hosted sandboxes - `environment_variable` is not yet supported there), **register a custom tool:** the agent emits an allowed `agent.custom_tool_use`, your orchestrator (which already holds the credential) executes the call and returns `user.custom_tool_result` over the same authenticated event stream. No public endpoint is exposed; the sandbox never sees the secret. See `shared/managed-agents-client-patterns.md` -> Pattern 9.
+**Когда учётные данные vault не подходят** (например, self-hosted sandboxes: `environment_variable` там ещё не поддерживается), **зарегистрируйте кастомный инструмент:** агент испускает разрешённый `agent.custom_tool_use`, ваш оркестратор (который уже держит учётные данные) исполняет вызов и возвращает `user.custom_tool_result` по тому же аутентифицированному потоку событий. Публичный endpoint не открывается; sandbox никогда не видит секрет. См. `shared/managed-agents-client-patterns.md` -> Pattern 9.
 
-**Do not put API keys in the system prompt or user messages as a workaround** - they persist in the session's event history.
+**Не кладите API-ключи в system-промпт или сообщения пользователя как обход**: они сохраняются в истории событий сессии.
 
-> Formerly known internally as TATs (Tool/Tenant Access Tokens).
+> Ранее внутренне известны как TATs (Tool/Tenant Access Tokens).
 
-**Flow:**
+**Поток:**
 
-1. Create a vault (`client.beta.vaults.create(...)`) - one per tenant/user, or one shared, depending on your model
-2. Add credentials to it (`client.beta.vaults.credentials.create(...)`) - MCP credentials are keyed by MCP server URL; environment-variable credentials by `secret_name`
-3. Reference the vault on session create via `vault_ids: ["vlt_..."]`
-4. Anthropic auto-refreshes OAuth tokens before they expire and substitutes secrets at runtime
+1. Создайте vault (`client.beta.vaults.create(...)`): один на тенанта/пользователя, или один общий, в зависимости от вашей модели
+2. Добавьте в него учётные данные (`client.beta.vaults.credentials.create(...)`): учётные данные MCP ключуются по URL MCP-сервера; учётные данные environment-variable по `secret_name`
+3. Сошлитесь на vault при create сессии через `vault_ids: ["vlt_..."]`
+4. Anthropic auto-refresh'ит OAuth-токены до истечения и подставляет секреты во время исполнения
 
-**MCP OAuth credential shape**:
+**Форма учётных данных MCP OAuth**:
 
 ```json
 {
@@ -380,19 +380,19 @@ Vaults store credentials; those credentials **are never placed in the sandbox**.
 }
 ```
 
-The `refresh` block is what enables auto-refresh - `token_endpoint` is where Anthropic posts the `refresh_token` grant. `token_endpoint_auth` is a discriminated union:
+Блок `refresh` это то, что включает auto-refresh: `token_endpoint` это куда Anthropic постит grant `refresh_token`. `token_endpoint_auth` это discriminated union:
 
 | `type` | Shape | Use when |
 |---|---|---|
-| `"none"` | `{type: "none"}` | Public OAuth client (no secret) |
-| `"client_secret_basic"` | `{type: "client_secret_basic", client_secret: "..."}` | Confidential client, secret via HTTP Basic auth |
-| `"client_secret_post"` | `{type: "client_secret_post", client_secret: "..."}` | Confidential client, secret in request body |
+| `"none"` | `{type: "none"}` | Публичный OAuth-клиент (нет секрета) |
+| `"client_secret_basic"` | `{type: "client_secret_basic", client_secret: "..."}` | Конфиденциальный клиент, секрет через HTTP Basic auth |
+| `"client_secret_post"` | `{type: "client_secret_post", client_secret: "..."}` | Конфиденциальный клиент, секрет в теле запроса |
 
-Omit `refresh` entirely if you only have an access token with no refresh capability - it'll work until it expires, then the agent loses access.
+Опустите `refresh` целиком, если у вас только access token без возможности refresh: он будет работать, пока не истечёт, затем агент потеряет доступ.
 
-> Tip: **Getting an OAuth token.** How you obtain the initial access and refresh tokens depends on the MCP server - consult its documentation. Once you have them, store them in a vault credential using the shape above; Anthropic auto-refreshes via the `refresh.token_endpoint` from there.
+> Совет: **Получение OAuth-токена.** Как вы получаете начальные access и refresh токены, зависит от MCP-сервера: обратитесь к его документации. Когда они у вас есть, храните их в учётных данных vault, используя форму выше; Anthropic auto-refresh'ит через `refresh.token_endpoint` с того места.
 
-**Environment-variable credential shape**:
+**Форма учётных данных environment-variable**:
 
 ```json
 {
@@ -410,54 +410,54 @@ Omit `refresh` entirely if you only have an access token with no refresh capabil
 }
 ```
 
-`networking.allowed_hosts` controls which outbound hosts the secret can be substituted for - `{"type": "limited", "allowed_hosts": [...]}` or `{"type": "unrestricted"}` if you can't enumerate the domains in advance. Limiting is strongly recommended: it prevents the key from ever being sent to unauthorized hosts.
+`networking.allowed_hosts` контролирует, для каких исходящих хостов секрет может быть подставлен: `{"type": "limited", "allowed_hosts": [...]}` или `{"type": "unrestricted"}`, если вы не можете перечислить домены заранее. Ограничение настоятельно рекомендуется: оно не даёт ключу когда-либо уйти на неавторизованные хосты.
 
-**`injection_location`** (optional, sibling of `networking`) controls **where** in the outbound request the secret is substituted - `{header: bool, body: bool}`. The two are independent: `allowed_hosts` scopes *which hosts* a substituted request can target; `injection_location` scopes *which parts of the request* the secret is substituted into across all of those hosts. Most services read an API key from a request header, so `{"header": true}` is the narrower configuration - request bodies are often assembled from content the agent is working with, making the body the broader exposure surface. A placeholder in a disabled location is **neither substituted nor stripped** - the literal opaque placeholder string is sent to the third party in that location.
+**`injection_location`** (необязательный, сосед `networking`) контролирует **где** в исходящем запросе подставляется секрет: `{header: bool, body: bool}`. Два независимы: `allowed_hosts` ограничивает *какие хосты* подставленный запрос может целиться; `injection_location` ограничивает *какие части запроса* секрет подставляется на всех тех хостах. Большинство сервисов читают API-ключ из заголовка запроса, поэтому `{"header": true}` это более узкая конфигурация: тела запросов часто собираются из содержимого, с которым работает агент, делая тело более широкой поверхностью exposure. Плейсхолдер в выключенном месте **ни не подставляется, ни не снимается**: буквальная непрозрачная строка плейсхолдера шлётся третьей стороне в том месте.
 
 | Operation | `injection_location` semantics |
 |---|---|
-| Create credential | Omit the field entirely -> both locations enabled. Provide the object -> any field you omit defaults to `false` (`{"header": true}` creates a header-only credential). |
-| Update credential | Fields **merge individually** - `{"body": false}` disables body substitution and leaves `header` unchanged. For a running session, the update takes effect on the session's next operation. |
+| Create credential | Опустите поле целиком -> оба места включены. Предоставьте объект -> любое поле, которое вы опускаете, по умолчанию `false` (`{"header": true}` создаёт учётные данные только для заголовка). |
+| Update credential | Поля **мержатся по отдельности**: `{"body": false}` выключает подстановку тела и оставляет `header` без изменений. Для работающей сессии update вступает в силу на следующей операции сессии. |
 
-A credential must have at least one location enabled; a create or update that would disable both returns 400, as does explicit `null` for the object or either field (omit instead). The response always returns both fields with their resolved values.
+Учётные данные должны иметь хотя бы одно место включённым; create или update, который выключил бы оба, возвращает 400, как и явный `null` для объекта или любого поля (опустите вместо этого). Ответ всегда возвращает оба поля с их разрешёнными значениями.
 
-> Warning: **Credentials created in the Console are header-only by default** - unlike the API, where omitting the field enables both. If your client sends the secret in the request body (an API that reads the key from a form or JSON field, say), the placeholder passes through literally and the service rejects it with its own authentication error. Tick body injection in the Console form, or `POST` the credential with `{"injection_location": {"body": true}}`.
+> Предупреждение: **Учётные данные, созданные в Console, по умолчанию header-only**, в отличие от API, где опущение поля включает оба. Если ваш клиент шлёт секрет в теле запроса (API, который читает ключ из поля формы или JSON, скажем), плейсхолдер проходит дословно, и сервис отвергает его собственной ошибкой аутентификации. Отметьте body injection в форме Console, или `POST` учётные данные с `{"injection_location": {"body": true}}`.
 
-> Warning: **Two networking layers, both required.** `networking.allowed_hosts` on the credential controls which requests *use the secret*, not which requests are *allowed*. The agent must also be able to reach the domain at the **environment level** (`unrestricted`, or the host listed in the environment's `allowed_hosts` - see `shared/managed-agents-environments.md`). A domain missing from either layer means the secret-substituted request fails.
+> Предупреждение: **Два сетевых слоя, оба обязательны.** `networking.allowed_hosts` на учётных данных контролирует, какие запросы *используют секрет*, не какие запросы *разрешены*. Агент также должен уметь достичь домена на **уровне окружения** (`unrestricted`, или хост, перечисленный в `allowed_hosts` окружения: см. `shared/managed-agents-environments.md`). Домен, отсутствующий в любом слое, значит, что запрос с подставленным секретом падает.
 
-> Warning: **Client-side caveats.** Substitution happens at egress, not inside the sandbox - clients that validate the credential *format* locally before making a network request (e.g. a CLI that checks the key starts with `sk-`) will see the opaque placeholder and may fail at startup. If a client rejects the credential before any network call, that's why. For the same reason a client that computes a request signature from the secret (AWS SigV4, for example) signs with the placeholder and the service rejects the request. Substitution is also outbound only, so a client that exchanges the secret for a session token (an OAuth client-credentials grant) receives that token in the sandbox unredacted: do such exchanges yourself and store the resulting token in the vault instead.
+> Предупреждение: **Оговорки клиентской стороны.** Подстановка происходит на egress, не внутри sandbox: клиенты, которые локально валидируют *формат* учётных данных до сетевого запроса (например, CLI, который проверяет, что ключ начинается с `sk-`), увидят непрозрачный плейсхолдер и могут упасть при старте. Если клиент отвергает учётные данные до любого сетевого вызова, вот почему. По той же причине клиент, который считает подпись запроса из секрета (AWS SigV4, например), подписывает плейсхолдером, и сервис отвергает запрос. Подстановка также только исходящая, поэтому клиент, который обменивает секрет на session token (grant OAuth client-credentials), получает тот токен в sandbox без редакции: делайте такие обмены сами и храните полученный токен в vault вместо этого.
 
-> Tip: **Scope the key minimally.** The agent can do anything the key allows; a key with broader permissions than the task needs increases the blast radius if the agent behaves unexpectedly.
+> Совет: **Ограничьте ключ минимально.** Агент может сделать всё, что ключ позволяет; ключ с более широкими правами, чем задаче нужно, увеличивает blast radius, если агент ведёт себя неожиданно.
 
-**Not supported with self-hosted sandboxes** - `environment_variable` credentials require Anthropic-managed egress. See `shared/managed-agents-self-hosted-sandboxes.md`.
+**Не поддерживается с self-hosted sandboxes**: учётные данные `environment_variable` требуют egress, которым управляет Anthropic. См. `shared/managed-agents-self-hosted-sandboxes.md`.
 
-**Constraints (all credential types):**
+**Ограничения (все типы учётных данных):**
 
-- **Unique key per vault.** `mcp_server_url` (MCP credentials) and `secret_name` (environment-variable credentials) must be unique among active credentials in a vault; duplicates return a 409.
-- **Keys are immutable.** Secret values, `display_name`, and (on environment-variable credentials) `injection_location` can be updated; to change `mcp_server_url`, `secret_name`, `token_endpoint`, or `client_id`, archive the credential and create a new one. Archiving purges the secret and frees the key for a replacement.
-- **Maximum 20 credentials per vault.**
-- Credentials are stored as provided and **not validated until session runtime** - an invalid credential surfaces as an authentication or downstream error during the session, which is emitted but does not block the session from continuing.
+- **Уникальный ключ на vault.** `mcp_server_url` (учётные данные MCP) и `secret_name` (учётные данные environment-variable) должны быть уникальны среди активных учётных данных в vault; дубли возвращают 409.
+- **Ключи неизменяемы.** Значения секретов, `display_name` и (на учётных данных environment-variable) `injection_location` можно обновить; чтобы сменить `mcp_server_url`, `secret_name`, `token_endpoint` или `client_id`, архивируйте учётные данные и создайте новые. Архивирование стирает секрет и освобождает ключ для замены.
+- **Максимум 20 учётных данных на vault.**
+- Учётные данные хранятся как предоставлены и **не валидируются до времени исполнения сессии**: невалидные учётные данные проявляются как ошибка аутентификации или downstream во время сессии, которая испускается, но не блокирует продолжение сессии.
 
-**Scoping:** Vaults are workspace-scoped. Anyone with developer+ role in the API workspace can create, read (metadata only - secrets are write-only), and attach vaults. `vault_ids` can be set at session **create** time but not via session update (the SDK docstring says "Not yet supported; requests setting this field are rejected").
+**Область:** Vaults ограничены workspace. Любой с ролью developer+ в API workspace может создавать, читать (только метаданные: секреты только для записи) и прикреплять vaults. `vault_ids` можно задать при **create** сессии, но не через update сессии (docstring SDK говорит "Not yet supported; requests setting this field are rejected").
 
 ---
 
 ## Skills
 
-Skills are reusable, filesystem-based resources that provide your agent with domain-specific expertise: workflows, context, and best practices that transform general-purpose agents into specialists. Unlike prompts (conversation-level instructions for one-off tasks), skills load on-demand and eliminate the need to repeatedly provide the same guidance across multiple conversations.
+Skills это переиспользуемые ресурсы на файловой системе, которые дают вашему агенту доменную экспертизу: workflow, контекст и лучшие практики, которые превращают агентов общего назначения в специалистов. В отличие от промптов (инструкции уровня разговора для разовых задач), skills загружаются по запросу и устраняют нужду многократно давать то же руководство через несколько разговоров.
 
-Skills reach the agent two ways: **attached** through the agent's `skills` array, or **loaded from a GitHub repository** mounted on the session (see § Skills from a GitHub repository below). The agent automatically uses them when relevant to the task at hand:
+Skills достигают агента двумя путями: **прикреплённые** через массив `skills` агента, или **загруженные из GitHub-репозитория**, смонтированного на сессии (см. § Skills from a GitHub repository ниже). Агент автоматически использует их, когда они релевантны текущей задаче:
 
 | Type | What it is |
 |---|---|
-| **Pre-built Anthropic skills** | Common document tasks (PowerPoint, Excel, Word, PDF). Reference by name (e.g. `xlsx`). |
-| **Custom skills** | Skills you've created in your organization via the Skills API. Reference by `skill_id` + optional `version`. |
+| **Препостроенные skills Anthropic** | Обычные задачи с документами (PowerPoint, Excel, Word, PDF). Ссылка по имени (например, `xlsx`). |
+| **Кастомные skills** | Skills, которые вы создали в своей организации через Skills API. Ссылка по `skill_id` + необязательный `version`. |
 
-**Max 500 skills per session, counted once across all its agents.** Agent creation uses `managed-agents-2026-04-01`; the separate Skills API (for managing custom skill definitions) is out of beta and needs no beta header.
+**Максимум 500 skills на сессию, считая один раз по всем её агентам.** Создание агента использует `managed-agents-2026-04-01`; отдельный Skills API (для управления определениями кастомных skills) вышел из беты и не нуждается в beta header.
 
-### Enabling skills on a session
+### Включение skills на сессии
 
-Skills are attached to the **agent** definition via `agents.create()`:
+Skills прикрепляются к определению **агента** через `agents.create()`:
 
 ```ts
 const agent = await client.beta.agents.create(
@@ -487,28 +487,28 @@ agent = client.beta.agents.create(
 )
 ```
 
-**Skill reference fields:**
+**Поля ссылки на skill:**
 
 | Field | Anthropic skill | Custom skill |
 |---|---|---|
 | `type` | `"anthropic"` | `"custom"` |
-| `skill_id` | Skill name (e.g. `"xlsx"`, `"docx"`, `"pptx"`, `"pdf"`) | Skill ID from Skills API (e.g. `"skill_abc123"`) |
-| `version` | `"latest"` or a specific version number | `"latest"` or a specific version number |
+| `skill_id` | Имя skill (например, `"xlsx"`, `"docx"`, `"pptx"`, `"pdf"`) | ID skill из Skills API (например, `"skill_abc123"`) |
+| `version` | `"latest"` или конкретный номер версии | `"latest"` или конкретный номер версии |
 
-`version` is optional on **both** kinds and defaults to `"latest"` - it is not custom-skill-only.
+`version` необязателен на **обоих** видах и по умолчанию `"latest"`: это не только для кастомных skills.
 
-### Skills from a GitHub repository
+### Skills из GitHub-репозитория
 
-Skills can also live in your codebase. When a session mounts a repository via the `github_repository` resource (see `shared/managed-agents-environments.md` -> GitHub Repositories), the repository's root `.claude/skills` directory is scanned at session start, and each skill found becomes available to the agent: it sees each discovered skill's name, description, and sandbox path, and reads the skill's `SKILL.md` (plus any scripts/resources it ships) when a task matches.
+Skills также могут жить в вашей кодовой базе. Когда сессия монтирует репозиторий через ресурс `github_repository` (см. `shared/managed-agents-environments.md` -> GitHub Repositories), корневой каталог `.claude/skills` репозитория сканируется при старте сессии, и каждый найденный skill становится доступен агенту: он видит имя, описание и путь sandbox каждого обнаруженного skill и читает `SKILL.md` skill (плюс любые скрипты/ресурсы, которые он поставляет), когда задача совпадает.
 
-**The agent can discover any skill in `.claude/skills/<skill-name>/`** - one directory level deep at the repository root. Skills in the following locations are not discoverable: a bare `.claude/skills/SKILL.md` (no skill directory), anything nested deeper (`.claude/skills/tools/code-review/SKILL.md`), a `skills/` directory outside `.claude`, or a `.claude/skills` inside a package subdirectory (though those can still surface when the agent reads files under that subtree). The `SKILL.md` format is the same as uploaded custom skills.
+**Агент может обнаружить любой skill в `.claude/skills/<skill-name>/`**: на один уровень каталога вглубь в корне репозитория. Skills в следующих местах не обнаруживаемы: голый `.claude/skills/SKILL.md` (нет каталога skill), всё вложенное глубже (`.claude/skills/tools/code-review/SKILL.md`), каталог `skills/` вне `.claude`, или `.claude/skills` внутри подкаталога пакета (хотя они всё ещё могут всплыть, когда агент читает файлы под тем поддеревом). Формат `SKILL.md` тот же, что у загруженных кастомных skills.
 
-> Warning: **Repository skills are agent instructions - treat them as part of your trust boundary.** Anyone who can commit to a mounted repository (a merged external PR, a compromised dependency, a contributor) can add or edit `.claude/skills/` content, and the platform loads it at session start with no review step - where session tools like `bash` and `web_fetch` give injected instructions real capability. Only mount repositories you trust, and audit `.claude/skills/` before mounting one with external contributors.
+> Предупреждение: **Skills репозитория это инструкции агента: считайте их частью вашей границы доверия.** Любой, кто может коммитить в смонтированный репозиторий (смерженный внешний PR, скомпрометированная зависимость, контрибьютор) может добавить или править содержимое `.claude/skills/`, и платформа загружает его при старте сессии без шага ревью, где tools сессии вроде `bash` и `web_fetch` дают инжектированным инструкциям реальную способность. Монтируйте только репозитории, которым доверяете, и аудируйте `.claude/skills/` до монтирования того, у которого есть внешние контрибьюторы.
 
-Rules:
-- **Cloud sandboxes only** - self-hosted sandboxes don't support `github_repository` resources, so they can't load repository skills.
-- **Scanned once, at session start**, from the repository state checked out then (the resource's `checkout` branch/commit, else the default branch). Commits pushed mid-session are not picked up - start a new session for updated skills. Repositories added to a *running* session are not scanned either.
-- **Coexists with attached skills.** If a repository skill shares a name with an attached skill (or a skill from another mounted repo), both are available, each announced with its own path.
+Правила:
+- **Только cloud sandboxes**: self-hosted sandboxes не поддерживают ресурсы `github_repository`, поэтому не могут загружать skills репозитория.
+- **Сканируются один раз, при старте сессии**, из состояния репозитория, checkout'нутого тогда (ветка/коммит `checkout` ресурса, иначе default-ветка). Коммиты, запушенные посреди сессии, не подхватываются: стартуйте новую сессию для обновлённых skills. Репозитории, добавленные к *работающей* сессии, тоже не сканируются.
+- **Сосуществует с прикреплёнными skills.** Если skill репозитория делит имя с прикреплённым skill (или skill из другого смонтированного репо), оба доступны, каждый объявлен со своим путём.
 
 ### Skills API
 
@@ -522,4 +522,3 @@ Rules:
 | List Versions         | `GET`    | `/v1/skills/{id}/versions`                      |
 | Get Version           | `GET`    | `/v1/skills/{id}/versions/{version}`            |
 | Delete Version        | `DELETE` | `/v1/skills/{id}/versions/{version}`            |
-
